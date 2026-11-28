@@ -1009,3 +1009,11 @@
 .history-documentary-details a:focus-visible{
   outline:3px solid #946217;outline-offset:2px;
 }
+
+/* ATLAS-TIME.1 — temporal controls are contained within the historical panel. */
+.history-exact-date{display:grid;gap:6px;min-width:0}
+.history-exact-date label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#3e5d4c}
+.history-exact-date input{box-sizing:border-box;min-width:0;max-width:100%;min-height:40px;flex:1;border:1px solid #9bb8a5;background:#fff;color:#173d2d;border-radius:7px;padding:6px;font:inherit}
+.history-exact-date input:focus-visible{outline:2px solid #276b4d;outline-offset:2px}
+.history-exact-date button[aria-pressed=true]{background:#e6f0e8}
+.history-temporal-timeline li{overflow-wrap:anywhere;font-size:11.5px;line-height:1.5}
