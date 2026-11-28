@@ -1,15 +1,9 @@
-// Module-scoped map visibility. All modules share one map, but never each
-// other's selection ownership. The only currently populated module is
-// Administrative; planned modules start with no selected geometries.
-export const MODULE_KEYS=Object.freeze([
-  'administrative','historical','communities','regions','ethnographic','reform'
-]);
+// Shared module ownership, independent of presentation and target migration.
+import { MODULE_KEYS } from './moduleRegistry.mjs';
+export { MODULE_KEYS };
 
 export function makeModuleVisibility(administrative=[]){
-  return {
-    administrative:[...administrative],
-    historical:[],communities:[],regions:[],ethnographic:[],reform:[]
-  };
+  return Object.fromEntries(MODULE_KEYS.map(id => [id,id==='administrative'?[...administrative]:[]]));
 }
 
 export function setModuleGeometry(state,module,ids){
