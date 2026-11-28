@@ -671,11 +671,12 @@ export function HistoricalGeodataBrowser({
  </section>;
 }
 
-export function HistoricalGeodataEntityCard({selection,lang,time,onLocate}:{
+export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRelated}:{
  selection:HistoricalGeodataSelection;
  lang:Locale;
  time:TemporalQuery;
  onLocate:()=>void;
+ onRelated:()=>void;
 }){
  const {entry}=selection,t=labels[lang];
  const sameTime=selection.evidenceTimeKey===temporalKey(time);
@@ -697,6 +698,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate}:{
      {!sameTime&&(selection.parentEvidence||selection.supplementalRelation)&&<p className="source-caveat">{lang==='ro'?'Perspectiva temporală s-a schimbat. Reselectează entitatea pentru relațiile curente.':'Temporal perspective changed. Reselect the entity for current relationships.'}</p>}
      <div className="entity-actions">
        <button type="button" onClick={onLocate} disabled={!eligible}>{t.recenter}</button>
+       <button type="button" onClick={onRelated}>{lang==='ro'?'Caută în alte cataloage':'Search other catalogues'}</button>
      </div>
      <EntityCardSection title={t.identity} kind="identity">
        <dl className="metadata">
