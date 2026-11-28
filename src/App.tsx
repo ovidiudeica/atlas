@@ -6,6 +6,8 @@ import { compareTreeSiblings } from './data/treeOrder.mjs';
 import { territorialRoleLabel as roleLabel, municipalRoleClarification } from './data/roleLabels.mjs';
 import { PMR_CADASTRAL_SOURCE, pmrCadastralSeatCode } from './data/pmrCadastral.mjs';
 import { EntityCardSection } from './components/EntityCardSection';
+import { AtlasInteropPanel } from './components/AtlasInteropPanel';
+import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
@@ -37,7 +39,7 @@ type Basemap = 'standard' | 'grayscale' | 'dark' | 'none';
 
 type TreeView = 'all' | 'administrative' | 'statistical';
 type Drawer = 'tree' | 'detail' | null;
-type MapToolSection = 'settings' | 'legend' | 'export' | 'about' | null;
+type MapToolSection = 'settings' | 'legend' | 'export' | 'about' | 'interop' | null;
 
 const WORDS = {
   en: {
@@ -410,6 +412,10 @@ export default function App() {
     SHARED_STATE.entity&&window.innerWidth<=700?'detail':null);
   const [toolsOpen,setToolsOpen] = useState(false);
   const [toolSection,setToolSection] = useState<MapToolSection>(null);
+  const [interopQuery,setInteropQuery]=useState('');
+  const [compareSlots,setCompareSlots]=useState<[ComparisonRecord|null,ComparisonRecord|null]>([null,null]);
+  const [compareShown,setCompareShown]=useState(true);
+  const [compareOpacity,setCompareOpacity]=useState(0.25);
   const [legendShowAll,setLegendShowAll] = useState(false);
   const [exportScope,setExportScope] = useState<ExportScope>('visible');
   const [exportBusy,setExportBusy] = useState(false);
@@ -687,6 +693,11 @@ export default function App() {
       instance.addLayer({id:'historical-geodata-outline',type:'line',source:'historical-geodata',
         paint:{'line-color':'#0b7586','line-width':3,'line-opacity':0.93,
           'line-dasharray':[4,2]}});
+      for(const [slot,color] of [['a','#ae3f29'],['b','#315aa9']]){
+        instance.addSource('atlas-compare-'+slot,{type:'geojson',data:EMPTY_FEATURES});
+        instance.addLayer({id:'atlas-compare-'+slot+'-fill',type:'fill',source:'atlas-compare-'+slot,paint:{'fill-color':color,'fill-opacity':0.25}});
+        instance.addLayer({id:'atlas-compare-'+slot+'-line',type:'line',source:'atlas-compare-'+slot,paint:{'line-color':color,'line-width':2.5,...(slot==='b'?{'line-dasharray':[3,2]}:{})}});
+      }
       // Source polygons can be checked independently, including across modules.
       // Every rendered feature carries a source-version ID; equal geometry
       // assets are drawn once and are never inserted in the ACTUAL source.
@@ -863,6 +874,16 @@ export default function App() {
     source.setData({type:'FeatureCollection',features});
   },[ready,historyVisible,historyTime,selectedModule,historicalGeodataSelection]);
 
+  useEffect(()=>{
+    const map=mapRef.current;if(!ready||!map)return;
+    const overlay=comparisonOverlay(...compareSlots);
+    for(const [i,slot] of ['a','b'].entries()){
+      const source=map.getSource('atlas-compare-'+slot) as GeoJSONSource|undefined;
+      const record=compareShown?overlay[i]:null;
+      source?.setData({type:'FeatureCollection',features:record?[record.feature]:[]});
+      if(map.getLayer('atlas-compare-'+slot+'-fill'))map.setPaintProperty('atlas-compare-'+slot+'-fill','fill-opacity',compareOpacity);
+    }
+  },[ready,compareSlots,compareShown,compareOpacity]);
   const toggleVisible = useCallback((id:string)=>setVisible(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]),[]);
   const toggleChildren = useCallback((ids:string[],show:boolean)=>setVisible(old=>{
     const s=new Set(old);for(const id of ids)if(show)s.add(id);else s.delete(id);return [...s];
@@ -884,7 +905,7 @@ export default function App() {
       return next;
     });
   }
-  function chooseHistoricalGeodata(selection:HistoricalGeodataSelection){
+  const chooseHistoricalGeodata=useCallback((selection:HistoricalGeodataSelection)=>{
     setHistoricalGeodataSelection(selection);
     setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);
     setToolsOpen(false);setToolSection(null);
@@ -895,6 +916,18 @@ export default function App() {
     }
     if(window.innerWidth<=700){setModulePanelOpen(false);setDrawer('detail');}
     else if(window.innerWidth<1100)setModulePanelOpen(false);
+  },[historyTime]);
+  const openInteropActual=useCallback((id:string)=>{setModule('administrative');choose(id);},[choose]);
+  const openInteropHistorical=useCallback((selection:HistoricalGeodataSelection)=>{setModule('historical');chooseHistoricalGeodata(selection);},[chooseHistoricalGeodata]);
+  function openInterop(query=''){
+    setInteropQuery(query);setModulePanelOpen(false);setDetailPanelOpen(false);setDrawer(null);setToolsOpen(true);setToolSection('interop');
+  }
+  function fitComparison(){
+    const bounds=compareSlots.flatMap(r=>r?[bboxOfGeometry(r.feature.geometry)]:[]);
+    if(!bounds.length||!mapRef.current)return;
+    const minX=Math.min(...bounds.map(b=>b[0][0])),minY=Math.min(...bounds.map(b=>b[0][1]));
+    const maxX=Math.max(...bounds.map(b=>b[1][0])),maxY=Math.max(...bounds.map(b=>b[1][1]));
+    setCompareShown(true);closeTools();mapRef.current.fitBounds([[minX,minY],[maxX,maxY]],{padding:50,maxZoom:9,duration:650});
   }
   function locateHistoricalGeodata(){
     if(!historicalGeodataSelection||!mapRef.current||!sourceMatches(historicalGeodataSelection.entry,historyTime))return;
@@ -1040,6 +1073,7 @@ export default function App() {
     }
   }
   const resetAllSelections=()=>{
+    setCompareSlots([null,null]);setCompareShown(true);setCompareOpacity(0.25);setInteropQuery('');
     setHistoricalGeodataSelection(null);
     setHistoryVisible({});
     setHistoryTime(DEFAULT_TEMPORAL_QUERY);
@@ -1308,7 +1342,7 @@ export default function App() {
   const headerCoatSrc=currentNode?coatImageForEntity(currentNode,import.meta.env.BASE_URL):null;
   const historicalDetails=historicalSourceCardActive&&historicalGeodataSelection?
     <HistoricalGeodataEntityCard selection={historicalGeodataSelection}
-      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata}/> : null;
+      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata} onRelated={()=>openInterop(historicalGeodataSelection.entry.displayName[lang])}/> : null;
   const details=<section className="detail-content">
     {currentNode?<div className="entity-card" key={currentNode.id}>
       <header className="entity-title">
@@ -1334,6 +1368,7 @@ export default function App() {
       <div className="entity-actions">
         <button type="button" onClick={()=>toggleVisible(currentNode.id)}>{visibleSet.has(currentNode.id)?t.hide:t.view}</button>
         <button type="button" className="secondary" onClick={()=>void locate(currentNode.id)}>{t.locate}</button>
+        <button type="button" onClick={()=>openInterop(currentNode.shortName?.[lang]||currentNode.name)}>{lang==='ro'?'Caută în alte cataloage':'Search other catalogues'}</button>
       </div>
       <details className="atlas-detail-export">
         <summary>{t.entityExport}</summary>
@@ -1699,6 +1734,10 @@ export default function App() {
         </div>
       </div>
       <div className="atlas-tools-footer">
+        <button type="button" className="atlas-tools-about-link atlas-interop-trigger" aria-expanded={toolSection==='interop'} aria-controls="atlas-section-interop" onClick={()=>toggleToolSection('interop')}>⌕ {lang==='ro'?'Căutare globală și comparație':'Global search and comparison'}</button>
+        {toolSection==='interop'&&<div id="atlas-section-interop" className="atlas-tools-content"><AtlasInteropPanel catalog={catalog} lang={lang} query={interopQuery} onQuery={setInteropQuery}
+          onActual={openInteropActual} onHistorical={openInteropHistorical} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
+          shown={compareShown} onShown={setCompareShown} opacity={compareOpacity} onOpacity={setCompareOpacity} onFit={fitComparison}/></div>}
         <button type="button" className="atlas-tools-about-link" aria-expanded={toolSection==='about'}
           aria-controls="atlas-section-about" onClick={()=>toggleToolSection('about')}>
           <span className="atlas-tools-about-symbol" aria-hidden="true">i</span> {t.mapAbout} · {t.mapToolAboutHint}
@@ -1763,7 +1802,7 @@ export default function App() {
         data-map-visible-count={mapVisible.length}
         data-history-checked-count={historyVisibleIds.length}
         data-history-distinct-assets={new Set(Object.values(historyVisible).map(r=>r.entry.geometryId)).size}
-        data-history-year={historyYear} data-history-mode={historyTime.mode} data-history-date={historyTime.date??''}
+        data-comparison-assets={compareShown?comparisonOverlay(...compareSlots).filter(Boolean).length:0} data-history-year={historyYear} data-history-mode={historyTime.mode} data-history-date={historyTime.date??''}
         data-history-active-assets={new Set([...Object.values(historyVisible),...(selectedModule==='historical'&&historicalGeodataSelection?[historicalGeodataSelection]:[])].filter(r=>sourceMatches(r.entry,historyTime)).map(r=>r.entry.geometryId)).size}
         data-ro-style={rootStyles.get(ROOT_IDS[0])?.key}
         data-md-style={rootStyles.get(ROOT_IDS[1])?.key} onPointerDown={event=>{
