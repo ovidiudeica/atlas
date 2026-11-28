@@ -1,5 +1,6 @@
 import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
+import {projectHistoricalClusters,ohmClusterHints} from '../data/historicalClusters.mjs';
 import {
   buildHistoricalOhmTree,validateOhmParentage,uniqueSourceVersionAtYear,
   groupShortName,type OhmParentageLink,type OhmParentageRegister,type OhmTreeNode,
@@ -114,14 +115,14 @@ export function HistoricalGeodataBrowser({
  const [yearOnly,setYearOnly]=useState(false);
  const [yearDraft,setYearDraft]=useState(String(year));
  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
- const [openCategories,setOpenCategories]=useState<Set<string>>(()=>new Set(['regions']));
+ const [openCategories,setOpenCategories]=useState<Set<string>>(()=>new Set(['romania']));
  const mounted=useRef(true);
  const t=labels[lang];
  const term=foldedSearch(query.trim());
  const filtering=Boolean(term)||yearOnly;
  const visibleSet=useMemo(()=>new Set(visibleIds),[visibleIds]);
  const headings=lang==='ro'?{
-   title:'Entități istorice',search:'Caută în arbore',searchHint:'Denumire, perioadă sau ID OHM',
+   title:'Entități istorice',search:'Caută în arbore',searchHint:'Denumire, perioadă sau ID sursă',
    clear:'Șterge căutarea',year:'An',yearFilter:'Filtrează după an',
    groups:'grupuri-sursă',versions:'versiuni',results:'rezultate',
    documentary:'părinți fără geometrie',noGeometry:'Fără geometrie · doar documentar',
@@ -136,7 +137,7 @@ export function HistoricalGeodataBrowser({
    pending:'Fără părinte administrativ calificat în anul ales',
    visible:'bife active'
  }:{
-   title:'Historical entities',search:'Search tree',searchHint:'Name, period or OHM ID',
+   title:'Historical entities',search:'Search tree',searchHint:'Name, period or source ID',
    clear:'Clear search',year:'Year',yearFilter:'Filter by year',
    groups:'source groups',versions:'versions',results:'matches',
    documentary:'geometry-free parents',noGeometry:'No geometry · documentary only',
@@ -264,11 +265,7 @@ export function HistoricalGeodataBrowser({
      region.roots.forEach(visitSupplemental);
    return ids.size;
  },[filteredRoots,rohgisCounties,supplementalTree,term]);
- const sections=[
-   {key:'regions' as const,ro:'State și regiuni',en:'States and regions'},
-   {key:'counties' as const,ro:'Județe fără părinte calificat',en:'Counties without qualified parent'},
-   {key:'comitates' as const,ro:'Comitate fără părinte calificat',en:'Comitates without qualified parent'}
- ];
+ const clusters=useMemo(()=>projectHistoricalClusters(Object.values(filteredRoots).flat(),supplementalTree),[filteredRoots,supplementalTree]);
  async function selectEntry(entry:GeodataSourceEntry){
    if(!index||busy)return;
    setBusy(entry.id);setError(null);
@@ -426,7 +423,7 @@ export function HistoricalGeodataBrowser({
    setQuery('');setYearDraft('1930');onYear(1930);setYearFilter(true);
    const kingdom=tree?.nodes.get('Regatul României');
    if(kingdom)setExpanded(old=>new Set([...old,kingdom.id]));
-   setOpenCategories(old=>new Set([...old,'regions']));
+   setOpenCategories(old=>new Set([...old,'romania']));
  }
  function toggleExpansion(id:string){
    setExpanded(old=>{
@@ -469,7 +466,7 @@ export function HistoricalGeodataBrowser({
    const activeChecked=Boolean(quickEntry&&visibleSet.has(quickEntry.id));
    const title=node.documentaryOnly?node.name[lang]:groupShortName(node.group);
    return <div key={key} className="history-tree-node" role="treeitem"
-     aria-level={depth+1} aria-expanded={hasDetails?isExpanded:undefined}>
+     data-history-group={node.group} aria-level={depth+1} aria-expanded={hasDetails?isExpanded:undefined}>
      <div className={'history-tree-row'+(node.parentEvidence?' has-qualified-parent':'')}
        style={{paddingLeft:Math.min(depth,10)*10}}>
        {hasDetails?<button type="button" className="history-tree-expand"
@@ -492,7 +489,8 @@ export function HistoricalGeodataBrowser({
            else if(hasDetails)toggleExpansion(key);
          }}>
          <span>{title}</span>
-         {node.parentEvidence&&<span className="history-qualified-link" title={headings.sourceParent}>✓</span>}
+         {ohmClusterHints(node.group).length>1&&<span className="history-source-unqualified" title={lang==='ro'?'Referințe editoriale multiple; nu sunt relații administrative':'Multiple editorial references; not administrative relations'}>~</span>}
+          {node.parentEvidence&&<span className="history-qualified-link" title={headings.sourceParent}>✓</span>}
        </button>
        {temporallyUnqualified&&<span className="history-source-unqualified"
          title={headings.notDated} aria-label={headings.notDated}>?</span>}
@@ -529,7 +527,7 @@ export function HistoricalGeodataBrowser({
    <header className="history-catalog-heading">
      <div className="history-catalog-heading-row">
        <h3>{headings.title}</h3>
-       <span className="history-catalog-mark" title="OpenHistoricalMap">OHM</span>
+       
      </div>
      <p className="history-catalog-stat" role="status">
        {tree?<>{tree.groupCount} {headings.groups} · {tree.sourceVersionCount} {headings.versions}
@@ -576,57 +574,58 @@ export function HistoricalGeodataBrowser({
    {error&&<p className="history-catalog-error" role="alert">{error}</p>}
    {busy&&<p className="history-catalog-loading" role="status">{t.loadGeom}</p>}
    {tree&&matchedCount===0&&<p className="history-catalog-empty">{t.empty}</p>}
-   {tree&&<div className="history-geodata-groups" role="group" aria-label={headings.title}>
-     {sections.filter(s=>filteredRoots[s.key].length>0).map(section=>
-       <details key={section.key+(term?':search':':browse')}
-         className="history-geodata-category"
-         open={Boolean(term)||openCategories.has(section.key)}
-         onToggle={event=>{
-           if(term)return;
-           const isOpen=event.currentTarget.open;
-           setOpenCategories(previous=>{
-             if(previous.has(section.key)===isOpen)return previous;
-             const next=new Set(previous);
-             if(isOpen)next.add(section.key);else next.delete(section.key);
-             return next;
-           });
-         }}>
-         <summary>
-           <span className="history-category-name">{lang==='ro'?section.ro:section.en}</span>
-           <span className="history-group-count">{filteredRoots[section.key].length}</span>
-         </summary>
-         <div className="history-tree-forest" role="tree">
-           {filteredRoots[section.key].map(root=>renderNode(root,0))}
-         </div>
-       </details>)}
-   </div>}
    {supplementalError&&<p className="history-catalog-error" role="status">
-     {lang==='ro'?'Sursele complementare nu au putut fi încărcate: ':'Supplementary sources could not load: '}{supplementalError}
-   </p>}
-   {supplementalTree.map(({collection,groups})=><details key={collection.id+(term?':search':':browse')}
-     className="history-catalog-method history-supplemental-category"
-     data-supplemental-family={collection.sourceFamily} open={Boolean(term)||openCategories.has(collection.id)}
-     onToggle={event=>{
-       if(term||event.target!==event.currentTarget)return;
-       const isOpen=event.currentTarget.open;
-       setOpenCategories(previous=>{
-         if(previous.has(collection.id)===isOpen)return previous;
-         const next=new Set(previous);
-         if(isOpen)next.add(collection.id);else next.delete(collection.id);
-         return next;
-       });
-     }}>
-     <summary>{collection.name[lang]}</summary>
-     <p className="history-documentary-label">{lang==='ro'?
-       'Geometrii-sursă și relații candidate pentru anul ales; nu constituie ierarhie juridică certificată.':
-       'Source geometries and candidate relations for the selected year; not a certified legal hierarchy.'}</p>
-     {groups.map(group=><div key={group.id} data-supplemental-region={group.id}>
-       <p className="history-documentary-label">{group.name[lang]}</p>
-       <div className="history-tree-forest" role="tree" aria-label={group.name[lang]}>
-         {group.roots.map(root=>renderSupplemental(root,0))}
-       </div>
-     </div>)}
-   </details>)}
+      {lang==='ro'?'Sursele complementare nu au putut fi încărcate: ':'Supplementary sources could not load: '}{supplementalError}
+    </p>}
+    {clusters.length>0&&<div className="history-geodata-groups" role="group" aria-label={headings.title}>
+      {clusters.map(cluster=><details key={cluster.id+(term?':search':':browse')}
+        className="history-geodata-category history-institutional-cluster" data-history-cluster={cluster.id}
+        open={Boolean(term)||openCategories.has(cluster.id)}
+        onToggle={event=>{
+          if(term||event.target!==event.currentTarget)return;
+          const isOpen=event.currentTarget.open;
+          setOpenCategories(previous=>{
+            if(previous.has(cluster.id)===isOpen)return previous;
+            const next=new Set(previous);
+            if(isOpen)next.add(cluster.id);else next.delete(cluster.id);
+            return next;
+          });
+        }}>
+        <summary><span className="history-category-name">{cluster[lang]}</span></summary>
+        {cluster.roots.length>0&&<div className="history-tree-forest" role="tree" aria-label={cluster[lang]}>
+          {cluster.roots.map(root=>renderNode(root,0))}
+        </div>}
+        {cluster.unattached.length>0&&<div className="history-cluster-unattached" data-history-review="unattached">
+          <p className="history-documentary-label">{headings.pending}</p>
+          <div className="history-tree-forest" role="tree" aria-label={headings.pending}>
+            {cluster.unattached.map(root=>renderNode(root,0))}
+          </div>
+        </div>}
+        {cluster.supplemental.map(({collection,group})=><details key={collection.id+':'+group.id+(term?':search':':browse')}
+          className="history-catalog-method history-supplemental-category"
+          data-supplemental-family={collection.sourceFamily} data-supplemental-region={group.id}
+          open={Boolean(term)||openCategories.has(collection.id+':'+group.id)}
+          onToggle={event=>{
+            if(term||event.target!==event.currentTarget)return;
+            const key=collection.id+':'+group.id;
+            const isOpen=event.currentTarget.open;
+            setOpenCategories(previous=>{
+              if(previous.has(key)===isOpen)return previous;
+              const next=new Set(previous);
+              if(isOpen)next.add(key);else next.delete(key);
+              return next;
+            });
+          }}>
+          <summary>{group.name[lang]} · {collection.sourceFamily}</summary>
+          <p className="history-documentary-label">{lang==='ro'?
+            'Relații declarate de sursă, necertificate; secțiune de revizuire.':
+            'Uncertified source-reported relationships; review section.'}</p>
+          <div className="history-tree-forest" role="tree" aria-label={group.name[lang]}>
+            {group.roots.map(root=>renderSupplemental(root,0))}
+          </div>
+        </details>)}
+      </details>)}
+    </div>}
    {tree&&<details className="history-catalog-method">
      <summary>{headings.methodological}</summary>
      <p>{headings.methodologicalBody}</p>
