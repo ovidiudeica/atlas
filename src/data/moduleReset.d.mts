@@ -1,4 +1,5 @@
-export type AtlasModuleId='administrative'|'historical'|'communities'|'regions'|'ethnographic'|'reform';
+import type { AtlasModuleId } from './moduleRegistry.mjs';
+export type { AtlasModuleId };
 export type ModuleVisibility=Record<AtlasModuleId,string[]>;
 export const MODULE_KEYS:readonly AtlasModuleId[];
 export function makeModuleVisibility(administrative?:string[]):ModuleVisibility;

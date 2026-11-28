@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const app = read('src/App.tsx');
 const territory = read('src/data/territories.ts');
+const moduleRegistry = read('src/data/moduleRegistry.mjs');
 const borders = read('src/data/borders.ts');
 
 function decode(encoded) {
@@ -52,7 +53,8 @@ test('Two verified root OSM identities are preserved and replaced with certified
 
 test('Six modules, EN/RO languages, global controls and zoom tools are available', () => {
   for(const id of ['administrative','historical','communities','regions','ethnographic','reform'])
-    assert(app.includes("id: '"+id+"'"));
+    assert(moduleRegistry.includes("id: '"+id+"'"));
+  assert.match(app,/LEGACY_MODULES as MODULES/);
   for(const label of ['Simplified geometries','Geometrii simplificate','Reset map extent',
     'Resetează încadrarea hărții','loadCatalog()', 'loadGeometryShard(', 'setFilter', 'setData'])
     assert(app.includes(label),label);

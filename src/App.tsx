@@ -6,6 +6,7 @@ import { compareTreeSiblings } from './data/treeOrder.mjs';
 import { territorialRoleLabel as roleLabel, municipalRoleClarification } from './data/roleLabels.mjs';
 import { PMR_CADASTRAL_SOURCE, pmrCadastralSeatCode } from './data/pmrCadastral.mjs';
 import { EntityCardSection } from './components/EntityCardSection';
+import { LEGACY_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
 import {geodataSourceAtDate} from './data/historicalGeodata.mjs';
@@ -34,19 +35,11 @@ import {
 } from './data/territories';
 
 type Basemap = 'standard' | 'grayscale' | 'dark' | 'none';
-type ModuleId = 'administrative' | 'historical' | 'communities' | 'regions' | 'ethnographic' | 'reform';
+
 type TreeView = 'all' | 'administrative' | 'statistical';
 type Drawer = 'tree' | 'detail' | null;
 type MapToolSection = 'settings' | 'legend' | 'export' | 'about' | null;
 
-const MODULES: { id: ModuleId; symbol: string; en: string; ro: string }[] = [
-  { id: 'administrative', symbol: '▤', en: 'Administrative', ro: 'Administrativ' },
-  { id: 'historical', symbol: '◷', en: 'Historical', ro: 'Istoric' },
-  { id: 'communities', symbol: '♙', en: 'Historical Romanian Communities', ro: 'Comunități istorice românești' },
-  { id: 'regions', symbol: '⬡', en: 'Historical Regions', ro: 'Regiuni istorice' },
-  { id: 'ethnographic', symbol: '✦', en: 'Ethnographic Areas', ro: 'Zone etnografice' },
-  { id: 'reform', symbol: '⇄', en: 'Administrative-Territorial Reform', ro: 'Reformă administrativ-teritorială' }
-];
 const WORDS = {
   en: {
     title: 'Territorial Atlas', tagline: 'Geography · History · Communities',
