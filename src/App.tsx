@@ -9,8 +9,7 @@ import { EntityCardSection } from './components/EntityCardSection';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
-import {geodataSourceAtDate} from './data/historicalGeodata.mjs';
-import {supplementalEntryAtYear} from './data/historicalSupplemental.mjs';
+import {DEFAULT_TEMPORAL_QUERY,sourceMatches,type TemporalQuery} from './data/atlasTemporal.mjs';
 import { TerritorialSymbolImage } from './components/TerritorialSymbolImage';
 import { SymbolAuditSummary } from './components/SymbolAuditSummary';
 import { symbolAuditFor } from './data/symbolAudit.mjs';
@@ -375,8 +374,9 @@ export default function App() {
   const [selectedModule,setSelectedModule] = useState<ModuleId|null>(
     SHARED_STATE.entity?'administrative':null);
   // HIST-OHM-CORE: the only active historical source is OpenHistoricalMap.
-  const [historyYear,setHistoryYear] = useState(1835);
-  const [historyYearOnly,setHistoryYearOnly] = useState(false);
+  const [historyTime,setHistoryTime] = useState<TemporalQuery>(DEFAULT_TEMPORAL_QUERY);
+  const historyYear=historyTime.year;
+  const historyYearOnly=historyTime.mode!=='all';
   const [historyVisible,setHistoryVisible] = useState<Record<string,HistoricalGeodataSelection>>({});
   const historicalMapSelectionsRef=useRef<Record<string,HistoricalGeodataSelection>>({});
   const [historyFilterActive,setHistoryFilterActive] = useState(false);
@@ -842,13 +842,8 @@ export default function App() {
     if(!ready||!mapRef.current)return;
     const source=mapRef.current.getSource('historical-geodata') as GeoJSONSource|undefined;
     if(!source)return;
-    const at=String(historyYear).padStart(4,'0')+'-07-01';
-    const chosen=Object.values(historyVisible).filter(record=>
-      !historyYearOnly||(record.entry.sourceAdapter==='supplemental'?
-        supplementalEntryAtYear(record.entry,historyYear):geodataSourceAtDate(record.entry,at)));
-    if(selectedModule==='historical'&&historicalGeodataSelection&&
-       (historicalGeodataSelection.entry.sourceAdapter!=='supplemental'||!historyYearOnly||
-        supplementalEntryAtYear(historicalGeodataSelection.entry,historyYear)))
+    const chosen=Object.values(historyVisible).filter(record=>sourceMatches(record.entry,historyTime));
+    if(selectedModule==='historical'&&historicalGeodataSelection&&sourceMatches(historicalGeodataSelection.entry,historyTime))
       chosen.push(historicalGeodataSelection);
     // One map feature per exact shared geometry, regardless of source period.
     // The last entry is the selected Entity-card version when selected.
@@ -866,7 +861,7 @@ export default function App() {
     });
     historicalMapSelectionsRef.current=mapSelections;
     source.setData({type:'FeatureCollection',features});
-  },[ready,historyVisible,historyYearOnly,historyYear,selectedModule,historicalGeodataSelection]);
+  },[ready,historyVisible,historyTime,selectedModule,historicalGeodataSelection]);
 
   const toggleVisible = useCallback((id:string)=>setVisible(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]),[]);
   const toggleChildren = useCallback((ids:string[],show:boolean)=>setVisible(old=>{
@@ -893,7 +888,7 @@ export default function App() {
     setHistoricalGeodataSelection(selection);
     setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);
     setToolsOpen(false);setToolSection(null);
-    if(mapRef.current){
+    if(mapRef.current&&sourceMatches(selection.entry,historyTime)){
       mapRef.current.fitBounds(bboxOfGeometry(selection.feature.geometry),{
         padding:window.innerWidth<=700?36:85,duration:650,maxZoom:9
       });
@@ -902,7 +897,7 @@ export default function App() {
     else if(window.innerWidth<1100)setModulePanelOpen(false);
   }
   function locateHistoricalGeodata(){
-    if(!historicalGeodataSelection||!mapRef.current)return;
+    if(!historicalGeodataSelection||!mapRef.current||!sourceMatches(historicalGeodataSelection.entry,historyTime))return;
     mapRef.current.fitBounds(bboxOfGeometry(historicalGeodataSelection.feature.geometry),{
       padding:window.innerWidth<=700?36:85,duration:650,maxZoom:9
     });
@@ -1016,8 +1011,7 @@ export default function App() {
       }
       setHistoricalGeodataSelection(null);
       setHistoryVisible({});
-      setHistoryYearOnly(false);
-      setHistoryYear(1835);
+      setHistoryTime(DEFAULT_TEMPORAL_QUERY);
       setHistoryFilterActive(false);
       setHistoryResetEpoch(x=>x+1);
       return;
@@ -1048,10 +1042,9 @@ export default function App() {
   const resetAllSelections=()=>{
     setHistoricalGeodataSelection(null);
     setHistoryVisible({});
-    setHistoryYearOnly(false);
+    setHistoryTime(DEFAULT_TEMPORAL_QUERY);
     setHistoryFilterActive(false);
     setHistoryResetEpoch(x=>x+1);
-    setHistoryYear(1835);
     navigationEpoch.current++; // Cancel stale asynchronous camera movements.
     setNavBusy(false);
     setModuleVisible(makeModuleVisibility(DEFAULT_VISIBLE));
@@ -1300,8 +1293,8 @@ export default function App() {
   </section>;
 
   const historicalPanel=<HistoricalGeodataBrowser key={historyResetEpoch}
-    year={historyYear} onYear={setHistoryYear} onFiltersActiveChange={setHistoryFilterActive}
-    onYearFilterChange={setHistoryYearOnly} visibleIds={historyVisibleIds}
+    time={historyTime} onTime={setHistoryTime} onFiltersActiveChange={setHistoryFilterActive}
+    visibleIds={historyVisibleIds}
     onVisibilityChange={changeHistoricalVisibility}
     lang={lang} selectedId={historicalGeodataSelection?.entry.id||null}
     onSelect={chooseHistoricalGeodata}/>;
@@ -1315,7 +1308,7 @@ export default function App() {
   const headerCoatSrc=currentNode?coatImageForEntity(currentNode,import.meta.env.BASE_URL):null;
   const historicalDetails=historicalSourceCardActive&&historicalGeodataSelection?
     <HistoricalGeodataEntityCard selection={historicalGeodataSelection}
-      lang={lang} onLocate={locateHistoricalGeodata}/> : null;
+      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata}/> : null;
   const details=<section className="detail-content">
     {currentNode?<div className="entity-card" key={currentNode.id}>
       <header className="entity-title">
@@ -1770,7 +1763,8 @@ export default function App() {
         data-map-visible-count={mapVisible.length}
         data-history-checked-count={historyVisibleIds.length}
         data-history-distinct-assets={new Set(Object.values(historyVisible).map(r=>r.entry.geometryId)).size}
-        data-history-year={historyYear}
+        data-history-year={historyYear} data-history-mode={historyTime.mode} data-history-date={historyTime.date??''}
+        data-history-active-assets={new Set([...Object.values(historyVisible),...(selectedModule==='historical'&&historicalGeodataSelection?[historicalGeodataSelection]:[])].filter(r=>sourceMatches(r.entry,historyTime)).map(r=>r.entry.geometryId)).size}
         data-ro-style={rootStyles.get(ROOT_IDS[0])?.key}
         data-md-style={rootStyles.get(ROOT_IDS[1])?.key} onPointerDown={event=>{
         if(event.target instanceof Element && event.target.closest('.maplibregl-canvas-container'))closeModulePanel();
