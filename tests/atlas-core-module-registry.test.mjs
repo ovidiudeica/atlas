@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs';
 import { LEGACY_MODULES, MODULE_KEYS, TARGET_MODULES, TARGET_MODULE_KEYS, targetModuleId } from '../src/data/moduleRegistry.mjs';
 import { MODULE_KEYS as resetKeys, makeModuleVisibility, setModuleGeometry, resetModuleGeometry } from '../src/data/moduleReset.mjs';
 
-test('ATLAS-CORE.1: live ownership and ordering remain unchanged', () => {
-  assert.deepEqual(MODULE_KEYS, ['administrative','historical','communities','regions','ethnographic','reform']);
+test('ATLAS-CORE.1: live ownership follows the approved five-module registry', () => {
+  assert.deepEqual(MODULE_KEYS, ['administrative','historical','regions','reform','communities']);
+  assert.strictEqual(MODULE_KEYS,TARGET_MODULE_KEYS);
   assert.strictEqual(resetKeys, MODULE_KEYS);
   assert.deepEqual(Object.keys(makeModuleVisibility()), MODULE_KEYS);
-  assert.equal(new Set(MODULE_KEYS).size, LEGACY_MODULES.length);
+  assert.equal(new Set(MODULE_KEYS).size, TARGET_MODULES.length);
+  assert.equal(LEGACY_MODULES.length,6);
   assert.ok(Object.isFrozen(LEGACY_MODULES) && LEGACY_MODULES.every(Object.isFrozen));
 });
 
@@ -26,14 +28,19 @@ test('ATLAS-CORE.1: legacy alias is explicit and does not mutate live selections
   for (const id of TARGET_MODULE_KEYS) assert.equal(targetModuleId(id), id);
   assert.equal(targetModuleId('unknown'), null);
   let state = makeModuleVisibility(['root']);
-  state = setModuleGeometry(state,'ethnographic',['e']);
+  assert.throws(()=>setModuleGeometry(state,'ethnographic',['e']),/Unknown module/);
   state = setModuleGeometry(state,'regions',['r']);
-  assert.deepEqual(resetModuleGeometry(state,'regions',['root']).ethnographic,['e']);
+  state = setModuleGeometry(state,'communities',['c']);
+  assert.deepEqual(resetModuleGeometry(state,'regions',['root']).regions,[]);
+  assert.deepEqual(resetModuleGeometry(state,'regions',['root']).communities,['c']);
   assert.deepEqual(state.regions,['r']);
+  assert(!Object.hasOwn(state,'ethnographic'));
 });
 
-test('ATLAS-CORE.1: architecture target remains inactive until migration', () => {
+test('ATLAS-CORE.1: architecture target drives the live UI', () => {
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url),'utf8');
-  assert.match(app,/LEGACY_MODULES as MODULES/);
-  assert.doesNotMatch(app,/TARGET_MODULES|targetModuleId/);
+  assert.match(app,/TARGET_MODULES as MODULES/);
+  assert.doesNotMatch(app,/LEGACY_MODULES|targetModuleId/);
+  assert.match(app,/data-module-id=\{item.id\}/);
+  assert.match(app,/item.shortRo:item.shortEn/);
 });

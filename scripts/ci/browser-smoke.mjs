@@ -352,7 +352,7 @@ async function desktop(cdp){
   await p.eval("document.querySelector('.module-rail button:first-child').click()");
   assert.equal(await p.eval("!!document.querySelector('.tree-sidebar')"),false,'Repeated module click closes panel');
   // Historical now owns an opt-in source pilot; Communities remains planned.
-  await p.eval("document.querySelector('.module-rail button:nth-child(3)').click()");
+  await p.eval("document.querySelector('.module-rail button:last-child').click()");
   await p.wait("!!document.querySelector('.tree-sidebar .planned-module-description')",'Other planned module panel opens');
   assert.equal(await p.eval("!!document.querySelector('.module-notice')"),false,'No planned-module notice over map');
   await p.eval("document.querySelector('.module-rail button:first-child').click()");
@@ -1565,7 +1565,7 @@ async function sourceHeadingDedup(cdp){
     })()`);
     assert(!info.duplicateTreeHeading&&!info.duplicateDetailHeading,
       'No duplicate heading below module and entity toolbars '+lang);
-    assert.equal(info.moduleHeading,lang==='ro'?'Administrativ':'Administrative');
+    assert.equal(info.moduleHeading,lang==='ro'?'Administrativ și statistic':'Administrative & Statistical');
     assert.equal(info.detailHeading,lang==='ro'?'Entitate':'Entity');
     assert(info.source.includes('OSM-Boundaries')&&info.source.includes('2026-10-05'),
       'Actual geometry provenance preserved '+lang);
@@ -1595,7 +1595,7 @@ async function sourceHeadingDedup(cdp){
     const toolbar=document.querySelector('.drawer .drawer-toolbar > span');
     return {title:toolbar?.innerText.trim(),duplicate:!!document.querySelector('.drawer .tree-content .panel-heading')};
   })()`);
-  assert.equal(module.title,'Administrativ');
+  assert.equal(module.title,'Administrativ și statistic');
   assert(!module.duplicate,'No duplicate heading below mobile module toolbar');
   await mobile.snap('mobile-web-r43a-clean-module-ro.png');
   await mobile.close();
@@ -2213,6 +2213,33 @@ async function historicalSupplementalSmoke(cdp){
  console.log('HIST-OHM-TREE.12a Chromium: attributed HistoGIS candidate parent/child, polygon selection, temporal exclusion and RoHGIS 1930 retained desktop/mobile PASS');
 }
 
+/* ATLAS-CORE.1b — both locales and both layout modes share the five-module registry. */
+async function fiveModuleNavigation(cdp){
+  const ids=['administrative','historical','regions','reform','communities'];
+  const names={
+    en:['Administrative & Statistical','Political & Administrative History','Historical & Cultural Regions','Administrative-Territorial Reform','Historical Romanian Communities'],
+    ro:['Administrativ și statistic','Istoric politico-administrativ','Regiuni istorice și culturale','Reformă administrativ-teritorială','Comunități românești istorice']
+  };
+  for(const width of [1440,360])for(const lang of ['en','ro']){
+    const mobile=width<700,p=await cdp.page(width,800,mobile,site+'?lang='+lang);
+    const panel=mobile?'.drawer-tree':'.tree-sidebar';
+    await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'CORE.1b map ready');
+    const actual=await p.eval("Array.from(document.querySelectorAll('.module-rail button'),b=>({id:b.dataset.moduleId,name:b.getAttribute('aria-label')}))");
+    assert.deepEqual(actual,ids.map((id,i)=>({id,name:names[lang][i]})));
+    for(const id of ['regions','reform','communities']){
+      const selector='.module-rail button[data-module-id="'+id+'"]';
+      await p.eval("document.querySelector("+JSON.stringify(selector)+").click()");
+      await p.wait("!!document.querySelector("+JSON.stringify(panel+" .planned-module-description")+")",'CORE.1b '+id+' panel');
+      assert.equal(await p.eval("document.querySelector("+JSON.stringify(panel)+").getAttribute('aria-label')"),names[lang][ids.indexOf(id)]);
+      assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),'2');
+      await p.eval("document.querySelector("+JSON.stringify(panel+" .module-pane-close") +").click()");
+      await p.wait("!document.querySelector("+JSON.stringify(panel)+")",'CORE.1b close '+id);
+    }
+    await p.snap('core-1b-'+width+'-'+lang+'.png');
+    await p.close();
+  }
+}
+
 try{
   await mkdir(screenshots,{recursive:true});
   profile=await mkdtemp(join(tmpdir(),'atlas-smoke-'));
@@ -2255,6 +2282,7 @@ try{
   await simR5Audit(client);
   await simR6Exceptions(client);
   await sourceHeadingDedup(client);
+  await fiveModuleNavigation(client);
   await moduleScopedResets(client);
   await historicalOhmSmoke(client);
   await rohgis1930Smoke(client);

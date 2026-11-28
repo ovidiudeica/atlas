@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { MODULE_KEYS } from '../src/data/moduleRegistry.mjs';
 
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const app = read('src/App.tsx');
 const territory = read('src/data/territories.ts');
-const moduleRegistry = read('src/data/moduleRegistry.mjs');
+
 const borders = read('src/data/borders.ts');
 
 function decode(encoded) {
@@ -51,10 +52,9 @@ test('Two verified root OSM identities are preserved and replaced with certified
   assert.match(app,/source\?\.setData\(mapCountryFeatures\(shapes\)\)/);
 });
 
-test('Six modules, EN/RO languages, global controls and zoom tools are available', () => {
-  for(const id of ['administrative','historical','communities','regions','ethnographic','reform'])
-    assert(moduleRegistry.includes("id: '"+id+"'"));
-  assert.match(app,/LEGACY_MODULES as MODULES/);
+test('Five approved modules, EN/RO languages, global controls and zoom tools are available', () => {
+  assert.deepEqual(MODULE_KEYS,['administrative','historical','regions','reform','communities']);
+  assert.match(app,/TARGET_MODULES as MODULES/);
   for(const label of ['Simplified geometries','Geometrii simplificate','Reset map extent',
     'Resetează încadrarea hărții','loadCatalog()', 'loadGeometryShard(', 'setFilter', 'setData'])
     assert(app.includes(label),label);
