@@ -1736,7 +1736,7 @@ export default function App() {
       <div className="atlas-tools-footer">
         <button type="button" className="atlas-tools-about-link atlas-interop-trigger" aria-expanded={toolSection==='interop'} aria-controls="atlas-section-interop" onClick={()=>toggleToolSection('interop')}>⌕ {lang==='ro'?'Căutare globală și comparație':'Global search and comparison'}</button>
         {toolSection==='interop'&&<div id="atlas-section-interop" className="atlas-tools-content"><AtlasInteropPanel catalog={catalog} lang={lang} query={interopQuery} onQuery={setInteropQuery}
-          onActual={openInteropActual} onHistorical={openInteropHistorical} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
+          onActual={openInteropActual} onHistorical={openInteropHistorical} context={selectedModule==='historical'&&historicalGeodataSelection?{module:'historical',id:historicalGeodataSelection.entry.id}:selectedModule==='administrative'&&selected?{module:'administrative',id:selected}:null} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
           shown={compareShown} onShown={setCompareShown} opacity={compareOpacity} onOpacity={setCompareOpacity} onFit={fitComparison}/></div>}
         <button type="button" className="atlas-tools-about-link" aria-expanded={toolSection==='about'}
           aria-controls="atlas-section-about" onClick={()=>toggleToolSection('about')}>
