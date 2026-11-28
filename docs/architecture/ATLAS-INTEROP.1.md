@@ -1,0 +1,21 @@
+# ATLAS-INTEROP.1 — Shared search, qualified links and comparison infrastructure
+
+Governing reference: [ATLAS-MASTER-ARCHITECTURE](ATLAS-MASTER-ARCHITECTURE.md). Stacked on ATLAS-TIME.1 PR #181 (corrected candidate); do not integrate ahead of it. CI #586 passed 406 static tests but failed TypeScript due to a missing closing JSX brace, corrected in 2a30e1f. CI #587 passed build but the browser test did not expand the Austrian Empire documentary ancestor after changing to 1860. The original membership records and pure exact-day tests are unchanged. Both branches carry the corrected browser traversal; reconcile ancestry after #181 merges.
+
+## Global search
+
+One on-demand global tool, reachable from the existing map tools menu or an administrative/historical card. No sixth module. The active catalogues expose 4,283 ACTUAL records, 139 OHM versions, 565 RoHGIS versions, 54 HistoGIS versions and 12 geometry-free documentary nodes (5,053 search records when all inputs load, not unique historical identities). Each module/source ID and geometry reference remains separate. Normalise case and diacritics, match all query tokens, prioritise exact IDs/names, support existing administrative lookup aliases and codes, historical source names/IDs and original endpoint text; show total and first 60 ranked results. Year tokens search the recorded text, not a temporal range query. Source filters and bilingual labels; failed indexes reported individually. Geometry requests only on explicit open or compare. Documentary nodes have inline evidence and no geometry/compare buttons enabled. Global search opens the exact source record and preserves existing checkbox selections and temporal filters; historical detail opened directly from search is a source record, without inferred parentage. Local search unchanged. Other three modules are not populated yet and therefore have no search records.
+
+## Interoperability
+
+Reuse and validate the existing historicalAdminBridge contract against the pilot catalog and actual snapshot 2026-10-05. Its production bridge array is empty; no qualified links are available. Only qualified exact identity/version targets that exist in the loaded catalogues are navigable as related records. Candidate links, matching names and geometry overlays do not establish succession, equivalence, legal continuity or transfer. The card action opens a cross-catalogue search, not a guessed match. No new evidence or links admitted.
+
+## Comparison
+
+Explicit A and B slots accept current detailed administrative geometry or original historical geometry via existing validated loaders. They are separate from ordinary selection and the historical date filter, permitting comparison across two periods and modules. Overlay on the same map with orange solid A, blue dashed B, adjustable opacity, independent hide/show, fit bounds and removal. No new asset is persisted; identical registered asset IDs render once within the comparison overlay. Global reset clears comparison; local module resets do not mutate comparison state.
+
+Numeric metrics are enabled for the 16 previously audited OHM–RoHGIS pairs in `public/data/historical/v1/reconciliation/ohm-rohgis-1930.json`, with exact source and geometry identifiers and EPSG:3844; display area intersection, A-only, B-only, symmetric difference and IoU. The intersection is derived from audited areas and checked against both inputs within 0.01 km². These are geometric comparisons, not certification. Other pairs support visual overlay only; no fabricated overlap area or transfer. A general validated polygon intersection engine, computed difference geometry, shareable comparison state, comparison export and adapters for future modules remain later work. No new dependency or paid service.
+
+## Verification
+
+Four focused unit tests cover search, 16 audited pairs, exact ID/asset matching, independent overlays and no invented links. Added Chromium desktop/mobile scenario for actual/historical search, A/B pair metrics, arbitrary pair without metric, hide/show and explicit navigation. Mandatory CI and post-merge Pages audit; no deployment claimed until successful. No ACTUAL, public source files, coordinate geometry, evidence, source rights, historical HOLDs or regional OSM/OSMB eligibility changed.
