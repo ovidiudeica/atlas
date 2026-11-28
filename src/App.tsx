@@ -6,7 +6,7 @@ import { compareTreeSiblings } from './data/treeOrder.mjs';
 import { territorialRoleLabel as roleLabel, municipalRoleClarification } from './data/roleLabels.mjs';
 import { PMR_CADASTRAL_SOURCE, pmrCadastralSeatCode } from './data/pmrCadastral.mjs';
 import { EntityCardSection } from './components/EntityCardSection';
-import { LEGACY_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
+import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
 import {geodataSourceAtDate} from './data/historicalGeodata.mjs';
@@ -1741,13 +1741,13 @@ export default function App() {
       </div>
     </header>
     <div className="workspace">
-      <nav className="module-rail" aria-label="Modules">{MODULES.map(item=>
-        <button key={item.id} type="button" title={item[lang]} aria-label={item[lang]}
+      <nav className="module-rail" aria-label={lang==='ro'?'Module':'Modules'}>{MODULES.map(item=>
+        <button key={item.id} data-module-id={item.id} type="button" title={item[lang]} aria-label={item[lang]}
           aria-expanded={module===item.id&&modulePanelOpen} aria-controls="atlas-module-panel"
           className={module===item.id&&modulePanelOpen?'active':''}
           onClick={()=>toggleModulePanel(item.id)}>
           <span className="module-symbol" aria-hidden="true">{item.symbol}</span>
-          <span className="module-short">{item[lang].split(' ')[0].slice(0,8)}</span>
+          <span className="module-short">{lang==='ro'?item.shortRo:item.shortEn}</span>
         </button>)}</nav>
       {modulePanelOpen&&<aside id="atlas-module-panel" className="tree-sidebar" aria-label={MODULES.find(x=>x.id===module)?.[lang]}>
         <h2 className="sr-only">{MODULES.find(x=>x.id===module)?.[lang]}</h2>
