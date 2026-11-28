@@ -1,0 +1,16 @@
+import type {GeodataSourceEntry} from './historicalGeodata.mjs';
+import type {OhmParentageLink} from './historicalOhmTree.mjs';
+export type TemporalMode='all'|'year'|'date';
+export type TemporalQuery=Readonly<{mode:TemporalMode;year:number;date:string|null}>;
+export type TemporalStatus='unfiltered'|'match'|'uncertain'|'outside';
+export function dateBounds(value:unknown):{lower:string;upper:string;precision:'year'|'month'|'day'}|null;
+export function temporalQuery(mode:TemporalMode,year:number,date?:string|null):TemporalQuery;
+export const DEFAULT_TEMPORAL_QUERY:TemporalQuery;
+export function temporalKey(q:TemporalQuery):string;
+export function temporalWindow(q:TemporalQuery):{start:string;end:string}|null;
+export function evidenceMatches(interval:{start:string;end:string},q:TemporalQuery):boolean;
+export function sourceTemporalStatus(entry:GeodataSourceEntry,q:TemporalQuery):TemporalStatus;
+export function sourceMatches(entry:GeodataSourceEntry,q:TemporalQuery):boolean;
+export function uniqueSourceVersion(versions:GeodataSourceEntry[],q:TemporalQuery):GeodataSourceEntry|null;
+export function groupEvidenceForQuery(links:OhmParentageLink[],q:TemporalQuery):Map<string,OhmParentageLink[]>;
+export function evidenceTimeline(links:OhmParentageLink[],q:TemporalQuery):Array<{id:string;date:string;kind:'evidence_window_start'|'evidence_window_end';relationship:OhmParentageLink}>;
