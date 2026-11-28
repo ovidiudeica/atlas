@@ -2189,12 +2189,12 @@ async function rohgis1930Smoke(cdp){
     'RoHGIS 1930 restored without source identity loss '+width);
   // An annual snapshot is available as a review record on an exact day,
   // but its geometry is suppressed even when checked or selected.
-  await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row input').click()");
-  await p.wait("document.querySelector('.map-area')?.dataset.historyActiveAssets==='1'",'Annual snapshot displayed '+width);
   if(!mobile){
     await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row .history-tree-name').click()");
-    await p.wait("!!document.querySelector('.detail-sidebar .history-entity-detail')",'Annual snapshot card');
+    await p.wait("document.querySelector('.detail-sidebar .history-entity-detail .entity-title h3')?.textContent===document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row .history-tree-name')?.textContent",'Annual snapshot county card');
   }
+  await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row input').click()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyActiveAssets==='1'",'Annual snapshot displayed '+width);
   await p.eval("(()=>{const el=document.querySelector('"+panel+" .history-exact-date input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1930-07-01');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()");
   await p.wait("document.querySelector('.map-area')?.dataset.historyMode==='date'&&document.querySelector('.map-area')?.dataset.historyDate==='1930-07-01'",'Exact day committed '+width);
   assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyActiveAssets"),'0','No annual-only snapshot on exact day');
