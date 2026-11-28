@@ -1,5 +1,5 @@
-// ATLAS-CORE.1: single source of truth for current module ownership and
-// the approved target navigation. The target is not activated by this change.
+// ATLAS-CORE.1b: the five-module registry is active. The legacy list
+// documents old identities for explicit compatibility; it is not live ownership.
 const define = entries => Object.freeze(entries.map(entry => Object.freeze(entry)));
 
 export const LEGACY_MODULES = define([
@@ -10,7 +10,6 @@ export const LEGACY_MODULES = define([
   { id: 'ethnographic', symbol: '✦', en: 'Ethnographic Areas', ro: 'Zone etnografice' },
   { id: 'reform', symbol: '⇄', en: 'Administrative-Territorial Reform', ro: 'Reformă administrativ-teritorială' }
 ]);
-export const MODULE_KEYS = Object.freeze(LEGACY_MODULES.map(module => module.id));
 
 export const TARGET_MODULES = define([
   { id: 'administrative', symbol: '▤', en: 'Administrative & Statistical', ro: 'Administrativ și statistic', shortEn: 'Administrative', shortRo: 'Administrativ' },
@@ -20,8 +19,9 @@ export const TARGET_MODULES = define([
   { id: 'communities', symbol: '♙', en: 'Historical Romanian Communities', ro: 'Comunități românești istorice', shortEn: 'Communities', shortRo: 'Comunități' }
 ]);
 export const TARGET_MODULE_KEYS = Object.freeze(TARGET_MODULES.map(module => module.id));
+export const MODULE_KEYS = TARGET_MODULE_KEYS;
 
-// Only for explicit target migration; never use to reinterpret live ownership.
+// Resolve old navigation identifiers only; this does not admit or reclassify geometry.
 export function targetModuleId(id) {
   if (id === 'ethnographic') return 'regions';
   return TARGET_MODULE_KEYS.includes(id) ? id : null;
