@@ -1948,30 +1948,32 @@ async function historicalOhmSmoke(cdp){
    assert.match(summary,/Entități istorice/,'Historical tree title '+width);
    assert.match(summary,/139/,'OHM 139 source versions retained '+width);
    assert.match(summary,/76/,'OHM 76 source-group entities retained '+width);
-   assert.equal(await p.eval("document.querySelectorAll('"+panel+" .history-geodata-category').length"),
-     3,'OHM source categories preserved '+width);
+   const clusterIds=await p.eval("Array.from(document.querySelectorAll('"+panel+" .history-institutional-cluster'),el=>el.dataset.historyCluster)");
+   assert.ok(clusterIds.includes('romania')&&clusterIds.includes('habsburg')&&clusterIds.includes('transylvania')&&clusterIds.includes('review'),'Political clusters and unresolved review retained '+width);
+   assert.equal(new Set(clusterIds).size,clusterIds.length,'No duplicate cluster folders '+width);
+   assert.equal(await p.eval("document.querySelectorAll('"+panel+" .history-institutional-cluster > summary input').length"),0,'Editorial clusters never select geometry');
    assert.equal(await p.eval("document.querySelectorAll('"+panel+" .history-tree-row input[type=checkbox]').length>0"),
      true,'OHM per-entity visibility checkboxes '+width);
    const layoutOk=await p.eval("(()=>{const root=document.querySelector('"+panel+" .history-geodata-pane');const search=root.querySelector('.history-filter-search').getBoundingClientRect();const row=root.querySelector('.history-filter-row').getBoundingClientRect();const year=root.querySelector('.history-filter-year').getBoundingClientRect();const checkbox=root.querySelector('.history-filter-checkbox').getBoundingClientRect();const bounds=root.getBoundingClientRect();return search.left>=bounds.left-1&&search.right<=bounds.right+1&&year.right<checkbox.left&&row.top>search.bottom&&row.right<=bounds.right+1;})()");
    assert.equal(layoutOk,true,'OHM search and year controls fit '+width);
-   assert.equal(await p.eval("document.querySelector('"+panel+" .history-geodata-category:first-child').open"),
-     true,'OHM first source category expanded '+width);
+   assert.equal(await p.eval("document.querySelector('"+panel+" .history-institutional-cluster[data-history-cluster=romania]').open"),
+     true,'Romania cluster initially expanded '+width);
    await p.eval("(()=>{const el=document.querySelector('"+panel+" #history-catalog-search');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'Bucovina');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
    await p.wait("!!document.querySelector('"+panel+" .history-filter-count')",
      'OHM filtered source tree '+width);
-   assert.equal(await p.eval("document.querySelectorAll('"+panel+" .history-geodata-category').length"),
-     1,'OHM matched source category only '+width);
-   await p.wait("document.querySelectorAll('"+panel+" .history-tree-node:first-child .history-tree-version-row input[type=checkbox]').length>=2",
+   assert.deepEqual(await p.eval("Array.from(document.querySelectorAll('"+panel+" .history-institutional-cluster'),el=>el.dataset.historyCluster)"),
+     ['habsburg'],'Bucovina search belongs to the Habsburg navigation cluster '+width);
+   await p.wait("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] .history-tree-version-row input[type=checkbox]').length>=2",
      'Multiple Bucovina versions available '+width);
-   await p.eval("document.querySelectorAll('"+panel+" .history-tree-node:first-child .history-tree-version-row input[type=checkbox]')[0].click()");
+   await p.eval("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] .history-tree-version-row input[type=checkbox]')[0].click()");
    await p.wait("document.querySelector('.map-area')?.dataset.historyCheckedCount==='1'",
      'First OHM shared geometry checked '+width);
-   await p.eval("document.querySelectorAll('"+panel+" .history-tree-node:first-child .history-tree-version-row input[type=checkbox]')[1].click()");
+   await p.eval("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] .history-tree-version-row input[type=checkbox]')[1].click()");
    await p.wait("document.querySelector('.map-area')?.dataset.historyCheckedCount==='2'",
      'Second temporal source version checked '+width);
    assert.equal(await p.eval("document.querySelector('.map-area')?.dataset.historyDistinctAssets"),
      '1','Identical Bucovina source coordinates render through one asset '+width);
-   await p.eval("document.querySelector('"+panel+" .history-tree-node:first-child .history-tree-version-row .history-version-button').click()");
+   await p.eval("document.querySelector('"+panel+" [data-history-group=Bucovina] .history-tree-version-row .history-version-button').click()");
    const entity=mobile?'.drawer-detail .history-entity-detail':'.detail-sidebar .history-entity-detail';
    await p.wait("!!document.querySelector('"+entity+" .entity-title h3')",
      'OHM source-version card '+width);
@@ -2003,7 +2005,7 @@ async function historicalOhmSmoke(cdp){
  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1930');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1930'",
    'OHM 1930 reference-year selected');
- await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Regatul României'));if(!row)throw Error('Romanian Kingdom node missing');row.querySelector('.history-tree-expand').click();})()");
+ await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Regatul României'));if(!row)throw Error('Romanian Kingdom node missing');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
  await p.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===15",
    'Fifteen identity-qualified county memberships in 1930');
  assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar .history-tree-row.has-qualified-parent').length"),
@@ -2018,13 +2020,13 @@ async function historicalOhmSmoke(cdp){
  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1800');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1800'",
    'Transylvanian Partium reference year');
- await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Transilvania'));if(!row)throw Error('Transylvania node missing');row.querySelector('.history-tree-expand').click();})()");
+ await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Transilvania'));if(!row)throw Error('Transylvania node missing');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
  await p.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===3",
    'Conservatively qualified Partium administrative affiliation in 1800');
  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1865');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1865'",
    'Principatele Unite 1865 reference year');
- await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Principatele Unite'));if(!row)throw Error('Principatele Unite node missing');row.querySelector('.history-tree-expand').click();})()");
+ await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Principatele Unite'));if(!row)throw Error('Principatele Unite node missing');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
  await p.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===11",
    'Eleven verified 1865 counties nested under Principatele Unite');
  assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar .history-tree-row.has-qualified-parent input[type=checkbox]:disabled').length"),
@@ -2042,7 +2044,7 @@ async function historicalOhmSmoke(cdp){
  await doc.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1911');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await doc.wait("document.querySelector('.map-area')?.dataset.historyYear==='1911'",
    'Hungarian kingdom documentary year');
- await doc.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(r=>r.querySelector('.history-tree-name')?.textContent?.includes('Regatul Ungariei'));if(!row)throw Error('Kingdom of Hungary documentary parent missing');if(row.querySelector('input[type=checkbox]'))throw Error('Documentary parent must not have a polygon checkbox');row.querySelector('.history-tree-expand').click();})()");
+ await doc.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(r=>r.querySelector('.history-tree-name')?.textContent?.includes('Regatul Ungariei'));if(!row)throw Error('Kingdom of Hungary documentary parent missing');if(row.querySelector('input[type=checkbox]'))throw Error('Documentary parent must not have a polygon checkbox');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
  await doc.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===28",
    'All 28 individually named 1911 comitates nested under documentary Hungary');
  assert.equal(await doc.eval("document.querySelector('.map-area')?.dataset.historyCheckedCount"),
@@ -2052,13 +2054,13 @@ async function historicalOhmSmoke(cdp){
  await doc.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1942');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await doc.wait("document.querySelector('.map-area')?.dataset.historyYear==='1942'",
    'Occupation governorate documentary year');
- await doc.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(r=>r.querySelector('.history-tree-name')?.textContent?.includes('Guvernământul Transnistriei'));if(!row)throw Error('Transnistria occupation governorate missing');row.querySelector('.history-tree-expand').click();})()");
+ await doc.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(r=>r.querySelector('.history-tree-name')?.textContent?.includes('Guvernământul Transnistriei'));if(!row)throw Error('Transnistria occupation governorate missing');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
  await doc.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===3",
    'Three occupation-administered counties under Transnistria, not Romanian Kingdom');
  await doc.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1946');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await doc.wait("document.querySelector('.map-area')?.dataset.historyYear==='1946'",
    'Soviet documentary ancestor year');
- await doc.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(r=>r.querySelector('.history-tree-name')?.textContent?.includes('Uniunea Republicilor Sovietice Socialiste'));if(!row)throw Error('USSR documentary ancestor missing');row.querySelector('.history-tree-expand').click();})()");
+ await doc.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(r=>r.querySelector('.history-tree-name')?.textContent?.includes('Uniunea Republicilor Sovietice Socialiste'));if(!row)throw Error('USSR documentary ancestor missing');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
  await doc.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(r=>r.querySelector('.history-tree-name')?.textContent?.includes('Republica Sovietică Socialistă Ucraineană'));if(!row)throw Error('Ukrainian SSR documented child missing');row.querySelector('.history-tree-expand').click();})()");
  await doc.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===5",
    'USSR > Ukrainian SSR > three oblasts plus Moldavian SSR');
@@ -2178,13 +2180,13 @@ async function historicalSupplementalSmoke(cdp){
  for(const width of [1440,390]){
   const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang=ro');
   const panel=mobile?'.drawer-tree':'.tree-sidebar';
-  const category=panel+' [data-supplemental-family=HISTOGIS]';
+  const category=panel+' [data-history-cluster=habsburg] [data-supplemental-family=HISTOGIS][data-supplemental-region=bukovina]';
   await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'","Supplemental map ready "+width);
   await p.eval("document.querySelector('.module-rail button:nth-child(2)').click()");
   await p.wait("!!document.querySelector('"+category+"')","Supplemental source loaded "+width);
   await p.eval("(()=>{const el=document.querySelector('"+panel+" .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1869');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
   await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1869'","1869 reference year "+width);
-  await p.eval("(()=>{const d=document.querySelector('"+category+"');if(!d.open)d.querySelector('summary').click();})()");
+  await p.eval("(()=>{const d=document.querySelector('"+category+"');const cluster=d.closest('[data-history-cluster]');if(!cluster.open)cluster.querySelector(':scope > summary').click();if(!d.open)d.querySelector('summary').click();})()");
   await p.wait("document.querySelector('"+category+"')?.open","Supplemental source expanded "+width);
   const parent=category+' [data-supplemental-version="histogis-v9:version:9970"]';
   await p.wait("!!document.querySelector("+JSON.stringify(parent)+")","Bukovina 1869 source version "+width);
