@@ -128,7 +128,7 @@ export function HistoricalGeodataBrowser({
    documentary:'părinți fără geometrie',noGeometry:'Fără geometrie · doar documentar',
    documentation:'Dovezi istorice',documentWindow:'Perioadă documentată (nu dată de înființare/desființare)',
    methodological:'Despre ierarhie și limite',
-   methodologicalBody:'Arborele folosește doar relații administrative cu documente și perioade definite. Unitățile fără părinte verificat rămân separate. Geometriile și intervalele OHM sunt surse de lucru, nu hotare juridice certificate.',
+   methodologicalBody:'Clusterele sunt containere editoriale, nu entități sau părinți administrativi. Relațiile OHM documentate sunt limitate la ferestrele probatorii. Relațiile declarate de RoHGIS și HistoGIS rămân distincte de apartenența calificată. Geometriile-sursă nu sunt hotare juridice certificate.',
    independent:'Legături documentate pentru anul ales',
    version:'Versiune OHM',versionsPlural:'Versiuni geometrice',
    notDated:'Apartenența administrativă este documentată, dar valabilitatea geometriei OHM în acest an nu este verificată. Dezactivează filtrul temporal pentru a examina versiunea-sursă.',
@@ -143,7 +143,7 @@ export function HistoricalGeodataBrowser({
    documentary:'geometry-free parents',noGeometry:'No geometry · documentary only',
    documentation:'Historical sources',documentWindow:'Documented window (not institutional birth/death)',
    methodological:'About hierarchy and limitations',
-   methodologicalBody:'The tree uses only documented and time-scoped administrative links. Entities without verified parents remain separate. OHM geometry and dates remain working source data, not certified legal borders.',
+   methodologicalBody:'Clusters are editorial navigation folders, not entities or administrative parents. Documented OHM relationships are limited to their evidence windows. RoHGIS and HistoGIS source-reported relations remain distinct from qualified membership. Source geometries are not certified legal boundaries.',
    independent:'Documented links for reference year',
    version:'OHM version',versionsPlural:'Geometry versions',
    notDated:'Administrative membership is documented, but the OHM geometry is not dated reliably for this year. Turn off the temporal filter to inspect the source version.',
@@ -211,9 +211,9 @@ export function HistoricalGeodataBrowser({
    return [...map.values()].sort((a,b)=>a.county.nameRo.localeCompare(b.county.nameRo,'ro'));
  },[rohgis,year]);
  const matchesRohgis=(x:string)=>!term||foldedSearch(x).includes(term);
- const matchesRohgisVersion=(v:Rohgis1930Version)=>matchesRohgis(v.nameRo)||Boolean(v.urbanClassification&&[v.urbanClassification.pointAlias??'',v.urbanClassification.subtype,urbanSubtypeLabel(v.urbanClassification.subtype,'en'),v.urbanClassification.subtype==='municipiu'?'municipii municipalities':'orașe towns'].some(matchesRohgis));
+ const matchesRohgisVersion=(v:Rohgis1930Version)=>[v.nameRo,v.entityId,v.versionId,v.start,v.end].some(matchesRohgis)||Boolean(v.urbanClassification&&[v.urbanClassification.pointAlias??'',v.urbanClassification.subtype,urbanSubtypeLabel(v.urbanClassification.subtype,'en'),v.urbanClassification.subtype==='municipiu'?'municipii municipalities':'orașe towns'].some(matchesRohgis));
  const hasRohgisMatch=rohgisCounties.some(group=>
-   matchesRohgis(group.county.nameRo)||[...group.plasi,...group.urban].some(v=>matchesRohgisVersion(v)));
+   matchesRohgisVersion(group.county)||[...group.plasi,...group.urban].some(v=>matchesRohgisVersion(v)));
  const filteredRoots=useMemo(()=>{
    if(!tree)return {regions:[],counties:[],comitates:[]} as {
      regions:FilteredOhmNode[];counties:FilteredOhmNode[];comitates:FilteredOhmNode[];
@@ -254,7 +254,7 @@ export function HistoricalGeodataBrowser({
    };
    for(const section of Object.values(filteredRoots))for(const root of section)visit(root);
    for(const group of rohgisCounties){
-     const parentMatch=matchesRohgis(group.county.nameRo);
+     const parentMatch=matchesRohgisVersion(group.county);
      if(parentMatch)ids.add(group.county.versionId);
      for(const v of [...group.plasi,...group.urban])if(parentMatch||matchesRohgisVersion(v))ids.add(v.versionId);
    }
@@ -372,7 +372,7 @@ export function HistoricalGeodataBrowser({
  }
  function renderRohgisTree(){
    const groups=rohgisCounties.filter(group=>
-     matchesRohgis(group.county.nameRo)||[...group.plasi,...group.urban].some(v=>matchesRohgisVersion(v)));
+     matchesRohgisVersion(group.county)||[...group.plasi,...group.urban].some(v=>matchesRohgisVersion(v)));
    return <div className="history-tree-children history-rohgis-tree" role="group">
      <p className="history-documentary-label">
        {lang==='ro'?'Județe, plăși și unități urbane (1930) · RoHGIS · hotare-sursă necertificate':
@@ -380,7 +380,7 @@ export function HistoricalGeodataBrowser({
        {' · '}{groups.length} / 71
      </p>
      {groups.map(({county,plasi,urban})=>{
-       const parentMatch=matchesRohgis(county.nameRo);
+       const parentMatch=matchesRohgisVersion(county);
        const shownPlasi=parentMatch?plasi:plasi.filter(v=>matchesRohgisVersion(v));
        const shownUrban=parentMatch?urban:urban.filter(v=>matchesRohgisVersion(v));
        const shownMunicipii=shownUrban.filter(v=>v.urbanClassification?.subtype==='municipiu');
@@ -482,7 +482,7 @@ export function HistoricalGeodataBrowser({
            aria-label={(activeChecked?headings.hide:headings.show)+' · '+title}
            title={quickEntry?dateLabel(quickEntry,lang):headings.notDated}
            onChange={event=>{if(quickEntry)void changeVisibility([quickEntry],event.target.checked);}}/>}
-       <button type="button" className="history-tree-name"
+       <button type="button" className={'history-tree-name'+(quickEntry&&selectedId===quickEntry.id?' is-selected':'')}
          title={node.parentEvidence?headings.sourceParent:headings.pending}
          onClick={()=>{
            if(quickEntry)void selectEntry(quickEntry);
@@ -527,7 +527,6 @@ export function HistoricalGeodataBrowser({
    <header className="history-catalog-heading">
      <div className="history-catalog-heading-row">
        <h3>{headings.title}</h3>
-       
      </div>
      <p className="history-catalog-stat" role="status">
        {tree?<>{tree.groupCount} {headings.groups} · {tree.sourceVersionCount} {headings.versions}
@@ -591,7 +590,7 @@ export function HistoricalGeodataBrowser({
             return next;
           });
         }}>
-        <summary><span className="history-category-name">{cluster[lang]}</span></summary>
+        <summary title={lang==='ro'?'Container editorial; nu este părinte administrativ':'Editorial folder; not an administrative parent'}><span className="history-category-name">{cluster[lang]}</span></summary>
         {cluster.roots.length>0&&<div className="history-tree-forest" role="tree" aria-label={cluster[lang]}>
           {cluster.roots.map(root=>renderNode(root,0))}
         </div>}
