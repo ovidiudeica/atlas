@@ -409,7 +409,7 @@
   padding:5px 12px;background:#fff;border-bottom:1px solid #d9e6dc;
 }
 .pane-toolbar>span,.drawer-toolbar>span{
-  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  min-width:0;overflow-wrap:anywhere;white-space:normal;
   color:#1b523d;font-size:12px;font-weight:750;
 }
 .pane-toolbar .pane-close,.drawer-toolbar .drawer-close{
