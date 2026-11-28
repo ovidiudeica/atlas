@@ -2033,6 +2033,13 @@ async function historicalOhmSmoke(cdp){
  assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] [data-parent-evidence=documented_window]').length"),3,'Three Partium group evidence references remain accessible');
  await p.eval("document.querySelector('.tree-sidebar [data-history-group=Transilvania] [data-parent-evidence=documented_window] .history-tree-expand').click()");
  assert.ok(await p.eval("document.querySelector('.tree-sidebar [data-history-group=Transilvania] .history-group-evidence')?.textContent.includes('1860-12-26')"),'Original documentary window retained');
+ for(const date of ['1860-12-26','1860-12-27']){
+  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-exact-date input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'"+date+"');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyDate==='"+date+"'",'Exact documentary day '+date);
+  const selector='.tree-sidebar [data-history-group=Transilvania] [data-history-group="Țara Chioarului"]';
+  if(date==='1860-12-26')assert.ok(await p.eval("!!document.querySelector("+JSON.stringify(selector)+")"),'Last documented day retains Partium membership');
+  else assert.equal(await p.eval("!!document.querySelector("+JSON.stringify(selector)+")"),false,'Following day does not extrapolate Partium membership');
+ }
  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1865');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1865'",
    'Principatele Unite 1865 reference year');
@@ -2180,6 +2187,24 @@ async function rohgis1930Smoke(cdp){
     'RoHGIS 1930 restored '+width);
   await p.wait("!!document.querySelector('"+panel+" .history-rohgis-tree')",
     'RoHGIS 1930 restored without source identity loss '+width);
+  // An annual snapshot is available as a review record on an exact day,
+  // but its geometry is suppressed even when checked or selected.
+  await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row input').click()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyActiveAssets==='1'",'Annual snapshot displayed '+width);
+  if(!mobile){
+    await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row .history-tree-name').click()");
+    await p.wait("!!document.querySelector('.detail-sidebar .history-entity-detail')",'Annual snapshot card');
+  }
+  await p.eval("(()=>{const el=document.querySelector('"+panel+" .history-exact-date input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1930-07-01');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyMode==='date'&&document.querySelector('.map-area')?.dataset.historyDate==='1930-07-01'",'Exact day committed '+width);
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyActiveAssets"),'0','No annual-only snapshot on exact day');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyCheckedCount"),'1','Checked intent retained');
+  assert.ok(await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row input').disabled"),'Snapshot checkbox is disabled for exact day');
+  if(!mobile)assert.ok(await p.eval("document.querySelector('.detail-sidebar .history-entity-detail .entity-actions button').disabled"),'Off-date card cannot locate a hidden geometry');
+  await p.eval("document.querySelector('"+panel+" .history-exact-date button').click()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyMode==='all'&&document.querySelector('.map-area')?.dataset.historyActiveAssets==='1'",'All periods restores checked geometry '+width);
+  assert.equal(await p.eval("document.querySelectorAll('"+panel+" .history-qualified-link').length"),0,'All periods has no projected qualified parent');
+  await p.snap('atlas-time-1-'+width+'.png');
   await p.close();
  }
  console.log('HIST-OHM-TREE.4 Chromium: 71 counties / 322 plasi / 172 urban units, Arad > Pecica and Arad urban unit, geometry checkbox, source card, CC BY 4.0, 1929 exclusion, desktop and mobile PASS');
