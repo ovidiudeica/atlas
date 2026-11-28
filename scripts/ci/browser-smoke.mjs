@@ -2277,6 +2277,47 @@ async function fiveModuleNavigation(cdp){
   }
 }
 
+
+/* ATLAS-INTEROP.1 — search original identities and explicit independent A/B overlay. */
+async function atlasInteropSmoke(cdp){
+ for(const width of [1440,390]){
+  const p=await cdp.page(width,900,width<700,site+'?lang=ro');
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'Interop map ready '+width);
+  await p.eval("document.querySelector('.atlas-tools-toggle').click()");
+  await p.eval("document.querySelector('.atlas-interop-trigger').click()");
+  await p.wait("!!document.querySelector('.atlas-interop input[type=search]')",'Global search available');
+  const query=async value=>{
+    await p.eval("(()=>{const el=document.querySelector('.atlas-interop input[type=search]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  };
+  await query('ohm-r2829529');
+  await p.wait("!!document.querySelector('.atlas-interop-result[data-interop-id=ohm-r2829529]')",'Original OHM version searchable');
+  await p.eval("document.querySelector('.atlas-interop-result[data-interop-id=ohm-r2829529] button[aria-label^=A]').click()");
+  await p.wait("document.querySelector('.map-area').dataset.comparisonAssets==='1'",'Comparison slot A');
+  await query('rohgis:county:1930:arad');
+  await p.wait("!!document.querySelector('.atlas-interop-result[data-interop-family=ROHGIS]')",'RoHGIS source entity searchable');
+  await p.eval("document.querySelector('.atlas-interop-result[data-interop-family=ROHGIS] button[aria-label^=B]').click()");
+  await p.wait("document.querySelector('.map-area').dataset.comparisonAssets==='2'",'Comparison slot B');
+  await p.wait("document.querySelector('.atlas-interop-metrics')?.textContent.includes('EPSG:3844')",'Audited original pair metrics');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),'2','Administrative geometry selections unchanged');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyCheckedCount"),'0','Historical geometry selections unchanged');
+  await query('osm-r58974');
+  await p.wait("!!document.querySelector('.atlas-interop-result[data-interop-id=osm-r58974]')",'ACTUAL identity searchable');
+  await p.eval("document.querySelector('.atlas-interop-result[data-interop-id=osm-r58974] button[aria-label^=B]').click()");
+  await p.wait("document.querySelector('.atlas-interop-slot[data-slot=B]')?.textContent.includes('osm-r58974')",'Cross-module comparison loaded');
+  assert.ok(await p.eval("document.querySelector('.atlas-interop-metrics')?.textContent.includes('nu există o măsurătoare auditată')"),'No invented metric for arbitrary pair');
+  await p.eval("document.querySelector('.atlas-interop input[type=checkbox]').click()");
+  await p.wait("document.querySelector('.map-area').dataset.comparisonAssets==='0'",'Comparison hidden independently');
+  await p.eval("document.querySelector('.atlas-interop input[type=checkbox]').click()");
+  await p.wait("document.querySelector('.map-area').dataset.comparisonAssets==='2'",'Comparison restored');
+  await p.snap('atlas-interop-'+width+'.png');
+  await p.eval("document.querySelector('.atlas-interop-result[data-interop-id=osm-r58974] .atlas-interop-open').click()");
+  await p.wait("!!document.querySelector('.entity-title h3')&&!document.querySelector('.atlas-global-tools-panel')",'Navigate to exact ACTUAL card');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.comparisonAssets"),'2','Comparison persists across navigation');
+  await p.close();
+ }
+ console.log('ATLAS-INTEROP.1: global source search, audited metrics, cross-module overlay and navigation PASS');
+}
+
 try{
   await mkdir(screenshots,{recursive:true});
   profile=await mkdtemp(join(tmpdir(),'atlas-smoke-'));
@@ -2324,6 +2365,7 @@ try{
   await historicalOhmSmoke(client);
   await rohgis1930Smoke(client);
   await historicalSupplementalSmoke(client);
+  await atlasInteropSmoke(client);
   assert.deepEqual(runtimeErrors,[],'Uncaught browser exceptions');
   console.log('Browser smoke: WEB-R3.3 acceptance 1440/900/390/360, map controls, Escape/focus, modal Tab, exports, filters, geometry reset and permalink OK.');
 }catch(err){
