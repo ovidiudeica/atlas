@@ -2036,8 +2036,16 @@ async function historicalOhmSmoke(cdp){
  for(const date of ['1860-12-26','1860-12-27']){
   await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-exact-date input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'"+date+"');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()");
   await p.wait("document.querySelector('.map-area')?.dataset.historyDate==='"+date+"'",'Exact documentary day '+date);
-  const selector='.tree-sidebar [data-history-group=Transilvania] [data-history-group="Țara Chioarului"]';
-  if(date==='1860-12-26')assert.ok(await p.eval("!!document.querySelector("+JSON.stringify(selector)+")"),'Last documented day retains Partium membership');
+  // After 1851 Transylvania is nested beneath the documentary Austrian Empire.
+  // Expand that ancestor before testing the real rendered descendant edge.
+  const empire='.tree-sidebar [data-history-group="doc:austrian-empire"]';
+  await p.wait("!!document.querySelector("+JSON.stringify(empire)+")",'Documentary Austrian Empire in exact-date forest');
+  await p.eval("(()=>{const n=document.querySelector("+JSON.stringify(empire)+");const folder=n.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();const b=n.querySelector(':scope > .history-tree-row .history-tree-expand');if(b&&b.getAttribute('aria-expanded')==='false')b.click();})()");
+  const trans=empire+' [data-history-group=Transilvania]';
+  await p.wait("!!document.querySelector("+JSON.stringify(trans)+")",'Transylvania under Austrian Empire');
+  await p.eval("(()=>{const b=document.querySelector("+JSON.stringify(trans+" > .history-tree-row .history-tree-expand")+");if(b&&b.getAttribute('aria-expanded')==='false')b.click();})()");
+  const selector=trans+' [data-history-group="Țara Chioarului"]';
+  if(date==='1860-12-26')await p.wait("!!document.querySelector("+JSON.stringify(selector)+")",'Last documented day retains Partium membership');
   else assert.equal(await p.eval("!!document.querySelector("+JSON.stringify(selector)+")"),false,'Following day does not extrapolate Partium membership');
  }
  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1865');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
