@@ -450,7 +450,7 @@ export function HistoricalGeodataBrowser({
        aria-current={selectedId===entry.id?'true':undefined}
        title={entry.displayName[lang]+' · OHM '+entry.sourceRelationId}>
        <span className="history-version-details">
-         <span className="history-version-period">{dateLabel(entry,lang)}</span>
+         <span className="history-version-period">{entry.sourcePeriod.start??'?'} — {entry.sourcePeriod.end??'?'}</span>
          <span className="history-version-id">OHM {entry.sourceRelationId}</span>
        </span>
      </button>
@@ -471,7 +471,7 @@ export function HistoricalGeodataBrowser({
    const quickEntry=split?null:((active&&node.shownVersions.some(e=>e.id===active.id)?active:null)||
      (!yearOnly&&node.shownVersions.length===1?node.shownVersions[0]:null));
    const activeChecked=Boolean(quickEntry&&visibleSet.has(quickEntry.id));
-   const title=node.documentaryOnly?node.name[lang]:groupShortName(node.group)+(split?(lang==='ro'?' · grup-sursă':' · source group'):'');
+   const title=node.documentaryOnly?node.name[lang]:split?node.name[lang]+(lang==='ro'?' · grup-sursă':' · source group'):groupShortName(node.group);
    return <div key={key} className="history-tree-node" role="treeitem"
      data-history-group={node.group} data-institutional-group={split?'true':undefined} data-parent-evidence={evidenceStatus} aria-level={depth+1} aria-expanded={hasDetails?isExpanded:undefined}>
      <div className={'history-tree-row'+(node.parentEvidence?' has-qualified-parent':'')}
@@ -664,11 +664,12 @@ export function HistoricalGeodataEntityCard({selection,lang,onLocate}:{
  const {entry,parentEvidence,sourceReportedParent,supplementalRelation}=selection,t=labels[lang];
  const citation=entry.sourceCitation;
  const urban=entry.urbanClassification;
+ const institutionalLabel=entry.sourceFamily==='OHM'?institutionalSlices(entry.sourceGroup,[entry])[0]?.label[lang]:undefined;
  return <section className="detail-content history-entity-detail">
    <div className="entity-card" key={entry.id}>
      <header className="entity-title">
        <span className="flag flag--coat" aria-hidden="true">◇</span>
-       <div><h3>{entry.displayName[lang]}</h3><small>{dateLabel(entry,lang)}</small></div>
+       <div><h3>{institutionalLabel??entry.displayName[lang]}</h3><small>{dateLabel(entry,lang)}</small></div>
      </header>
      <p className="source-caveat"><strong>{t.warning}</strong></p>
      <div className="entity-actions">
@@ -678,6 +679,7 @@ export function HistoricalGeodataEntityCard({selection,lang,onLocate}:{
        <dl className="metadata">
          <dt>{t.sourceId}</dt><dd>{entry.sourceFamily==='OHM'? 'OHM relation '+entry.sourceRelationId : entry.sourceExternalId??entry.id}</dd>
          <dt>{t.kind}</dt><dd>{lang==='en'&&entry.sourceFamily==='ROHGIS'?(entry.sourceType==='unitate urbană'?'Urban unit':entry.sourceType==='județ'?'County':'Plasa'):entry.sourceType||'—'}{entry.sourceRank&&<small> ({lang==='ro'?'rang-sursă':'source rank'} {entry.sourceRank})</small>}</dd>
+         {institutionalLabel&&<><dt>{lang==='ro'?'Denumire originală de sursă':'Original source name'}</dt><dd>{entry.displayName[lang]}<small> · {lang==='ro'?'Tipul instituțional este o clasificare de prezentare, nu identitate canonică certificată.':'Institutional type is a presentation classification, not a certified canonical identity.'}</small></dd></>}
          <dt>{t.period}</dt><dd>{entry.sourceAdapter==='supplemental'&&entry.sourcePeriod.kind!=='undated'?
            (entry.sourcePeriod.start??'?')+' — '+(entry.sourcePeriod.end??'?'):dateLabel(entry,lang)} ({t.uncertain})</dd>
          <dt>{t.geometry}</dt><dd>{entry.geometryId}</dd>
