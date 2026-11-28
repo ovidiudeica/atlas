@@ -1,0 +1,2769 @@
+{
+  "schema": "atlas-hist-ui-2-0-histogis-review-v1",
+  "policy": "Existing HistoGIS pilot and supplemental versions are the same source inventory, not additive. Source types retained; dated documentary attestations do not certify full intervals. Cluster hints are editorial, not hierarchy. Normative snapshot nodes are separate from source versions and do not inherit polygon identity.",
+  "stats": {
+    "versions": 54,
+    "sourceEntities": 53,
+    "geometryAssets": 53,
+    "types": {
+      "county_type_review": 16,
+      "district": 4,
+      "district_captaincy": 16,
+      "duchy": 1,
+      "grand_principality": 1,
+      "kingdom_type_review": 1,
+      "seat": 14,
+      "statutory_city": 1
+    },
+    "sourceRelations": 52,
+    "topologyHold": 8,
+    "qualifiedIdentityAttestations": 13,
+    "identityAttestationsInReview": 6,
+    "normativeSnapshotNodes": 41,
+    "qualifiedHistoricalParentage": 0
+  },
+  "entries": [
+    {
+      "id": "histogis-v9:version:11361",
+      "entityId": "histogis-v9:entity:shape-11361",
+      "sourceName": {
+        "en": "Radautz",
+        "ro": "Radautz"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:315f21dffce19e3abf091b35",
+      "period": {
+        "start": "1868-08-31",
+        "end": "1893-09-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11362",
+      "entityId": "histogis-v9:entity:shape-11362",
+      "sourceName": {
+        "en": "Czernowitz (Stadt)",
+        "ro": "Czernowitz (Stadt)"
+      },
+      "sourceType": "Statutory City",
+      "proposedType": "statutory_city",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:8194c3ff8fc271c99db44500",
+      "period": {
+        "start": "1864-03-08",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11378",
+      "entityId": "histogis-v9:entity:shape-11378",
+      "sourceName": {
+        "en": "Suczawa",
+        "ro": "Suczawa"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:481d1cb4c6bc91833811fb3c",
+      "period": {
+        "start": "1868-08-31",
+        "end": "1893-09-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11383",
+      "entityId": "histogis-v9:entity:shape-11383",
+      "sourceName": {
+        "en": "Kimpolung",
+        "ro": "Kimpolung"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:1e9f04409dcbd68f04f2ddfa",
+      "period": {
+        "start": "1868-08-31",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:11383:1907:map",
+          "status": "in_review",
+          "verifiedType": "Political District",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1907
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11415",
+      "entityId": "histogis-v9:entity:shape-11415",
+      "sourceName": {
+        "en": "Czernowitz",
+        "ro": "Czernowitz"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:1fc55c7f17b5e843cbaf1f45",
+      "period": {
+        "start": "1868-08-31",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11416",
+      "entityId": "histogis-v9:entity:shape-11416",
+      "sourceName": {
+        "en": "Kotzman",
+        "ro": "Kotzman"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:ae2c08226a1a4dd9a59de089",
+      "period": {
+        "start": "1868-08-31",
+        "end": "1905-09-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11425",
+      "entityId": "histogis-v9:entity:shape-11425",
+      "sourceName": {
+        "en": "Storozynetz",
+        "ro": "Storozynetz"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:0993febd9e174a8120216bef",
+      "period": {
+        "start": "1868-08-31",
+        "end": "1903-09-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11426",
+      "entityId": "histogis-v9:entity:shape-11426",
+      "sourceName": {
+        "en": "Sereth",
+        "ro": "Sereth"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:5f800f9c61a658e0edced595",
+      "period": {
+        "start": "1868-08-31",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11494",
+      "entityId": "histogis-v9:entity:shape-11494",
+      "sourceName": {
+        "en": "Wiznitz",
+        "ro": "Wiznitz"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:d5bb6213dd1a2a354b375e10",
+      "period": {
+        "start": "1868-08-31",
+        "end": "1903-09-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11751",
+      "entityId": "histogis-v9:entity:shape-11751",
+      "sourceName": {
+        "en": "Radautz",
+        "ro": "Radautz"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:cfab3b44c1fcf32584f0918e",
+      "period": {
+        "start": "1893-10-01",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:11751:1907:map",
+          "status": "in_review",
+          "verifiedType": "Political District",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1907
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11752",
+      "entityId": "histogis-v9:entity:shape-11752",
+      "sourceName": {
+        "en": "Gurahumora",
+        "ro": "Gurahumora"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:86d8987dff2eae9299c49dac",
+      "period": {
+        "start": "1893-10-01",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11756",
+      "entityId": "histogis-v9:entity:shape-11756",
+      "sourceName": {
+        "en": "Suczawa",
+        "ro": "Suczawa"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:1aa39d24da36d9e8c0ce7cff",
+      "period": {
+        "start": "1893-10-01",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:11756:1907:map",
+          "status": "in_review",
+          "verifiedType": "Political District",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1907
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11838",
+      "entityId": "histogis-v9:entity:shape-11838",
+      "sourceName": {
+        "en": "Zastawna",
+        "ro": "Zastawna"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:279c00e8ff1f93ec24e9ca5a",
+      "period": {
+        "start": "1905-10-01",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11839",
+      "entityId": "histogis-v9:entity:shape-11839",
+      "sourceName": {
+        "en": "Storozynetz",
+        "ro": "Storozynetz"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:58eb1d3d4117d80b3cd59cf9",
+      "period": {
+        "start": "1903-10-01",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11840",
+      "entityId": "histogis-v9:entity:shape-11840",
+      "sourceName": {
+        "en": "Wiznitz",
+        "ro": "Wiznitz"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:7398bfe325cd009c193209cb",
+      "period": {
+        "start": "1903-10-01",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11843",
+      "entityId": "histogis-v9:entity:shape-11843",
+      "sourceName": {
+        "en": "Waschkoutz am Czeremosch",
+        "ro": "Waschkoutz am Czeremosch"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:9e5d8a80390abdcc3a6be739",
+      "period": {
+        "start": "1903-10-01",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:11844",
+      "entityId": "histogis-v9:entity:shape-11844",
+      "sourceName": {
+        "en": "Kotzman",
+        "ro": "Kotzman"
+      },
+      "sourceType": "District Captaincy",
+      "proposedType": "district_captaincy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:1123a4323223850f2af0a17b",
+      "period": {
+        "start": "1905-10-01",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12272",
+      "entityId": "histogis-v9:entity:shape-12272",
+      "sourceName": {
+        "en": "Czernowitz",
+        "ro": "Czernowitz"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:0ba02b8bb790bb0bd9219a69",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12319",
+      "entityId": "histogis-v9:entity:shape-12319",
+      "sourceName": {
+        "en": "Udvarhely",
+        "ro": "Udvarhely"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:c3d80b0224cb7d858d16fd0b",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12320",
+      "entityId": "histogis-v9:entity:shape-12320",
+      "sourceName": {
+        "en": "Aranyos",
+        "ro": "Aranyos"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:910a504a4fa62c425a05731e",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12321",
+      "entityId": "histogis-v9:entity:shape-12321",
+      "sourceName": {
+        "en": "Reps",
+        "ro": "Reps"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:aa1129a3b75f996d3b4d37d2",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12321:1848:study",
+          "status": "qualified",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12322",
+      "entityId": "histogis-v9:entity:shape-12322",
+      "sourceName": {
+        "en": "Maros",
+        "ro": "Maros"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:27e2d0ab233adbc4ddbf043d",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12323",
+      "entityId": "histogis-v9:entity:shape-12323",
+      "sourceName": {
+        "en": "Kockelburg",
+        "ro": "Kockelburg"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:2751a0031ad540db9d1a8842",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12324",
+      "entityId": "histogis-v9:entity:shape-12324",
+      "sourceName": {
+        "en": "Doboka",
+        "ro": "Doboka"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:5b0c0e897205fdc01dd8a934",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12325",
+      "entityId": "histogis-v9:entity:shape-12325",
+      "sourceName": {
+        "en": "Thorenburg",
+        "ro": "Thorenburg"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:a6fd67635a148ee7a7a6964a",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12326",
+      "entityId": "histogis-v9:entity:shape-12326",
+      "sourceName": {
+        "en": "Háromszék",
+        "ro": "Háromszék"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:435d561f5c2f7fef23bee385",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12328",
+      "entityId": "histogis-v9:entity:shape-12328",
+      "sourceName": {
+        "en": "Innere Szolnok",
+        "ro": "Innere Szolnok"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:730aa330bb421baf02328e81",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12330",
+      "entityId": "histogis-v9:entity:shape-12330",
+      "sourceName": {
+        "en": "Bistritz",
+        "ro": "Bistritz"
+      },
+      "sourceType": "District",
+      "proposedType": "district",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:7cbaaef6c423b51ae49495dd",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12382",
+      "entityId": "histogis-v9:entity:shape-12382",
+      "sourceName": {
+        "en": "Fagaras",
+        "ro": "Fagaras"
+      },
+      "sourceType": "District",
+      "proposedType": "district",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:8b6c918d1353685578bf78a7",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12383",
+      "entityId": "histogis-v9:entity:shape-12383",
+      "sourceName": {
+        "en": "Mühlbach",
+        "ro": "Mühlbach"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:0ba4deadbaece76d24a101fe",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12383:1848:study",
+          "status": "qualified",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12391",
+      "entityId": "histogis-v9:entity:shape-12391",
+      "sourceName": {
+        "en": "Kövár",
+        "ro": "Kövár"
+      },
+      "sourceType": "District",
+      "proposedType": "district",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:f826ea699a49e59d6aaa194a",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12391:1849:constitution",
+          "status": "qualified",
+          "verifiedType": "District",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1849,
+              "month": 3,
+              "day": 4
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12392",
+      "entityId": "histogis-v9:entity:shape-12392",
+      "sourceName": {
+        "en": "Zărand",
+        "ro": "Zărand"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:2e864cee33a97cadc40fc558",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12392:1849:constitution",
+          "status": "qualified",
+          "verifiedType": "County",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1849,
+              "month": 3,
+              "day": 4
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12395",
+      "entityId": "histogis-v9:entity:shape-12395",
+      "sourceName": {
+        "en": "Mediasch",
+        "ro": "Mediasch"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:a8d98fa766ab88d6f462ba54",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12395:1848:study",
+          "status": "qualified",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12396",
+      "entityId": "histogis-v9:entity:shape-12396",
+      "sourceName": {
+        "en": "Csík",
+        "ro": "Csík"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:116346f0dbd796c752d91148",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12397",
+      "entityId": "histogis-v9:entity:shape-12397",
+      "sourceName": {
+        "en": "Schäßburg",
+        "ro": "Schäßburg"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:366d2869414a6e1515a3bc44",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12397:1848:study",
+          "status": "qualified",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12398",
+      "entityId": "histogis-v9:entity:shape-12398",
+      "sourceName": {
+        "en": "Groß-Schenk",
+        "ro": "Groß-Schenk"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:5468a9a3a383b76164041c79",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12398:1848:study",
+          "status": "in_review",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12399",
+      "entityId": "histogis-v9:entity:shape-12399",
+      "sourceName": {
+        "en": "Kronstadt",
+        "ro": "Kronstadt"
+      },
+      "sourceType": "District",
+      "proposedType": "district",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:27fa3112b6e8777ccb8bcebc",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12400",
+      "entityId": "histogis-v9:entity:shape-12400",
+      "sourceName": {
+        "en": "Broos",
+        "ro": "Broos"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:022ad50280d4ada6643792f2",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12400:1848:study",
+          "status": "qualified",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12401",
+      "entityId": "histogis-v9:entity:shape-12401",
+      "sourceName": {
+        "en": "Hunyad",
+        "ro": "Hunyad"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:2e30a8437627dc41ceecac39",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12402",
+      "entityId": "histogis-v9:entity:shape-12402",
+      "sourceName": {
+        "en": "Reißmarkt",
+        "ro": "Reißmarkt"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:2b3d01bb368059c64336b3c5",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12402:1848:study",
+          "status": "in_review",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12403",
+      "entityId": "histogis-v9:entity:shape-12403",
+      "sourceName": {
+        "en": "Leschkirch",
+        "ro": "Leschkirch"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:7bf97e1a58d9fdd2601d8951",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12403:1848:study",
+          "status": "qualified",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12404",
+      "entityId": "histogis-v9:entity:shape-12404",
+      "sourceName": {
+        "en": "Kraszna",
+        "ro": "Kraszna"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:62783b069d289a4db6999abf",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12404:1849:constitution",
+          "status": "qualified",
+          "verifiedType": "County",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1849,
+              "month": 3,
+              "day": 4
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12405",
+      "entityId": "histogis-v9:entity:shape-12405",
+      "sourceName": {
+        "en": "Mittlere Szolnok",
+        "ro": "Mittlere Szolnok"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:a709a9420c3d9870bcf24cc0",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12405:1849:constitution",
+          "status": "qualified",
+          "verifiedType": "County",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1849,
+              "month": 3,
+              "day": 4
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12406",
+      "entityId": "histogis-v9:entity:shape-12406",
+      "sourceName": {
+        "en": "Unterweißenburg",
+        "ro": "Unterweißenburg"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:9f70f2618756defa14762662",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12407",
+      "entityId": "histogis-v9:entity:shape-12407",
+      "sourceName": {
+        "en": "Klausenburg",
+        "ro": "Klausenburg"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:bc75fd940b13cc9af0da5777",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12408",
+      "entityId": "histogis-v9:entity:shape-12408",
+      "sourceName": {
+        "en": "Hermanstadt",
+        "ro": "Hermanstadt"
+      },
+      "sourceType": "Seat",
+      "proposedType": "seat",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:fc06cb0f0302eda139d41a74",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:12408:1848:study",
+          "status": "in_review",
+          "verifiedType": "Saxon Seat",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1848
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:12409",
+      "entityId": "histogis-v9:entity:shape-12409",
+      "sourceName": {
+        "en": "Oberweißenburg",
+        "ro": "Oberweißenburg"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:5812009f77d84965e3cfb4b2",
+      "period": {
+        "start": "1815-09-06",
+        "end": "1849-12-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12657",
+      "entityId": "histogis-v9:entity:shape-12657",
+      "sourceName": {
+        "en": "Klausenburg",
+        "ro": "Klausenburg"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:b6ba5148619a22c7b3d1d24a",
+      "period": {
+        "start": "1851-05-16",
+        "end": "1854-10-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12658",
+      "entityId": "histogis-v9:entity:shape-12658",
+      "sourceName": {
+        "en": "Maros-Vásárhely",
+        "ro": "Maros-Vásárhely"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:aee82ab8d644e5f9da8e18eb",
+      "period": {
+        "start": "1851-05-16",
+        "end": "1854-10-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12659",
+      "entityId": "histogis-v9:entity:shape-12659",
+      "sourceName": {
+        "en": "Dées",
+        "ro": "Dées"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:1c3138c5ae70397b9367b6aa",
+      "period": {
+        "start": "1851-05-16",
+        "end": "1854-10-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:12660",
+      "entityId": "histogis-v9:entity:shape-12660",
+      "sourceName": {
+        "en": "Hermannstadt",
+        "ro": "Hermannstadt"
+      },
+      "sourceType": "County",
+      "proposedType": "county_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:6f7d229ffaba1db467cf14ac",
+      "period": {
+        "start": "1851-05-16",
+        "end": "1854-10-30",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "source_candidate_or_in_review",
+      "identityAttestations": [],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": [
+        "COUNTY_TRANSLATION_AND_INSTITUTIONAL_TYPE_REVIEW"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:9915",
+      "entityId": "histogis-v9:entity:shape-9915",
+      "sourceName": {
+        "en": "Großfürstentum Siebenbürgen",
+        "ro": "Großfürstentum Siebenbürgen"
+      },
+      "sourceType": "Grand Principality",
+      "proposedType": "grand_principality",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:df34355bffc02754a12a8b79",
+      "period": {
+        "start": "1815-06-09",
+        "end": "1867-12-21",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:9915:1849:constitution",
+          "status": "qualified",
+          "verifiedType": "Grand Principality",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1849,
+              "month": 3,
+              "day": 4
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "transylvania",
+      "reviewFlags": []
+    },
+    {
+      "id": "histogis-v9:version:9936",
+      "entityId": "histogis-v9:entity:bukowina",
+      "sourceName": {
+        "en": "Herzogtum Bukowina",
+        "ro": "Herzogtum Bukowina"
+      },
+      "sourceType": "Kingdom",
+      "proposedType": "kingdom_type_review",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:1101b2e846ef34446961ae0c",
+      "period": {
+        "start": "1849-03-05",
+        "end": "1867-12-21",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:9936:1861:gazette",
+          "status": "qualified",
+          "verifiedType": "Duchy",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1861,
+              "month": 2,
+              "day": 28
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": [
+        "SOURCE_KINGDOM_VS_DOCUMENTARY_DUCHY"
+      ]
+    },
+    {
+      "id": "histogis-v9:version:9970",
+      "entityId": "histogis-v9:entity:bukowina",
+      "sourceName": {
+        "en": "Herzogtum Bukowina",
+        "ro": "Herzogtum Bukowina"
+      },
+      "sourceType": "Duchy",
+      "proposedType": "duchy",
+      "scope": "politico_administrative_candidate",
+      "geometryId": "histogis-v9:geometry:1101b2e846ef34446961ae0c",
+      "period": {
+        "start": "1867-12-22",
+        "end": "1918-10-31",
+        "sourceOnly": true,
+        "notes": "HistoGIS source interval, not independently qualified."
+      },
+      "sourceStatus": "source_candidate_not_certified",
+      "identityStatus": "documentary_attestation_at_stated_date_only",
+      "identityAttestations": [
+        {
+          "id": "hist3:identity:9970:1907:map",
+          "status": "qualified",
+          "verifiedType": "Duchy",
+          "scope": "identity_and_type_at_document_date_only",
+          "attestedAt": {
+            "kind": "snapshot",
+            "at": {
+              "year": 1907
+            }
+          }
+        }
+      ],
+      "boundaryCertified": false,
+      "clusterHint": "habsburg",
+      "reviewFlags": []
+    }
+  ],
+  "relations": [
+    {
+      "id": "histogis-v9:hierarchy:11361:9970:1868-08-31",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11361",
+      "start": "1868-08-31",
+      "end": "1893-09-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000049
+    },
+    {
+      "id": "histogis-v9:hierarchy:11362:9936:1864-03-08",
+      "parentVersionId": "histogis-v9:version:9936",
+      "childVersionId": "histogis-v9:version:11362",
+      "start": "1864-03-08",
+      "end": "1867-12-21",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11362:9970:1867-12-22",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11362",
+      "start": "1867-12-22",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11378:9970:1868-08-31",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11378",
+      "start": "1868-08-31",
+      "end": "1893-09-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11383:9970:1868-08-31",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11383",
+      "start": "1868-08-31",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000006
+    },
+    {
+      "id": "histogis-v9:hierarchy:11415:9970:1868-08-31",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11415",
+      "start": "1868-08-31",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11416:9970:1868-08-31",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11416",
+      "start": "1868-08-31",
+      "end": "1905-09-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11425:9970:1868-08-31",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11425",
+      "start": "1868-08-31",
+      "end": "1903-09-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11426:9970:1868-08-31",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11426",
+      "start": "1868-08-31",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11494:9970:1868-08-31",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11494",
+      "start": "1868-08-31",
+      "end": "1903-09-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000038
+    },
+    {
+      "id": "histogis-v9:hierarchy:11751:9970:1893-10-01",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11751",
+      "start": "1893-10-01",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000057
+    },
+    {
+      "id": "histogis-v9:hierarchy:11752:9970:1893-10-01",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11752",
+      "start": "1893-10-01",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11756:9970:1893-10-01",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11756",
+      "start": "1893-10-01",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11838:9970:1905-10-01",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11838",
+      "start": "1905-10-01",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11839:9970:1903-10-01",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11839",
+      "start": "1903-10-01",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:11840:9970:1903-10-01",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11840",
+      "start": "1903-10-01",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000038
+    },
+    {
+      "id": "histogis-v9:hierarchy:11843:9970:1903-10-01",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11843",
+      "start": "1903-10-01",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000017
+    },
+    {
+      "id": "histogis-v9:hierarchy:11844:9970:1905-10-01",
+      "parentVersionId": "histogis-v9:version:9970",
+      "childVersionId": "histogis-v9:version:11844",
+      "start": "1905-10-01",
+      "end": "1918-10-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12272:9936:1849-03-05",
+      "parentVersionId": "histogis-v9:version:9936",
+      "childVersionId": "histogis-v9:version:12272",
+      "start": "1849-03-05",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000017
+    },
+    {
+      "id": "histogis-v9:hierarchy:12319:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12319",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12320:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12320",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12321:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12321",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12322:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12322",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12323:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12323",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12324:12328:1815-09-06",
+      "parentVersionId": "histogis-v9:version:12328",
+      "childVersionId": "histogis-v9:version:12324",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": true,
+      "outsideParentPercent": 100
+    },
+    {
+      "id": "histogis-v9:hierarchy:12325:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12325",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12326:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12326",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12328:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12328",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12330:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12330",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": true,
+      "outsideParentPercent": 0.229521
+    },
+    {
+      "id": "histogis-v9:hierarchy:12382:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12382",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12383:12406:1815-09-06",
+      "parentVersionId": "histogis-v9:version:12406",
+      "childVersionId": "histogis-v9:version:12383",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": true,
+      "outsideParentPercent": 100
+    },
+    {
+      "id": "histogis-v9:hierarchy:12391:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12391",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": true,
+      "outsideParentPercent": 3.012162
+    },
+    {
+      "id": "histogis-v9:hierarchy:12392:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12392",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": true,
+      "outsideParentPercent": 0.400916
+    },
+    {
+      "id": "histogis-v9:hierarchy:12395:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12395",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12396:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12396",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000003
+    },
+    {
+      "id": "histogis-v9:hierarchy:12397:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12397",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12398:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12398",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12399:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12399",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12400:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12400",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12401:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12401",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": true,
+      "outsideParentPercent": 0.768664
+    },
+    {
+      "id": "histogis-v9:hierarchy:12402:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12402",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12403:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12403",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12404:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12404",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": true,
+      "outsideParentPercent": 2.035377
+    },
+    {
+      "id": "histogis-v9:hierarchy:12405:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12405",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": true,
+      "outsideParentPercent": 5.891318
+    },
+    {
+      "id": "histogis-v9:hierarchy:12406:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12406",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000803
+    },
+    {
+      "id": "histogis-v9:hierarchy:12407:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12407",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000668
+    },
+    {
+      "id": "histogis-v9:hierarchy:12408:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12408",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12409:9915:1815-09-06",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12409",
+      "start": "1815-09-06",
+      "end": "1849-12-31",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    },
+    {
+      "id": "histogis-v9:hierarchy:12657:9915:1851-05-16",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12657",
+      "start": "1851-05-16",
+      "end": "1854-10-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000374
+    },
+    {
+      "id": "histogis-v9:hierarchy:12658:9915:1851-05-16",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12658",
+      "start": "1851-05-16",
+      "end": "1854-10-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000001
+    },
+    {
+      "id": "histogis-v9:hierarchy:12659:9915:1851-05-16",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12659",
+      "start": "1851-05-16",
+      "end": "1854-10-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0.000481
+    },
+    {
+      "id": "histogis-v9:hierarchy:12660:9915:1851-05-16",
+      "parentVersionId": "histogis-v9:version:9915",
+      "childVersionId": "histogis-v9:version:12660",
+      "start": "1851-05-16",
+      "end": "1854-10-30",
+      "sourceOnly": true,
+      "qualifiedHistoricalParentage": false,
+      "topologicalReviewRequired": false,
+      "outsideParentPercent": 0
+    }
+  ],
+  "documentaryRelationAttestations": [
+    {
+      "id": "hist3:relation:12391:1849-03-04",
+      "sourceRelationId": "histogis-v9:hierarchy:12391:9915:1815-09-06",
+      "status": "qualified",
+      "kind": "territorial_membership_not_direct_parentage",
+      "attestedAt": {
+        "kind": "snapshot",
+        "at": {
+          "year": 1849,
+          "month": 3,
+          "day": 4
+        }
+      },
+      "directAdministrativeParentCertified": false
+    },
+    {
+      "id": "hist3:relation:12392:1849-03-04",
+      "sourceRelationId": "histogis-v9:hierarchy:12392:9915:1815-09-06",
+      "status": "qualified",
+      "kind": "territorial_membership_not_direct_parentage",
+      "attestedAt": {
+        "kind": "snapshot",
+        "at": {
+          "year": 1849,
+          "month": 3,
+          "day": 4
+        }
+      },
+      "directAdministrativeParentCertified": false
+    },
+    {
+      "id": "hist3:relation:12404:1849-03-04",
+      "sourceRelationId": "histogis-v9:hierarchy:12404:9915:1815-09-06",
+      "status": "qualified",
+      "kind": "territorial_membership_not_direct_parentage",
+      "attestedAt": {
+        "kind": "snapshot",
+        "at": {
+          "year": 1849,
+          "month": 3,
+          "day": 4
+        }
+      },
+      "directAdministrativeParentCertified": false
+    },
+    {
+      "id": "hist3:relation:12405:1849-03-04",
+      "sourceRelationId": "histogis-v9:hierarchy:12405:9915:1815-09-06",
+      "status": "qualified",
+      "kind": "territorial_membership_not_direct_parentage",
+      "attestedAt": {
+        "kind": "snapshot",
+        "at": {
+          "year": 1849,
+          "month": 3,
+          "day": 4
+        }
+      },
+      "directAdministrativeParentCertified": false
+    }
+  ],
+  "normativeSnapshot": {
+    "attestedAt": {
+      "kind": "snapshot",
+      "at": {
+        "year": 1851,
+        "month": 5,
+        "day": 16
+      }
+    },
+    "evidenceId": "hist3b:law:rgbl-117-1851",
+    "claimStatus": "qualified_normative_structure_at_publication_only",
+    "effectiveOperationConfirmed": false,
+    "completeDurationConfirmed": false,
+    "nodes": [
+      {
+        "id": "hist3b:1851:kreis:hermannstadt",
+        "name": "Hermannstadt",
+        "kind": "kreis",
+        "parentId": "histogis-v9:version:9915",
+        "sourceHistoricalVersionId": "histogis-v9:version:12660",
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:hermannstadt:01",
+        "name": "Hermannstadt",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:hermannstadt",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:hermannstadt:02",
+        "name": "Reps",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:hermannstadt",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:hermannstadt:03",
+        "name": "Schässburg",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:hermannstadt",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:hermannstadt:04",
+        "name": "Mediasch",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:hermannstadt",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:hermannstadt:05",
+        "name": "Kronstadt",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:hermannstadt",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:hermannstadt:06",
+        "name": "Bistritz",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:hermannstadt",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:kreis:karlsburg",
+        "name": "Karlsburg",
+        "kind": "kreis",
+        "parentId": "histogis-v9:version:9915",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:01",
+        "name": "Karlsburg",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:02",
+        "name": "Abrudbánya",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:03",
+        "name": "Körösbánya",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:04",
+        "name": "Blasendorf",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:05",
+        "name": "Maros-Ujvár",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:06",
+        "name": "Déva",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:07",
+        "name": "Hátszeg",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:08",
+        "name": "Szászváros",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:09",
+        "name": "Orláth",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:karlsburg:10",
+        "name": "Fogaras",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:karlsburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:kreis:klausenburg",
+        "name": "Klausenburg",
+        "kind": "kreis",
+        "parentId": "histogis-v9:version:9915",
+        "sourceHistoricalVersionId": "histogis-v9:version:12657",
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:klausenburg:01",
+        "name": "Klausenburg",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:klausenburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:klausenburg:02",
+        "name": "Bánffy-Hunyád",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:klausenburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:klausenburg:03",
+        "name": "Szilágy-Somlyó",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:klausenburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:klausenburg:04",
+        "name": "Thorda",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:klausenburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:klausenburg:05",
+        "name": "Zilah",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:klausenburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:klausenburg:06",
+        "name": "Tasnád",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:klausenburg",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:kreis:dees",
+        "name": "Dées",
+        "kind": "kreis",
+        "parentId": "histogis-v9:version:9915",
+        "sourceHistoricalVersionId": "histogis-v9:version:12659",
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:dees:01",
+        "name": "Dées",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:dees",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:dees:02",
+        "name": "Nagy-Somkut",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:dees",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:dees:03",
+        "name": "Retteg",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:dees",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:dees:04",
+        "name": "Szamos-Ujvár",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:dees",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:dees:05",
+        "name": "Uzdi-Szt.-Péter",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:dees",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:dees:06",
+        "name": "Naszód",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:dees",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:dees:07",
+        "name": "Görgény-Szt.-Imre",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:dees",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:kreis:maros-vasarhely",
+        "name": "Maros-Vásárhely",
+        "kind": "kreis",
+        "parentId": "histogis-v9:version:9915",
+        "sourceHistoricalVersionId": "histogis-v9:version:12658",
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:maros-vasarhely:01",
+        "name": "Maros-Vásárhely",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:maros-vasarhely",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:maros-vasarhely:02",
+        "name": "Makfalva",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:maros-vasarhely",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:maros-vasarhely:03",
+        "name": "Udvarhely",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:maros-vasarhely",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:maros-vasarhely:04",
+        "name": "Csik-Szereda",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:maros-vasarhely",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:maros-vasarhely:05",
+        "name": "Gyergyó-Szt.-Miklós",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:maros-vasarhely",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:maros-vasarhely:06",
+        "name": "Szepsi-Szt.-György",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:maros-vasarhely",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      },
+      {
+        "id": "hist3b:1851:bezirk:maros-vasarhely:07",
+        "name": "Kezdi-Vásárhely",
+        "kind": "political_district",
+        "parentId": "hist3b:1851:kreis:maros-vasarhely",
+        "sourceHistoricalVersionId": null,
+        "geometryId": null,
+        "sourceGeometryAssociationOnly": true,
+        "activeAdministrationVerified": false,
+        "boundaryCertified": false
+      }
+    ]
+  },
+  "boundaryHolds": [
+    {
+      "childName": "Doboka",
+      "parentName": "Innere Szolnok",
+      "decision": "BLOCKED_SOURCE_PARENT",
+      "legalBoundaryCertified": false
+    },
+    {
+      "childName": "Bistritz",
+      "parentName": "Großfürstentum Siebenbürgen",
+      "decision": "HOLD_ORIGINAL_BOUNDARY_RECONCILIATION",
+      "legalBoundaryCertified": false
+    },
+    {
+      "childName": "Mühlbach",
+      "parentName": "Unterweißenburg",
+      "decision": "BLOCKED_SOURCE_PARENT",
+      "legalBoundaryCertified": false
+    },
+    {
+      "childName": "Kövár",
+      "parentName": "Großfürstentum Siebenbürgen",
+      "decision": "HOLD_ORIGINAL_BOUNDARY_RECONCILIATION",
+      "legalBoundaryCertified": false
+    },
+    {
+      "childName": "Zărand",
+      "parentName": "Großfürstentum Siebenbürgen",
+      "decision": "HOLD_ORIGINAL_BOUNDARY_RECONCILIATION",
+      "legalBoundaryCertified": false
+    },
+    {
+      "childName": "Hunyad",
+      "parentName": "Großfürstentum Siebenbürgen",
+      "decision": "HOLD_ORIGINAL_BOUNDARY_RECONCILIATION",
+      "legalBoundaryCertified": false
+    },
+    {
+      "childName": "Kraszna",
+      "parentName": "Großfürstentum Siebenbürgen",
+      "decision": "HOLD_ORIGINAL_BOUNDARY_RECONCILIATION",
+      "legalBoundaryCertified": false
+    },
+    {
+      "childName": "Mittlere Szolnok",
+      "parentName": "Großfürstentum Siebenbürgen",
+      "decision": "HOLD_ORIGINAL_BOUNDARY_RECONCILIATION",
+      "legalBoundaryCertified": false
+    }
+  ]
+}
