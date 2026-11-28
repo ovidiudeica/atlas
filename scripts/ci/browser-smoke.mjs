@@ -1963,12 +1963,15 @@ async function historicalOhmSmoke(cdp){
      'OHM filtered source tree '+width);
    assert.deepEqual(await p.eval("Array.from(document.querySelectorAll('"+panel+" .history-institutional-cluster'),el=>el.dataset.historyCluster)"),
      ['habsburg'],'Bucovina search belongs to the Habsburg navigation cluster '+width);
-   await p.wait("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] .history-tree-version-row input[type=checkbox]').length>=2",
-     'Multiple Bucovina versions available '+width);
-   await p.eval("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] .history-tree-version-row input[type=checkbox]')[0].click()");
+   await p.wait("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] .history-tree-version-row input[type=checkbox]').length===4",
+     'All four Bucovina source versions available '+width);
+   assert.equal(await p.eval("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] > .history-tree-row input').length"),0,'Mixed source group is not a geometry identity');
+   assert.equal(await p.eval("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] [data-institutional-type=duchy] .history-tree-version-row').length"),3,'Three duchy versions');
+   assert.equal(await p.eval("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] [data-institutional-type=military_district] .history-tree-version-row').length"),1,'One military district version');
+   await p.eval("document.querySelector('"+panel+" [data-history-group=Bucovina] [data-institutional-type=duchy] .history-tree-version-row input[type=checkbox]').click()");
    await p.wait("document.querySelector('.map-area')?.dataset.historyCheckedCount==='1'",
      'First OHM shared geometry checked '+width);
-   await p.eval("document.querySelectorAll('"+panel+" [data-history-group=Bucovina] .history-tree-version-row input[type=checkbox]')[1].click()");
+   await p.eval("document.querySelector('"+panel+" [data-history-group=Bucovina] [data-institutional-type=military_district] .history-tree-version-row input[type=checkbox]').click()");
    await p.wait("document.querySelector('.map-area')?.dataset.historyCheckedCount==='2'",
      'Second temporal source version checked '+width);
    assert.equal(await p.eval("document.querySelector('.map-area')?.dataset.historyDistinctAssets"),
@@ -1979,6 +1982,7 @@ async function historicalOhmSmoke(cdp){
      'OHM source-version card '+width);
    const card=await p.eval("document.querySelector('"+entity+"')?.textContent");
    assert.match(card,/OHM relation/,'Source identity retained '+width);
+   assert.match(card,/Ducatul Bucovinei/,'Institutional label in selected entity card '+width);
    assert.match(card,/necertificat/i,'No invented certified borders '+width);
    assert.equal(await p.eval("document.documentElement.scrollWidth-innerWidth<=1"),
      true,'OHM tree no horizontal overflow '+width);
@@ -2023,6 +2027,10 @@ async function historicalOhmSmoke(cdp){
  await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Transilvania'));if(!row)throw Error('Transylvania node missing');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
  await p.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===3",
    'Conservatively qualified Partium administrative affiliation in 1800');
+ assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] > .history-tree-row input').length"),0,'Transylvania source group not selectable as a single institution');
+ assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] [data-institutional-type=grand_principality] .history-tree-version-row').length"),1,'1800 grand-principality version remains accessible');
+ assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] [data-institutional-type=principality]').length"),0,'Earlier type excluded by existing year filter');
+ assert.ok(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] .history-group-evidence').length>=3"),'Partium group evidence windows remain accessible');
  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1865');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1865'",
    'Principatele Unite 1865 reference year');
