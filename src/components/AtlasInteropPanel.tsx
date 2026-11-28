@@ -4,20 +4,22 @@ import {lookupKeys,loadGeometryShard} from '../data/territories';
 import {loadGeodataSourceIndex,loadGeodataSharedAsset,type GeodataSourceEntry,type GeodataSourceFeature} from '../data/historicalGeodata.mjs';
 import {loadRohgis1930Catalog,toRohgisGeodataEntry,loadRohgis1930Feature} from '../data/historicalRohgis1930.mjs';
 import {loadSupplementalCatalog,loadSupplementalFeature} from '../data/historicalSupplemental.mjs';
+import {validateHistoricalAdminBridge,navigationTargetForBridge,type HistoricalAdminLink} from '../data/historicalAdminBridge.mjs';
 import {institutionalSlices} from '../data/historicalInstitutionalView.mjs';
 import {makeSearchRecord,searchAtlas,auditedPair,type SearchRecord,type ComparisonRecord} from '../data/atlasInterop.mjs';
 import type {HistoricalGeodataSelection} from './HistoricalGeodataBrowser';
-type Result=SearchRecord&{load?:()=>Promise<ComparisonRecord>;open:()=>Promise<void>|void};
+type Result=SearchRecord&{sourceEntityId?:string;load?:()=>Promise<ComparisonRecord>;open:()=>Promise<void>|void};
 type Props={catalog:Territory[];lang:Locale;query:string;onQuery:(q:string)=>void;
  onActual:(id:string)=>void;onHistorical:(selection:HistoricalGeodataSelection)=>void;
- slots:[ComparisonRecord|null,ComparisonRecord|null];onSlot:(i:0|1,r:ComparisonRecord|null)=>void;
+ context:{module:string;id:string}|null;slots:[ComparisonRecord|null,ComparisonRecord|null];onSlot:(i:0|1,r:ComparisonRecord|null)=>void;
  shown:boolean;onShown:(v:boolean)=>void;opacity:number;onOpacity:(v:number)=>void;onFit:()=>void};
 const base=import.meta.env.BASE_URL;
 const read=async(path:string)=>{const r=await fetch(base+'data/historical/v1/'+path);if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
-export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistorical,slots,onSlot,shown,onShown,opacity,onOpacity,onFit}:Props){
+export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistorical,context,slots,onSlot,shown,onShown,opacity,onOpacity,onFit}:Props){
  const [history,setHistory]=useState<Result[]>([]),[loading,setLoading]=useState(true),[failed,setFailed]=useState<string[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[audit,setAudit]=useState<unknown>(null);
  const [family,setFamily]=useState('all');
+ const [bridge,setBridge]=useState<HistoricalAdminLink[]|null>(null),[bridgeError,setBridgeError]=useState(false);
  const ro=lang==='ro';
  useEffect(()=>{
   let active=true;
@@ -27,7 +29,7 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
    const record=makeSearchRecord({module:'historical',id:entry.id,names:labels??entry.displayName,family:entry.sourceFamily,
     terms:[entry.displayName.ro,entry.displayName.en,entry.sourceGroup,entry.sourceType,entry.sourceExternalId,entry.sourceRelationId,sourceEntityId,entry.urbanClassification?.pointAlias],
     period:entry.sourcePeriod,geometryId:entry.geometryId});
-   return {...record,load:async()=>({...record,geometryId:entry.geometryId,sourceEntityId,feature:await load()}),
+   return {...record,sourceEntityId,load:async()=>({...record,geometryId:entry.geometryId,sourceEntityId,feature:await load()}),
     open:async()=>onHistorical({entry,feature:await load()})};
   };
   const tasks=[
@@ -58,6 +60,22 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
    return {...record,geometryId:'actual:'+node.id+':detailed',feature};
   }} as Result;
  }),[catalog,onActual]);
+ useEffect(()=>{
+  if(loading||!catalog.length)return;
+  let active=true;read('catalog.json').then(data=>{
+   const gate=validateHistoricalAdminBridge(data.bridge,{actualIds:catalog.map(n=>n.id),historicalEntityIds:data.entities.map((n:{id:string})=>n.id),historicalVersionIds:data.versions.map((n:{id:string})=>n.id),actualSnapshotDate:'2026-10-05'});
+   if(!gate.ok)throw Error(gate.errors.join('; '));
+   if(active){setBridge(data.bridge);setBridgeError(false);}
+  }).catch(()=>{if(active){setBridge(null);setBridgeError(true);}});return ()=>{active=false;};
+ },[loading,catalog]);
+ const related=useMemo(()=>!context||!bridge?[]:bridge.flatMap(link=>{
+  if(context.module==='administrative'&&link.actualId!==context.id||context.module==='historical'&&link.historicalVersionId!==context.id)return [];
+  if(context.module!=='administrative'&&context.module!=='historical')return [];
+  const target=navigationTargetForBridge(link,context.module);
+  if(!target)return [];
+  const record=target.module==='administrative'?actual.find(r=>r.id===target.entityId):history.find(r=>r.id===target.versionId&&r.sourceEntityId===target.entityId);
+  return record?[{link,record}]:[];
+ }),[context,bridge,actual,history]);
  const result=useMemo(()=>searchAtlas([...actual,...history].filter(r=>family==='all'||r.family===family),query),[actual,history,family,query]);
  const pair=auditedPair(slots[0],slots[1],audit);
  const fmt=(n:number)=>n.toLocaleString(ro?'ro-RO':'en-GB',{maximumFractionDigits:2});
@@ -72,6 +90,9 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
   <label>{ro?'Sursă':'Source'} <select value={family} onChange={e=>setFamily(e.target.value)}>
    {['all','ACTUAL','OHM','ROHGIS','HISTOGIS'].map(f=><option key={f} value={f}>{f==='all'?(ro?'Toate':'All'):f}</option>)}</select></label>
   <p className="note">{ro?'Căutarea deschide identități distincte. Potrivirea numelui nu este o legătură istorică certificată.':'Search opens distinct identities. A name match is not a certified historical link.'}</p>
+  {context&&<details className="atlas-interop-related"><summary>{ro?'Legături documentate':'Documented links'} · {related.length}</summary>
+   {bridgeError?<p>{ro?'Registrul nu poate fi validat.':'Registry could not be validated.'}</p>:bridge===null?<p>{ro?'Registrul se încarcă…':'Loading registry…'}</p>:!related.length?<p>{ro?'Nicio legătură calificată disponibilă pentru acest identificator.':'No qualified link available for this identifier.'}</p>:related.map(({link,record})=><p key={link.id}><button type="button" disabled={busy} onClick={()=>void act(record)}>{record.names[lang]}</button> · {link.kind} · {link.sourceIds.join(', ')}</p>)}
+  </details>}
   {loading&&<p role="status">{ro?'Se încarcă indexurile istorice…':'Loading historical indexes…'}</p>}
   {failed.length>0&&<p role="alert">{ro?'Indexuri indisponibile: ':'Unavailable indexes: '}{failed.join(', ')}</p>}
   {error&&<p role="alert">{error}</p>}
