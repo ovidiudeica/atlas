@@ -1,7 +1,8 @@
-export type AtlasModuleId = 'administrative' | 'historical' | 'communities' | 'regions' | 'ethnographic' | 'reform';
-export type TargetModuleId = Exclude<AtlasModuleId, 'ethnographic'>;
+export type LegacyModuleId = 'administrative' | 'historical' | 'communities' | 'regions' | 'ethnographic' | 'reform';
+export type AtlasModuleId = Exclude<LegacyModuleId, 'ethnographic'>;
+export type TargetModuleId = AtlasModuleId;
 export interface ModuleDefinition {
-  readonly id: AtlasModuleId;
+  readonly id: LegacyModuleId;
   readonly symbol: string;
   readonly en: string;
   readonly ro: string;
