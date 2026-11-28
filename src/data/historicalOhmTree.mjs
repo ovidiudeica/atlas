@@ -6,6 +6,7 @@
  */
 import {validateGeodataHistoricalIndex,geodataSourcesAtYear} from './historicalGeodata.mjs';
 import {projectGeodataHistoricalSourceCatalog} from './historicalGeodataTemporal.mjs';
+import {sourceMatches,evidenceMatches} from './atlasTemporal.mjs';
 
 export const OHM_PARENTAGE_SCHEMA='atlas-historical-ohm-parentage-v1';
 export const DOCUMENTARY_PARENTS_SCHEMA='atlas-historical-documentary-parents-v1';
@@ -140,12 +141,12 @@ export function validateOhmParentage(index,register,documentaryParents){
  * Source geometry availability uses the separate OHM year filter and is
  * never certified by a documentary parent edge. The category root is UI-only.
  */
-export function buildHistoricalOhmTree(index,register,year,documentaryParents){
+export function buildHistoricalOhmTree(index,register,year,documentaryParents,query=null){
   const valid=validateOhmParentage(index,register,documentaryParents);
   if(!valid.ok)throw Error('OHM parentage invalid: '+valid.errors.join('; '));
   if(!Number.isInteger(year)||year<1000||year>2100)throw Error('Invalid reference year');
   const projection=projectGeodataHistoricalSourceCatalog(index);
-  const activeIds=sourceAtReferenceYear(index,year);
+  const activeIds=query?new Set(index.entries.filter(e=>sourceMatches(e,query)).map(e=>e.id)):sourceAtReferenceYear(index,year);
   const nodes=new Map();
   for(const entry of index.entries){
     let node=nodes.get(entry.sourceGroup);
@@ -165,7 +166,7 @@ export function buildHistoricalOhmTree(index,register,year,documentaryParents){
   // source index, geometryUses, the map source or checkbox selection.
   // Out-of-period documentary institutions are not shown for this year.
   for(const doc of documentaryParents.nodes){
-    if(!documentedAtYear(doc,year))continue;
+    if(query?!doc.documentedWindows.some(w=>evidenceMatches(w,query)):!documentedAtYear(doc,year))continue;
     if(nodes.has(doc.id))throw Error('Documentary parent collides with an OHM group');
     nodes.set(doc.id,{
       id:doc.id,group:doc.id,name:{...doc.names},category:'regions',
@@ -178,8 +179,8 @@ export function buildHistoricalOhmTree(index,register,year,documentaryParents){
   }
   for(const node of nodes.values())node.versions.sort((a,b)=>
     (a.sourcePeriod.start||'').localeCompare(b.sourcePeriod.start||'')||a.id.localeCompare(b.id));
-  const date=String(year).padStart(4,'0')+'-07-01';
-  const annualLinks=register.links.filter(l=>overlapsCalendarYear(l,year));
+  const date=query?.mode==='date'?query.date:query?.mode==='all'?null:String(year).padStart(4,'0')+'-07-01';
+  const annualLinks=query?(query.mode==='all'?[]:register.links.filter(l=>evidenceMatches(l,query))):register.links.filter(l=>overlapsCalendarYear(l,year));
   // An entity that changes direct parent within the same calendar year
   // cannot be assigned unambiguously by a year-only control. Defer it
   // until date-specific navigation is available; never choose arbitrarily.
@@ -207,7 +208,7 @@ export function buildHistoricalOhmTree(index,register,year,documentaryParents){
     for(const node of array)sortTree(node.children);
   }
   for(const array of Object.values(roots))sortTree(array);
-  return {year,referenceDate:date,parentageTimeResolution:'calendar_year_documented_at_some_point',
+  return {year,referenceDate:date,parentageTimeResolution:query?.mode==='all'?'all_periods_no_parent_projection':query?.mode==='date'?'exact_documentary_date':'calendar_year_documented_at_some_point',
     ambiguousAnnualParents,sourceOnly:true,roots,nodes,
     activeLinks,assetCount:projection.geometries.length,
     documentaryNodeCount:[...nodes.values()].filter(n=>n.documentaryOnly).length,
