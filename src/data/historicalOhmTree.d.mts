@@ -1,4 +1,5 @@
 import type {GeodataSourceEntry,GeodataSourceIndex} from './historicalGeodata.mjs';
+import type {TemporalQuery} from './atlasTemporal.mjs';
 export interface HistoricalDocumentaryParent {
  id:string;names:{ro:string;en:string};kind:string;
  documentedWindows:Array<{start:string;end:string;
@@ -37,8 +38,8 @@ export interface OhmTreeNode {
  versions:GeodataSourceEntry[];children:OhmTreeNode[];activeEntries:GeodataSourceEntry[];
 }
 export interface OhmTree {
- year:number;referenceDate:string;
- parentageTimeResolution:'calendar_year_documented_at_some_point';
+ year:number;referenceDate:string|null;
+ parentageTimeResolution:'calendar_year_documented_at_some_point'|'exact_documentary_date'|'all_periods_no_parent_projection';
  ambiguousAnnualParents:string[];sourceOnly:true;
  roots:{regions:OhmTreeNode[];counties:OhmTreeNode[];comitates:OhmTreeNode[]};
  nodes:Map<string,OhmTreeNode>;activeLinks:OhmParentageLink[];
@@ -56,5 +57,5 @@ export declare function ohmCategory(group:string):'regions'|'counties'|'comitate
 export declare function groupShortName(group:string):string;
 export declare function sourceAtReferenceYear(index:GeodataSourceIndex,year:number):Set<string>;
 export declare function validateOhmParentage(index:GeodataSourceIndex,register:OhmParentageRegister,documentaryParents:HistoricalDocumentaryParentRegistry):{ok:boolean;errors:string[]};
-export declare function buildHistoricalOhmTree(index:GeodataSourceIndex,register:OhmParentageRegister,year:number,documentaryParents:HistoricalDocumentaryParentRegistry):OhmTree;
+export declare function buildHistoricalOhmTree(index:GeodataSourceIndex,register:OhmParentageRegister,year:number,documentaryParents:HistoricalDocumentaryParentRegistry,query?:TemporalQuery|null):OhmTree;
 export declare function uniqueSourceVersionAtYear(node:OhmTreeNode|null,year:number):GeodataSourceEntry|null;
