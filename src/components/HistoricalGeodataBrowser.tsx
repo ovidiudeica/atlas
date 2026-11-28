@@ -133,10 +133,10 @@ export function HistoricalGeodataBrowser({
    methodologicalBody:'Clusterele sunt containere editoriale, nu entități sau părinți administrativi. Relațiile OHM documentate sunt limitate la ferestrele probatorii. Relațiile declarate de RoHGIS și HistoGIS rămân distincte de apartenența calificată. Geometriile-sursă nu sunt hotare juridice certificate.',
    independent:'Legături documentate pentru anul ales',
    version:'Versiune OHM',versionsPlural:'Versiuni geometrice',
-   notDated:'Apartenența administrativă este documentată, dar valabilitatea geometriei OHM în acest an nu este verificată. Dezactivează filtrul temporal pentru a examina versiunea-sursă.',
+   notDated:'Geometria-sursă nu are o datare suficientă pentru perspectiva selectată. Alege toate perioadele pentru a examina versiunea-sursă.',
    show:'Afișează geometria',hide:'Ascunde geometria',
    sourceParent:'Părinte documentat, fără certificarea geometriei',
-   pending:'Fără părinte administrativ calificat în anul ales',
+   pending:'Fără părinte administrativ proiectat în perspectiva selectată',
    visible:'bife active'
  }:{
    title:'Historical entities',search:'Search tree',searchHint:'Name, period or source ID',
@@ -148,10 +148,10 @@ export function HistoricalGeodataBrowser({
    methodologicalBody:'Clusters are editorial navigation folders, not entities or administrative parents. Documented OHM relationships are limited to their evidence windows. RoHGIS and HistoGIS source-reported relations remain distinct from qualified membership. Source geometries are not certified legal boundaries.',
    independent:'Documented links for reference year',
    version:'OHM version',versionsPlural:'Geometry versions',
-   notDated:'Administrative membership is documented, but the OHM geometry is not dated reliably for this year. Turn off the temporal filter to inspect the source version.',
+   notDated:'The source geometry is not sufficiently dated for this temporal perspective. Choose all periods to inspect the source version.',
    show:'Show geometry',hide:'Hide geometry',
    sourceParent:'Documented parent, without boundary certification',
-   pending:'No qualified administrative parent for reference year',
+   pending:'No projected administrative parent in the selected perspective',
    visible:'checked geometries'
  };
  useEffect(()=>{setYearDraft(String(year));},[year]);
