@@ -2030,7 +2030,9 @@ async function historicalOhmSmoke(cdp){
  assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] > .history-tree-row input').length"),0,'Transylvania source group not selectable as a single institution');
  assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] [data-institutional-type=grand_principality] .history-tree-version-row').length"),1,'1800 grand-principality version remains accessible');
  assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] [data-institutional-type=principality]').length"),0,'Earlier type excluded by existing year filter');
- assert.ok(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] .history-group-evidence').length>=3"),'Partium group evidence windows remain accessible');
+ assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] [data-parent-evidence=documented_window]').length"),3,'Three Partium group evidence references remain accessible');
+ await p.eval("document.querySelector('.tree-sidebar [data-history-group=Transilvania] [data-parent-evidence=documented_window] .history-tree-expand').click()");
+ assert.ok(await p.eval("document.querySelector('.tree-sidebar [data-history-group=Transilvania] .history-group-evidence')?.textContent.includes('1860-12-26')"),'Original documentary window retained');
  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1865');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1865'",
    'Principatele Unite 1865 reference year');
