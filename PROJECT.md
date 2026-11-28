@@ -1,17 +1,18 @@
 # Territorial Atlas — Project Definition
 
-**Status:** Live bilingual website through Phase 5 (6 November 2026); Administrative module implemented, other five modules planned. This file retains the approved product scope and records subsequent implementation status.
+**Status:** This file retains the Phase 5 administrative baseline and historical implementation record. The owner-approved five-module target architecture (28 November 2026) is defined in [ATLAS-MASTER-ARCHITECTURE.md](docs/architecture/ATLAS-MASTER-ARCHITECTURE.md). Implementation and deployment status are tracked separately.
 
 ## 1. Purpose and identity
 
-Territorial Atlas / Atlas Teritorial is a single bilingual (English/Romanian) cartographic website with six modules:
+Territorial Atlas / Atlas Teritorial is a single bilingual (English/Romanian) cartographic website. The approved target module order is:
 
-1. Administrative
-2. Historical
-3. Historical Romanian Communities
-4. Historical Regions
-5. Ethnographic Areas
-6. Administrative-Territorial Reform
+1. Administrative & Statistical
+2. Political & Administrative History
+3. Historical & Cultural Regions (consolidates Historical Regions and Ethnographic Areas; OSM/OSMB-only geometry)
+4. Administrative-Territorial Reform
+5. Historical Romanian Communities
+
+See the master architecture for semantic boundaries, bilingual labels and migration rules; this list does not assert that the navigation has already been migrated.
 
 English is the default website language, with permanent **EN** and **RO** language controls. All modules use a shared interactive map. This GitHub repository is documented in English.
 
@@ -80,4 +81,4 @@ The repository still has no repository-wide `LICENSE` file. The code/documentati
 
 This is a **new project**, not a wholesale migration of the previous Reforma Teritorială repository. Previously reviewed Covasna geometries, source mappings, and relevant technical approaches may be adopted individually with validation; unrelated code, data, and workflow infrastructure are not imported automatically.
 
-The live Administrative module now serves the certified-for-cartographic-use Phase 3 RO/MD source snapshot via the Phase 4 4,283-entity tree and Phase 5 navigation, share links and source-faithful exports. Phase 3/4 files, original geometries and evidence remain immutable during UI maintenance. See `docs/implementation/PHASE-4.md`, `docs/implementation/PHASE-5.md` and the Phase 3 certification. The other five modules remain future work.
+The live Administrative module now serves the certified-for-cartographic-use Phase 3 RO/MD source snapshot via the Phase 4 4,283-entity tree and Phase 5 navigation, share links and source-faithful exports. Phase 3/4 files, original geometries and evidence remain immutable during UI maintenance. See `docs/implementation/PHASE-4.md`, `docs/implementation/PHASE-5.md` and the Phase 3 certification. This describes the Phase 5 baseline, not the current historical development or the deployment status of the five-module target architecture.
