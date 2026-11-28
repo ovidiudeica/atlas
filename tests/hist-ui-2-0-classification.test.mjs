@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {inputs as oi,classifyOHM} from '../scripts/audit/hist-ui-2-0/ohm.mjs';
+import {inputs as ri,classifyRoHGIS} from '../scripts/audit/hist-ui-2-0/rohgis.mjs';
+import {inputs as hi,classifyHistoGIS} from '../scripts/audit/hist-ui-2-0/histogis.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+const json=p=>JSON.parse(read(p));
+const source=inputs=>Object.fromEntries(Object.entries(inputs).map(([k,v])=>{
+ const bytes=read(v.path);
+ const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ assert.equal(blob,v.gitBlob,'Original source blob changed: '+v.path);
+ return [k,JSON.parse(bytes)];
+}));
+const review=family=>json('docs/historical/classification/HIST-UI.2.0-'+family+'.json');
+
+test('HIST-UI.2.0: all review registers reproduce from pinned source blobs',()=>{
+ assert.deepEqual(classifyOHM(source(oi)),review('OHM'));
+ assert.deepEqual(classifyRoHGIS(source(ri)),review('ROHGIS'));
+ assert.deepEqual(classifyHistoGIS(source(hi)),review('HISTOGIS'));
+});
+test('HIST-UI.2.0: exact version inventory, no cross-source identity or geometry merging',()=>{
+ const [o,r,h]=['OHM','ROHGIS','HISTOGIS'].map(review);
+ const rows=[...o.entries,...r.entries,...h.entries];
+ assert.equal(rows.length,758);
+ assert.equal(new Set(rows.map(e=>e.id)).size,758);
+ assert.equal(new Set(rows.map(e=>e.geometryId)).size,743);
+ assert.equal(o.stats.sourceGroups+r.stats.sourceEntities+h.stats.sourceEntities,694);
+ assert(rows.every(e=>e.scope==='politico_administrative_candidate'&&e.boundaryCertified===false));
+ assert(r.entries.every(e=>e.crossFamilyIdentityCertified===false&&e.crossFamilySharedGeometryId===false));
+ assert(o.entries.every(e=>e.identityStatus==='source_identity_not_certified'));
+ assert.equal(o.documentary.length,12);
+ assert(o.documentary.every(n=>n.geometryId===null));
+ assert.equal(h.normativeSnapshot.nodes.length,41);
+ assert(h.normativeSnapshot.nodes.every(n=>n.geometryId===null&&n.boundaryCertified===false));
+});
+test('HIST-UI.2.0: source semantics and temporal limits remain separate from documentary evidence',()=>{
+ const [o,r,h]=['OHM','ROHGIS','HISTOGIS'].map(review);
+ assert.equal(o.relations.length,97);
+ assert(o.relations.every(l=>l.kind==='direct_administrative_membership'&&l.evidenceStatus==='qualified_membership_only'&&!l.boundaryCertified&&!l.sourceIdentityCertified));
+ assert.equal(o.entries.filter(e=>e.period.end===null).length,13);
+ assert.deepEqual(new Set(o.entries.filter(e=>e.group==='Bucovina').map(e=>e.proposedType)),new Set(['duchy','military_district']));
+ assert(o.entries.filter(e=>e.group==='Județe istorice/Județul Suceava').every(e=>e.reviewFlags.includes('RETRACTED_1930_IDENTITY_CONFLATION')));
+ assert(o.entries.filter(e=>e.reviewFlags.includes('NO_QUALIFIED_PARENT_LINK_IN_REGISTER')).every(e=>e.groupParentLinkIds.length===0));
+ assert.deepEqual(r.stats.types,{county_judet:71,municipality:20,plasa:322,town:152});
+ assert(r.entries.every(e=>e.period.kind==='snapshot_year'&&e.period.start==='1930-01-01'&&e.period.end==='1930-12-31'));
+ assert.equal(r.entries.filter(e=>e.parentageEvidenceStatus==='SOURCE_ATTRIBUTE').length,494);
+ assert(r.entries.filter(e=>e.sourceKind==='urban_unit').every(e=>e.urbanLegalSubtypeCertified===false));
+ assert(r.entries.filter(e=>e.sourceKind==='plasa').every(e=>e.plasaLegalNameCertified===false));
+ const b=h.entries.find(e=>e.id==='histogis-v9:version:9936');
+ assert.equal(b.sourceType,'Kingdom');
+ assert(b.reviewFlags.includes('SOURCE_KINGDOM_VS_DOCUMENTARY_DUCHY'));
+ assert.equal(h.relations.length,52);
+ assert.equal(h.relations.filter(e=>e.topologicalReviewRequired).length,8);
+ assert(h.relations.every(e=>!e.qualifiedHistoricalParentage));
+ assert.equal(h.stats.qualifiedIdentityAttestations,13);
+ assert.equal(h.stats.identityAttestationsInReview,6);
+ assert.equal(h.normativeSnapshot.effectiveOperationConfirmed,false);
+});
