@@ -1,9 +1,10 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import type {Territory,Locale} from '../data/territories';
 import {lookupKeys,loadGeometryShard} from '../data/territories';
 import {loadGeodataSourceIndex,loadGeodataSharedAsset,type GeodataSourceEntry,type GeodataSourceFeature} from '../data/historicalGeodata.mjs';
 import {loadRohgis1930Catalog,toRohgisGeodataEntry,loadRohgis1930Feature} from '../data/historicalRohgis1930.mjs';
 import {loadSupplementalCatalog,loadSupplementalFeature} from '../data/historicalSupplemental.mjs';
+import {validateDocumentaryParents,type HistoricalDocumentaryParent,type HistoricalDocumentaryParentRegistry} from '../data/historicalOhmTree.mjs';
 import {validateHistoricalAdminBridge,navigationTargetForBridge,type HistoricalAdminLink} from '../data/historicalAdminBridge.mjs';
 import {institutionalSlices} from '../data/historicalInstitutionalView.mjs';
 import {makeSearchRecord,searchAtlas,auditedPair,type SearchRecord,type ComparisonRecord} from '../data/atlasInterop.mjs';
@@ -19,6 +20,9 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
  const [history,setHistory]=useState<Result[]>([]),[loading,setLoading]=useState(true),[failed,setFailed]=useState<string[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[audit,setAudit]=useState<unknown>(null);
  const [family,setFamily]=useState('all');
+ const [documentary,setDocumentary]=useState<HistoricalDocumentaryParent|null>(null);
+ const mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;};},[]);
  const [bridge,setBridge]=useState<HistoricalAdminLink[]|null>(null),[bridgeError,setBridgeError]=useState(false);
  const ro=lang==='ro';
  useEffect(()=>{
@@ -30,17 +34,22 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
     terms:[entry.displayName.ro,entry.displayName.en,entry.sourceGroup,entry.sourceType,entry.sourceExternalId,entry.sourceRelationId,sourceEntityId,entry.urbanClassification?.pointAlias],
     period:entry.sourcePeriod,geometryId:entry.geometryId});
    return {...record,sourceEntityId,load:async()=>({...record,geometryId:entry.geometryId,sourceEntityId,feature:await load()}),
-    open:async()=>onHistorical({entry,feature:await load()})};
+    open:async()=>{const feature=await load();if(mounted.current)onHistorical({entry,feature});}};
   };
   const tasks=[
    loadGeodataSourceIndex(base).then(index=>index.entries.map(e=>make(e,()=>loadGeodataSharedAsset(index,e,base)))),
    loadRohgis1930Catalog(base).then(c=>c.versions.map(v=>make(toRohgisGeodataEntry(v),()=>loadRohgis1930Feature(c,v,base),v.entityId))),
-   loadSupplementalCatalog(base).then(c=>c.entries.map(e=>make(e,()=>loadSupplementalFeature(c,e,base),e.entityId)))
+   loadSupplementalCatalog(base).then(c=>c.entries.map(e=>make(e,()=>loadSupplementalFeature(c,e,base),e.entityId))),
+   Promise.all([read('documentary-parents.json'),read('documentary-parents-extensions.json')]).then(([a,b])=>{
+    const registry:HistoricalDocumentaryParentRegistry={...a,nodes:[...a.nodes,...b.nodes]};
+    const gate=validateDocumentaryParents(registry);if(!gate.ok)throw Error(gate.errors.join('; '));
+    return registry.nodes.map(doc=>({...makeSearchRecord({module:'historical',id:doc.id,names:doc.names,family:'DOCUMENTARY',terms:[doc.kind,...doc.documentedWindows.flatMap(w=>[w.start,w.end])]}),open:()=>setDocumentary(doc)}));
+   })
   ];
   Promise.allSettled(tasks).then(results=>{
    if(!active)return;
    setHistory(results.flatMap(x=>x.status==='fulfilled'?x.value:[]));
-   setFailed(results.flatMap((x,i)=>x.status==='rejected'?[['OHM','RoHGIS','HistoGIS'][i]]:[]));setLoading(false);
+   setFailed(results.flatMap((x,i)=>x.status==='rejected'?[['OHM','RoHGIS','HistoGIS','Documentary'][i]]:[]));setLoading(false);
   });
   return ()=>{active=false};
  // callbacks select the current explicit source; they are supplied by stable App adapters.
@@ -81,14 +90,14 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
  const fmt=(n:number)=>n.toLocaleString(ro?'ro-RO':'en-GB',{maximumFractionDigits:2});
  const act=async(r:Result,slot?:0|1)=>{
   setBusy(true);setError('');
-  try{if(slot===undefined)await r.open();else if(r.load)onSlot(slot,await r.load());}
+  try{if(slot===undefined)await r.open();else if(r.load){const record=await r.load();if(mounted.current)onSlot(slot,record);}}
   catch(e){setError(String(e));}finally{setBusy(false);}
  };
  return <section className="atlas-interop" aria-label={ro?'Căutare globală și comparație':'Global search and comparison'}>
   <label>{ro?'Caută în toate cataloagele disponibile':'Search all available catalogues'}
    <input autoFocus type="search" value={query} onChange={e=>onQuery(e.target.value)} placeholder={ro?'Nume, alias, ID, an':'Name, alias, ID, year'}/></label>
   <label>{ro?'Sursă':'Source'} <select value={family} onChange={e=>setFamily(e.target.value)}>
-   {['all','ACTUAL','OHM','ROHGIS','HISTOGIS'].map(f=><option key={f} value={f}>{f==='all'?(ro?'Toate':'All'):f}</option>)}</select></label>
+   {['all','ACTUAL','OHM','ROHGIS','HISTOGIS','DOCUMENTARY'].map(f=><option key={f} value={f}>{f==='all'?(ro?'Toate':'All'):f}</option>)}</select></label>
   <p className="note">{ro?'Căutarea deschide identități distincte. Potrivirea numelui nu este o legătură istorică certificată.':'Search opens distinct identities. A name match is not a certified historical link.'}</p>
   {context&&<details className="atlas-interop-related"><summary>{ro?'Legături documentate':'Documented links'} · {related.length}</summary>
    {bridgeError?<p>{ro?'Registrul nu poate fi validat.':'Registry could not be validated.'}</p>:bridge===null?<p>{ro?'Registrul se încarcă…':'Loading registry…'}</p>:!related.length?<p>{ro?'Nicio legătură calificată disponibilă pentru acest identificator.':'No qualified link available for this identifier.'}</p>:related.map(({link,record})=><p key={link.id}><button type="button" disabled={busy} onClick={()=>void act(record)}>{record.names[lang]}</button> · {link.kind} · {link.sourceIds.join(', ')}</p>)}
@@ -102,6 +111,7 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
    <button type="button" disabled={busy||!r.load} aria-label={'A · '+r.names[lang]} onClick={()=>void act(r,0)}>A</button>
    <button type="button" disabled={busy||!r.load} aria-label={'B · '+r.names[lang]} onClick={()=>void act(r,1)}>B</button>
   </div>)}</div></>}
+  {documentary&&<section className="atlas-interop-documentary"><h3>{documentary.names[lang]}</h3><p>{ro?'Nod documentar fără geometrie. Ferestrele probatorii nu certifică durata instituției.':'Documentary node without geometry. Evidence windows do not certify institutional duration.'}</p><ul>{documentary.documentedWindows.map(w=><li key={w.start+'|'+w.end}>{w.start} — {w.end}</li>)}</ul><ul>{documentary.evidence.map((e,i)=><li key={i}><a href={e.url} target="_blank" rel="noopener noreferrer">{e.type}</a> · {e.detail}</li>)}</ul><button type="button" onClick={()=>setDocumentary(null)}>{ro?'Închide fișa':'Close record'}</button></section>}
   <h3>{ro?'Comparație teritorială':'Territorial comparison'}</h3>
   {slots.map((r,i)=><div key={i} className="atlas-interop-slot" data-slot={i?'B':'A'}>
    <strong>{i?'B':'A'}</strong> <span>{r?r.names[lang]+' · '+r.family+' · '+r.id:(ro?'Alege un rezultat':'Choose a result')}</span>
