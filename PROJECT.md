@@ -1,6 +1,6 @@
 # Territorial Atlas — Project Definition
 
-**Status:** This file retains the Phase 5 administrative baseline and historical implementation record. The owner-approved five-module target architecture (28 November 2026) is defined in [ATLAS-MASTER-ARCHITECTURE.md](docs/architecture/ATLAS-MASTER-ARCHITECTURE.md). Implementation and deployment status are tracked separately.
+**Status:** Live bilingual website through Phase 5 (6 November 2026) is the retained administrative baseline and historical implementation record. The owner-approved five-module target architecture (28 November 2026) is defined in [ATLAS-MASTER-ARCHITECTURE.md](docs/architecture/ATLAS-MASTER-ARCHITECTURE.md). Implementation and deployment status are tracked separately.
 
 ## 1. Purpose and identity
 
