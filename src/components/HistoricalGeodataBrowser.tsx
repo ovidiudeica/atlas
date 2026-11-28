@@ -1,5 +1,6 @@
 import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
+import {annualGroupEvidence,groupEvidenceStatus,hasInstitutionalSlices,institutionalSlices} from '../data/historicalInstitutionalView.mjs';
 import {projectHistoricalClusters,ohmClusterHints} from '../data/historicalClusters.mjs';
 import {
   buildHistoricalOhmTree,validateOhmParentage,uniqueSourceVersionAtYear,
@@ -195,6 +196,7 @@ export function HistoricalGeodataBrowser({
  const tree=useMemo(()=>index&&parentage&&documentaryParents?
    buildHistoricalOhmTree(index,parentage,year,documentaryParents):
    null,[index,parentage,documentaryParents,year]);
+ const groupEvidence=useMemo(()=>annualGroupEvidence(parentage?.links??[],year),[parentage,year]);
  const rohgisCounties=useMemo(()=>{
    if(year!==1930||!rohgis)return [] as {county:Rohgis1930Version;plasi:Rohgis1930Version[];urban:Rohgis1930Version[]}[];
    const map=new Map<string,{county:Rohgis1930Version;plasi:Rohgis1930Version[];urban:Rohgis1930Version[]}>();
@@ -223,12 +225,13 @@ export function HistoricalGeodataBrowser({
      // qualification remains separate, including for undated OHM children.
      const available=yearOnly?
        (node.activeEntries.length?node.activeEntries:
-         node.parentEvidence?node.versions:[]):node.versions;
+         (groupEvidence.get(node.group)?.length)?node.versions:[]):node.versions;
      const groupMatch=Boolean(term)&&foldedSearch(
        node.group+' '+node.name.ro+' '+node.name.en).includes(term);
      const matches=inheritedMatch||groupMatch;
      const shownVersions=!term||matches?available:
-       available.filter(entry=>searchWords(entry).some(word=>foldedSearch(word).includes(term)));
+       available.filter(entry=>searchWords(entry).some(word=>foldedSearch(word).includes(term))||
+          institutionalSlices(node.group,[entry]).some(slice=>[slice.label.ro,slice.label.en].some(name=>foldedSearch(name).includes(term))));
      const shownChildren=node.children.map(child=>filterNode(child,matches))
        .filter((child):child is FilteredOhmNode=>child!==null);
      // Geometry-free documentary parents can appear as root institutions
@@ -243,7 +246,7 @@ export function HistoricalGeodataBrowser({
      counties:tree.roots.counties.map(node=>filterNode(node)).filter((n):n is FilteredOhmNode=>n!==null),
      comitates:tree.roots.comitates.map(node=>filterNode(node)).filter((n):n is FilteredOhmNode=>n!==null)
    };
- },[tree,term,yearOnly,hasRohgisMatch]);
+ },[tree,term,yearOnly,hasRohgisMatch,groupEvidence]);
  const supplementalTree=useMemo(()=>buildSupplementalTree(supplemental,year,yearOnly,query),
    [supplemental,year,yearOnly,query]);
  const matchedCount=useMemo(()=>{
@@ -455,18 +458,22 @@ export function HistoricalGeodataBrowser({
  }
  function renderNode(node:FilteredOhmNode,depth:number):React.ReactNode{
    const key=node.id;
+   const split=hasInstitutionalSlices(node.group);
+   const slices=institutionalSlices(node.group,node.shownVersions);
+   const windows=groupEvidence.get(node.group)??[];
+   const evidenceStatus=groupEvidenceStatus(windows);
    const active=uniqueSourceVersionAtYear(node,year);
    const temporallyUnqualified=yearOnly&&!active&&node.shownVersions.length>0;
    const hasRohgisChildren=node.group==='Regatul României'&&hasRohgisMatch;
-   const hasDetails=Boolean(node.documentaryOnly)||node.shownVersions.length>1||
+   const hasDetails=split||windows.length>0||Boolean(node.documentaryOnly)||node.shownVersions.length>1||
      node.shownChildren.length>0||temporallyUnqualified||hasRohgisChildren;
    const isExpanded=expanded.has(key)||Boolean(term);
-   const quickEntry=(active&&node.shownVersions.some(e=>e.id===active.id)?active:null)||
-     (!yearOnly&&node.shownVersions.length===1?node.shownVersions[0]:null);
+   const quickEntry=split?null:((active&&node.shownVersions.some(e=>e.id===active.id)?active:null)||
+     (!yearOnly&&node.shownVersions.length===1?node.shownVersions[0]:null));
    const activeChecked=Boolean(quickEntry&&visibleSet.has(quickEntry.id));
-   const title=node.documentaryOnly?node.name[lang]:groupShortName(node.group);
+   const title=node.documentaryOnly?node.name[lang]:groupShortName(node.group)+(split?(lang==='ro'?' · grup-sursă':' · source group'):'');
    return <div key={key} className="history-tree-node" role="treeitem"
-     data-history-group={node.group} aria-level={depth+1} aria-expanded={hasDetails?isExpanded:undefined}>
+     data-history-group={node.group} data-institutional-group={split?'true':undefined} data-parent-evidence={evidenceStatus} aria-level={depth+1} aria-expanded={hasDetails?isExpanded:undefined}>
      <div className={'history-tree-row'+(node.parentEvidence?' has-qualified-parent':'')}
        style={{paddingLeft:Math.min(depth,10)*10}}>
        {hasDetails?<button type="button" className="history-tree-expand"
@@ -474,7 +481,7 @@ export function HistoricalGeodataBrowser({
          aria-expanded={isExpanded} onClick={()=>toggleExpansion(key)}>
          <span aria-hidden="true">{isExpanded?'▾':'▸'}</span>
        </button>:<span className="history-tree-leaf" aria-hidden="true"/>}
-       {node.documentaryOnly?
+       {split?<span className="history-documentary-no-checkbox" title={lang==='ro'?'Container de referință fără geometrie proprie':'Reference group without its own geometry'} aria-hidden="true">—</span>:node.documentaryOnly?
          <span className="history-documentary-no-checkbox"
            aria-label={headings.noGeometry} title={headings.noGeometry}>—</span>:
          <input type="checkbox" disabled={!quickEntry||busy!==null}
@@ -490,7 +497,8 @@ export function HistoricalGeodataBrowser({
          }}>
          <span>{title}</span>
          {ohmClusterHints(node.group).length>1&&<span className="history-source-unqualified" title={lang==='ro'?'Referințe editoriale multiple; nu sunt relații administrative':'Multiple editorial references; not administrative relations'}>~</span>}
-          {node.parentEvidence&&<span className="history-qualified-link" title={headings.sourceParent}>✓</span>}
+          {node.parentEvidence&&<span className="history-qualified-link" title={lang==='ro'?'Apartenența grupului în fereastra documentată; nu a unei versiuni':'Group membership within documented window; not version-level'}>✓</span>}
+         {evidenceStatus==='ambiguous_annual'&&<span className="history-source-unqualified" title={lang==='ro'?'Mai multe ferestre de apartenență în anul ales; fără părinte atribuit arbitrar':'Multiple membership windows in the selected year; no arbitrary parent'}>?</span>}
        </button>
        {temporallyUnqualified&&<span className="history-source-unqualified"
          title={headings.notDated} aria-label={headings.notDated}>?</span>}
@@ -514,10 +522,25 @@ export function HistoricalGeodataBrowser({
            <span> — {item.detail}</span>
          </li>)}</ul>
        </div>}
-       {(node.shownVersions.length>1||temporallyUnqualified)&&
+       {windows.length>0&&<details className="history-parentage-sources history-group-evidence" data-group-evidence={evidenceStatus}>
+         <summary>{lang==='ro'?'Apartenența documentară a grupului':'Documented group membership'} · {year}</summary>
+         <p>{lang==='ro'?'Ferestre probatorii, nu valabilitate pentru întregul an sau pentru o versiune geometrică.':'Evidence windows, not validity for the whole year or a geometry version.'}</p>
+         {evidenceStatus==='ambiguous_annual'&&<p>{lang==='ro'?'Părinte anual nedeterminat; relațiile sunt afișate separat.':'Annual parent unresolved; relationships are listed separately.'}</p>}
+         <ul>{windows.map(link=><li key={link.id}>{tree?.nodes.get(link.parentSourceGroup)?.name[lang]??link.parentSourceGroup} · {link.start} — {link.end}
+           <ul>{link.evidence.map((item,i)=><li key={i}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.type.replaceAll('_',' ')}</a> — {item.detail}</li>)}</ul>
+         </li>)}</ul>
+       </details>}
+       {split&&<div className="history-institutional-slices" role="group" aria-label={lang==='ro'?'Tipuri instituționale declarate de sursă':'Source-reported institutional types'}>
+         {slices.map(slice=><div key={slice.key} data-institutional-type={slice.type} className="history-institutional-slice">
+           <p className="history-documentary-label">{slice.label[lang]} · {lang==='ro'?'tip-sursă, necertificat':'source type, uncertified'}</p>
+           <div className="history-source-versions" role="group" aria-label={slice.label[lang]}>{slice.versions.map(renderVersion)}</div>
+         </div>)}
+       </div>}
+       {!split&&(node.shownVersions.length>1||temporallyUnqualified)&&
          <div className="history-source-versions" role="group" aria-label={title+' — '+headings.versionsPlural}>
            {node.shownVersions.map(renderVersion)}
          </div>}
+       {split&&node.shownChildren.length>0&&<p className="history-documentary-label">{lang==='ro'?'Relații documentate la nivelul grupului, nu al tipurilor de mai sus':'Documented group-level relationships, not assigned to the types above'}</p>}
        {node.shownChildren.map(child=>renderNode(child,depth+1))}
        {hasRohgisChildren&&renderRohgisTree()}
      </div>}
@@ -668,10 +691,10 @@ export function HistoricalGeodataEntityCard({selection,lang,onLocate}:{
              <small> · {lang==='ro'?'necertificată juridic':'not legally certified'}</small></dd>
          </>}
          {parentEvidence&&<>
-           <dt>{lang==='ro'?'Părinte administrativ':'Administrative parent'}</dt>
+           <dt>{lang==='ro'?'Apartenență administrativă documentată (grup-sursă)':'Documented administrative membership (source group)'}</dt>
            <dd>{parentEvidence.parentSourceGroup}
              <small> ({parentEvidence.start}–{parentEvidence.end}; {lang==='ro'?
-               'apartenență documentată, nu hotar certificat':'documented membership, not certified boundary'})</small>
+               'nu certifică versiunea, tipul instituțional sau hotarul':'does not certify the version, institutional type or boundary'})</small>
            </dd>
          </>}
        </dl>
@@ -733,6 +756,7 @@ export function HistoricalGeodataEntityCard({selection,lang,onLocate}:{
              <small> · {entry.sourcePath}</small></dd>
        </dl>
        {entry.sourcePeriod.notes&&<p className="source-caveat">{entry.sourcePeriod.notes}</p>}
+       {entry.id==='histogis-v9:version:9936'&&<p className="source-caveat">{lang==='ro'?'Conflict de tip în registrul HIST-MODULE.3: sursa indică Kingdom, iar atestarea documentară indică Duchy la data documentului. Identitatea pe întregul interval rămâne în revizuire.':'Type conflict in HIST-MODULE.3: source reports Kingdom, documentary attestation reports Duchy at the document date. Full-interval identity remains under review.'}</p> }
        {entry.sourceTagWarnings.length>0&&
          <details><summary>{t.notes}</summary><ul>{entry.sourceTagWarnings.map(x=><li key={x}>{x}</li>)}</ul></details>}
        {parentEvidence&&<details className="history-parentage-sources">
