@@ -179,7 +179,7 @@ export function buildHistoricalOhmTree(index,register,year,documentaryParents,qu
   }
   for(const node of nodes.values())node.versions.sort((a,b)=>
     (a.sourcePeriod.start||'').localeCompare(b.sourcePeriod.start||'')||a.id.localeCompare(b.id));
-  const date=query?.mode==='date'?query.date:query?.mode==='all'?null:String(year).padStart(4,'0')+'-07-01';
+  const date=query?(query.mode==='date'?query.date:null):String(year).padStart(4,'0')+'-07-01';
   const annualLinks=query?(query.mode==='all'?[]:register.links.filter(l=>evidenceMatches(l,query))):register.links.filter(l=>overlapsCalendarYear(l,year));
   // An entity that changes direct parent within the same calendar year
   // cannot be assigned unambiguously by a year-only control. Defer it
