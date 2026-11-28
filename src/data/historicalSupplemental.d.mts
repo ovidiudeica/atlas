@@ -1,4 +1,5 @@
 import type {GeodataSourceEntry,GeodataSourceFeature} from './historicalGeodata.mjs';
+import type {TemporalQuery} from './atlasTemporal.mjs';
 export interface SupplementalCitation {
  license:'CC BY 4.0';licenseUrl:string;creator:string;title:string;url:string;basis:string;adaptation:string;
 }
@@ -28,4 +29,4 @@ export declare function validateSupplementalCatalog(data:unknown):{ok:boolean;er
 export declare function validateSupplementalShard(data:unknown,catalog:SupplementalCatalog,file:string):{ok:boolean;errors:string[]};
 export declare function loadSupplementalCatalog(base?:string):Promise<SupplementalCatalog>;
 export declare function loadSupplementalFeature(catalog:SupplementalCatalog,entry:SupplementalEntry,base?:string):Promise<GeodataSourceFeature>;
-export declare function buildSupplementalTree(catalog:SupplementalCatalog|null,year:number,yearOnly?:boolean,query?:string):SupplementalTree[];
+export declare function buildSupplementalTree(catalog:SupplementalCatalog|null,year:number,yearOnly?:boolean,query?:string,time?:TemporalQuery|null):SupplementalTree[];
