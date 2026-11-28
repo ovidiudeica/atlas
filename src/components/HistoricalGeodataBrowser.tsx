@@ -694,7 +694,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate}:{
      </header>
      <p className="source-caveat"><strong>{t.warning}</strong></p>
      {!eligible&&<p className="source-caveat" role="status">{lang==='ro'?'Geometria nu este afișată în perspectiva temporală selectată; fișa rămâne consultabilă.':'Geometry is not displayed in the selected temporal perspective; the record remains available.'}</p>}
-     {!sameTime&&(selection.parentEvidence||selection.supplementalRelation)&&<p className="source-caveat">{lang==='ro'?'Perspectiva temporală s-a schimbat. Reselectează entitatea pentru relațiile curente.':'Temporal perspective changed. Reselect the entity for current relationships.'}</p>
+     {!sameTime&&(selection.parentEvidence||selection.supplementalRelation)&&<p className="source-caveat">{lang==='ro'?'Perspectiva temporală s-a schimbat. Reselectează entitatea pentru relațiile curente.':'Temporal perspective changed. Reselect the entity for current relationships.'}</p>}
      <div className="entity-actions">
        <button type="button" onClick={onLocate} disabled={!eligible}>{t.recenter}</button>
      </div>
