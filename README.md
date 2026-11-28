@@ -4,22 +4,21 @@
 
 **Website:** [Territorial Atlas](https://ovidiudeica.github.io/atlas/)
 
-Territorial Atlas (Romanian: *Atlas Teritorial*) is a live bilingual cartographic website for Romanian and Moldovan administrative and statistical territories. Historical geography, ethnographic areas and communities are planned for later modules.
+Territorial Atlas (Romanian: *Atlas Teritorial*) is a live bilingual cartographic website for Romanian and Moldovan administrative and statistical territories. Its approved target architecture covers five complementary modules, described below; implementation proceeds incrementally.
 
 ## Project status
 
-**Phase 5 — refined interactive administrative and statistical atlas.** The bilingual website is active on GitHub Pages. Romania and the Republic of Moldova now have a certified-for-cartographic-use OSM-Boundaries snapshot dated 5 October 2026, with **4,283 searchable and navigable administrative/statistical entities**, original source metadata, official SIRUTA/CUATM codes, and detailed or topology-consistently simplified display geometry. Phase 5 adds ancestry breadcrumbs, sibling navigation, map fitting for selected/visible entities, keyboard search, shareable map links and browser-side GeoJSON/CSV exports. GeoJSON always uses the original detailed geometry independently of the simplified map display. Other modules remain planned. Source-exception acceptance does not constitute legal certification of borders. The [permanent source-exception policy](docs/architecture/ADR-0002-osmb-source-exceptions.md) keeps the recorded OSMB exceptions as documented cartographic-source characteristics; it does not assert that the legally unresolved CUATM component mappings have been settled.
+**Phase 5 — refined interactive administrative and statistical atlas.** The bilingual website is active on GitHub Pages. Romania and the Republic of Moldova now have a certified-for-cartographic-use OSM-Boundaries snapshot dated 5 October 2026, with **4,283 searchable and navigable administrative/statistical entities**, original source metadata, official SIRUTA/CUATM codes, and detailed or topology-consistently simplified display geometry. Phase 5 adds ancestry breadcrumbs, sibling navigation, map fitting for selected/visible entities, keyboard search, shareable map links and browser-side GeoJSON/CSV exports. GeoJSON always uses the original detailed geometry independently of the simplified map display. This paragraph describes the administrative Phase 5 baseline, not the current status of historical development. Source-exception acceptance does not constitute legal certification of borders. The [permanent source-exception policy](docs/architecture/ADR-0002-osmb-source-exceptions.md) keeps the recorded OSMB exceptions as documented cartographic-source characteristics; it does not assert that the legally unresolved CUATM component mappings have been settled.
 
-## Planned modules
+## Approved target modules
 
-- **Administrative** — current administrative units and statistical regions.
-- **Historical** — historical territories and administrative boundaries.
-- **Historical Romanian Communities** — geographically documented communities.
-- **Historical Regions** — historical geographic regions.
-- **Ethnographic Areas** — documented ethnographic territories.
-- **Administrative-Territorial Reform** — exploration of territorial reorganization proposals.
+1. **Administrative & Statistical** — current administrative and statistical territories.
+2. **Political & Administrative History** — documented historical polities and administrative units.
+3. **Historical & Cultural Regions** — historical-geographical, ethnographic, ethnocultural and ethnolinguistic areas, with contemporary OSM/OSMB-only geometry.
+4. **Administrative-Territorial Reform** — prospective territorial reorganisation scenarios.
+5. **Historical Romanian Communities** — historical Romanian and Eastern Romance communities outside Romania and the Republic of Moldova.
 
-The modules will share one map. The active Administrative module supports English and Romanian, with English as the initial interface language.
+The modules share one map, with English and Romanian controls and English as the initial interface language. This is the approved target order, not a claim that the navigation migration has already been deployed. See the [master architecture](docs/architecture/ATLAS-MASTER-ARCHITECTURE.md) for implementation scope and constraints.
 
 ## Initial administrative scope
 
@@ -40,10 +39,10 @@ Administrative identities and metadata are reconciled with **SIRUTA** (Romania) 
 
 ## Documentation
 
-See [PROJECT.md](PROJECT.md) for the initial scope, data policies, and approved design decisions. The accepted data certificate is documented in [Phase 3 certification](docs/data/PHASE-3-CERTIFICATION.md), the navigable application in [Phase 4 implementation](docs/implementation/PHASE-4.md), and interaction/export features in [Phase 5 implementation](docs/implementation/PHASE-5.md). Repository documentation and technical contributions are written in English; the website is bilingual.
+See [ATLAS-MASTER-ARCHITECTURE.md](docs/architecture/ATLAS-MASTER-ARCHITECTURE.md) for the governing architecture and [PROJECT.md](PROJECT.md) for the initial scope and retained administrative data policies. The accepted data certificate is documented in [Phase 3 certification](docs/data/PHASE-3-CERTIFICATION.md), the navigable application in [Phase 4 implementation](docs/implementation/PHASE-4.md), and interaction/export features in [Phase 5 implementation](docs/implementation/PHASE-5.md). Repository documentation and technical contributions are written in English; the website is bilingual.
 
 ## Licensing and attribution
 
 No repository-wide license has been selected. Public availability does not grant permission to reuse the original code or documentation automatically. External datasets, map tiles, historical materials, and artwork will be reviewed under their respective licenses and attribution requirements before publication. OpenStreetMap data is subject to the ODbL and applicable attribution obligations.
 
-Operational records: [WEB-MAINTENANCE baseline and assistive protocol](docs/audits/web-maintenance/WEB-MAINTENANCE-FINAL-REPORT.md) · [Repository consolidation and historical branch index](docs/audits/repo-cleanup/README.md). Historical modules remain planned; REPO-CLEANUP does not start HIST-0.
+Operational records: [WEB-MAINTENANCE baseline and assistive protocol](docs/audits/web-maintenance/WEB-MAINTENANCE-FINAL-REPORT.md) · [Repository consolidation and historical branch index](docs/audits/repo-cleanup/README.md). The repository consolidation record describes its own historical scope; it is not a statement of current module deployment.
