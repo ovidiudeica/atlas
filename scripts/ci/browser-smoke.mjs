@@ -1937,7 +1937,7 @@ async function simR5Audit(cdp){
 async function historicalOhmSmoke(cdp){
  for(const width of [1440,390]){
    const mobile=width<700;
-   const p=await cdp.page(width,900,mobile,site+'?lang=ro');
+   const p=await cdp.page(width,900,mobile,site+'?lang=ro&historyView=legacy');
    const panel=mobile?'.drawer-tree':'.tree-sidebar';
    await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",
      'OHM tree map ready '+width);
@@ -2000,7 +2000,7 @@ async function historicalOhmSmoke(cdp){
  }
  // Documentary parentage is time-scoped and source identity-qualified.
  // Old Moldavian Suceava must not be misidentified with 1930 Bukovina Suceava.
- const p=await cdp.page(1440,900,false,site+'?lang=ro');
+ const p=await cdp.page(1440,900,false,site+'?lang=ro&historyView=legacy');
  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",
    'Temporal parentage map ready');
  await p.eval("document.querySelector('.module-rail button:nth-child(2)').click()");
@@ -2065,7 +2065,7 @@ async function historicalOhmSmoke(cdp){
 
  // HIST-OHM-TREE.3: documentary parents without GeoJSON must appear as
  // qualified temporal hierarchy nodes, never as artificial map features.
- const doc=await cdp.page(1440,900,false,site+'?lang=ro');
+ const doc=await cdp.page(1440,900,false,site+'?lang=ro&historyView=legacy');
  await doc.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",
    'Historical documentary parent map ready');
  await doc.eval("document.querySelector('.module-rail button:nth-child(2)').click()");
@@ -2108,7 +2108,7 @@ async function historicalOhmSmoke(cdp){
 async function rohgis1930Smoke(cdp){
  for(const width of [1440,390]){
   const mobile=width<700;
-  const p=await cdp.page(width,900,mobile,site+'?lang=ro');
+  const p=await cdp.page(width,900,mobile,site+'?lang=ro&historyView=legacy');
   const panel=mobile?'.drawer-tree':'.tree-sidebar';
   await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",
     'RoHGIS 1930 map initialized '+width);
@@ -2226,7 +2226,7 @@ async function rohgis1930Smoke(cdp){
 /* HIST-OHM-TREE.12a — supplemental source catalog with unchanged OHM/RoHGIS. */
 async function historicalSupplementalSmoke(cdp){
  for(const width of [1440,390]){
-  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang=ro');
+  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang=ro&historyView=legacy');
   const panel=mobile?'.drawer-tree':'.tree-sidebar';
   const category=panel+' [data-history-cluster=habsburg] [data-supplemental-family=HISTOGIS][data-supplemental-region=bukovina]';
   await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'","Supplemental map ready "+width);
@@ -2264,6 +2264,40 @@ async function historicalSupplementalSmoke(cdp){
 }
 
 /* ATLAS-CORE.1b — both locales and both layout modes share the five-module registry. */
+async function institutionalNavigationSmoke(cdp){
+ for(const width of [1440,390]){
+  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang=ro');
+  const panel=mobile?'.drawer-tree':'.tree-sidebar';
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'","3d map ready");
+  await p.eval("document.querySelector('.module-rail button[data-module-id=historical]').click()");
+  await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation=3d]')","3d default institutional tree");
+  const sel=panel+' [data-institutional-navigation=3d]';
+  assert.match(await p.eval("document.querySelector("+JSON.stringify(sel)+").textContent"),/758 versiuni/);
+  assert.equal(await p.eval("document.querySelectorAll("+JSON.stringify(sel+' [data-institutional-context] > summary input')+").length"),0);
+  const search=async value=>p.eval("(()=>{const el=document.querySelector('"+panel+" #history-catalog-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  await search('Bucovina');
+  await p.wait("document.querySelectorAll("+JSON.stringify(sel+' [data-review-version]')+").length>=4","3d Bucovina typed versions");
+  const ids=await p.eval("Array.from(document.querySelectorAll("+JSON.stringify(sel+' [data-review-version]')+"),el=>el.dataset.reviewVersion)");
+  assert.equal(new Set(ids).size,ids.length,"No duplicate institutional version rows");
+  assert.ok(await p.eval("!!document.querySelector("+JSON.stringify(sel+' [data-institutional-type=military_district]')+")"));
+  assert.ok(await p.eval("!!document.querySelector("+JSON.stringify(sel+' [data-institutional-type=duchy]')+")"));
+  await p.eval("document.querySelector('"+panel+" .history-rohgis-jump').click()");
+  await p.wait("!!document.querySelector("+JSON.stringify(sel+' [data-institutional-snapshot="1930"]')+")","1930 reference configuration");
+  const count=await p.eval("document.querySelectorAll("+JSON.stringify(sel+' .history-rohgis-tree > .history-tree-node')+").length");
+  assert.equal(count,71,"All 71 source counties remain navigable");
+  await p.eval("document.querySelector("+JSON.stringify(sel+' .history-rohgis-tree > .history-tree-node input[type=checkbox]')+").click()");
+  await p.wait("document.querySelector('.map-area').dataset.historyCheckedCount==='1'","3d uses existing historical map selection");
+  await p.eval("document.querySelector('"+panel+" [data-history-view=legacy]').click()");
+  await p.wait("!!document.querySelector('"+panel+" [data-history-cluster=romania]')","Previous catalogue available");
+  await p.eval("document.querySelector('"+panel+" [data-history-view=institutional]').click()");
+  await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation=3d]')","3d view restored");
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyCheckedCount"),'1');
+  await p.snap('hist-ui-3d-'+width+'.png');
+  await p.close();
+ }
+ console.log('HIST-UI.3d: default institutional navigation, typed review, 1930 map control and legacy fallback PASS');
+}
+
 async function fiveModuleNavigation(cdp){
   const ids=['administrative','historical','regions','reform','communities'];
   const names={
@@ -2378,6 +2412,7 @@ try{
   await historicalOhmSmoke(client);
   await rohgis1930Smoke(client);
   await historicalSupplementalSmoke(client);
+  await institutionalNavigationSmoke(client);
   await atlasInteropSmoke(client);
   assert.deepEqual(runtimeErrors,[],'Uncaught browser exceptions');
   console.log('Browser smoke: WEB-R3.3 acceptance 1440/900/390/360, map controls, Escape/focus, modal Tab, exports, filters, geometry reset and permalink OK.');
