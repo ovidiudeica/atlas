@@ -2272,6 +2272,17 @@ async function institutionalNavigationSmoke(cdp){
   await p.eval("document.querySelector('.module-rail button[data-module-id=historical]').click()");
   await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation]')","3d default institutional tree");
   const sel=panel+' [data-institutional-navigation]';
+  const pane=panel+' .history-geodata-pane', advanced=pane+' .history-advanced-controls';
+  assert.equal(await p.eval("document.querySelector("+JSON.stringify(advanced)+").open"),false,"4: secondary temporal controls closed initially");
+  const layout=await p.eval("(()=>{const pane=document.querySelector("+JSON.stringify(pane)+"),r=pane.getBoundingClientRect(),tree=pane.querySelector('[data-institutional-context] > summary').getBoundingClientRect(),drawer=document.querySelector("+JSON.stringify(panel)+").getBoundingClientRect();return {offset:tree.top-r.top,visible:tree.bottom<=drawer.bottom+1,overflow:pane.scrollWidth>pane.clientWidth+1};})()");
+  assert.ok(layout.offset<=410&&layout.visible&&!layout.overflow,"4: tree starts in first viewport, without horizontal overflow: "+JSON.stringify(layout));
+  await p.snap('hist-ui-4-compact-'+width+'.png');
+  await p.eval("document.querySelector("+JSON.stringify(advanced+' > summary')+").click()");
+  await p.wait("document.querySelector("+JSON.stringify(advanced)+").open","4: advanced temporal controls open on demand");
+  assert.ok(await p.eval("document.querySelector("+JSON.stringify(advanced+' input[type=date]')+").getBoundingClientRect().height>=40"),"4: exact date remains accessible");
+  await p.eval("document.querySelector("+JSON.stringify(advanced+' > summary')+").click()");
+  await p.wait("!document.querySelector("+JSON.stringify(advanced)+").open","4: advanced controls collapse again");
+
   assert.match(await p.eval("document.querySelector("+JSON.stringify(sel)+").textContent"),/758 versiuni/);
   assert.equal(await p.eval("document.querySelectorAll("+JSON.stringify(sel+' [data-institutional-context] > summary input')+").length"),0);
   const search=async value=>p.eval("(()=>{const el=document.querySelector('"+panel+" #history-catalog-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
@@ -2297,6 +2308,9 @@ async function institutionalNavigationSmoke(cdp){
   await p.wait("!!document.querySelector('[data-institutional-evidence-version]')","3e documentary locator in entity card");
   assert.equal(await p.eval("document.querySelector('[data-institutional-evidence]').dataset.institutionalEvidence"),'OFFICIAL_NOMINAL_TEXT_ATTESTATION');
   assert.match(await p.eval("document.querySelector('[data-institutional-evidence]').textContent"),/1929–1938/);
+  const metadata=await p.eval("(()=>{const dl=document.querySelector('[data-institutional-evidence]'),dt=dl.querySelector('dt').getBoundingClientRect(),dd=dl.querySelector('dd').getBoundingClientRect(),bounds=dl.getBoundingClientRect();return {columns:getComputedStyle(dl).gridTemplateColumns.split(' ').length,stacked:dd.top>=dt.bottom-1,gap:dd.left-dt.right,within:dd.right<=bounds.right+1};})()");
+  assert.ok(metadata.within&&(mobile?metadata.columns===1&&metadata.stacked:metadata.columns===2&&metadata.gap>=8),"4: documentary metadata readable without overlap: "+JSON.stringify(metadata));
+  await p.snap('hist-ui-4-evidence-'+width+'.png');
   await p.snap('hist-ui-3e-evidence-'+width+'.png');
   await p.close();
  }
