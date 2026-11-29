@@ -20,7 +20,7 @@
     "rows": 758,
     "uniqueVersions": 758,
     "uniqueGeometryIds": 743,
-    "reviewGroups": 696,
+    "reviewGroups": 697,
     "documentaryNodes": 12,
     "normativeNodes": 41,
     "ohmRelations": 97,
@@ -7740,12 +7740,22 @@
       "kind": "source_review_group_not_legal_identity"
     },
     {
-      "reviewKey": "review:HISTOGIS:histogis-v9:entity:bukowina",
+      "reviewKey": "review:HISTOGIS:histogis-v9:entity:bukowina:kingdom_type_review",
       "family": "HISTOGIS",
       "sourceKey": "histogis-v9:entity:bukowina",
       "proposedType": "kingdom_type_review",
       "sourceVersionIds": [
-        "histogis-v9:version:9936",
+        "histogis-v9:version:9936"
+      ],
+      "identityCertified": false,
+      "kind": "source_review_group_not_legal_identity"
+    },
+    {
+      "reviewKey": "review:HISTOGIS:histogis-v9:entity:bukowina:duchy",
+      "family": "HISTOGIS",
+      "sourceKey": "histogis-v9:entity:bukowina",
+      "proposedType": "duchy",
+      "sourceVersionIds": [
         "histogis-v9:version:9970"
       ],
       "identityCertified": false,
@@ -40505,7 +40515,7 @@
     },
     {
       "family": "HISTOGIS",
-      "reviewKey": "review:HISTOGIS:histogis-v9:entity:bukowina",
+      "reviewKey": "review:HISTOGIS:histogis-v9:entity:bukowina:kingdom_type_review",
       "sourceKey": "histogis-v9:entity:bukowina",
       "sourceRecord": {
         "id": "histogis-v9:version:9936",
@@ -40558,7 +40568,7 @@
     },
     {
       "family": "HISTOGIS",
-      "reviewKey": "review:HISTOGIS:histogis-v9:entity:bukowina",
+      "reviewKey": "review:HISTOGIS:histogis-v9:entity:bukowina:duchy",
       "sourceKey": "histogis-v9:entity:bukowina",
       "sourceRecord": {
         "id": "histogis-v9:version:9970",
