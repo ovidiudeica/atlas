@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {validateSupplementalCatalog,validateSupplementalShard,buildSupplementalTree,supplementalEntryAtYear,loadSupplementalCatalog,loadSupplementalFeature} from '../src/data/historicalSupplemental.mjs';
+import {readFileSync,existsSync} from 'node:fs';
+import {validateSupplementalCatalog,buildSupplementalTree,supplementalEntryAtYear,loadSupplementalCatalog,loadSupplementalFeature,HISTORICAL_GEOMETRY_FAMILIES} from '../src/data/historicalSupplemental.mjs';
 const root=new URL('../public/data/historical/v1/',import.meta.url);
 const read=p=>JSON.parse(readFileSync(new URL(p,root),'utf8'));
 const cat=read('supplemental/index.json'),ohm=read('geodata/index.json'),rohgis=read('rohgis/catalog-1930.json');
@@ -23,21 +22,18 @@ test('Supplemental schema is independent and preserves 54 versions, 53 source as
  const protectedIds=new Set([...ohm.entries,...rohgis.versions].map(e=>e.geometryId));
  assert.ok(cat.assets.every(a=>!protectedIds.has(a.id)));
 });
-test('Geometry shard contains exact source assets, no duplicate coordinate payload or false certification',()=>{
- const signature=g=>createHash('sha256').update(JSON.stringify([g.type,g.coordinates])).digest('hex');
- const signatures=new Set();
- for(const s of cat.geometryShards){
-  const bytes=readFileSync(new URL('supplemental/'+s.file,root));
-  assert.equal(createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex'),s.sourceGitBlob);
-  const d=JSON.parse(bytes);
-  assert.deepEqual(validateSupplementalShard(d,cat,s.file),{ok:true,errors:[]});
-  for(const f of d.features){const k=signature(f.geometry);assert.ok(!signatures.has(k));signatures.add(k);}
- }
- assert.equal(signatures.size,53);
- for(const s of ohm.shards)for(const f of read('geodata/'+s.file).features)
-   assert.ok(!signatures.has(signature(f.geometry)),'exact cross-source duplicate with OHM');
- for(const s of rohgis.geometryShards)for(const f of read('rohgis/'+s.path).features)
-   assert.ok(!signatures.has(signature(f.geometry)),'exact cross-source duplicate with RoHGIS');
+test('HIST-GEO-CLEAN.1: withdrawn HistoGIS polygon file is absent, archived identifiers remain intact',()=>{
+ assert.equal(cat.geometryShards.length,1);
+ assert.equal(cat.geometryShards[0].sourceGitBlob,'3331fc364075edbef32742adf01f54e4ee6c6171');
+ assert.equal(cat.geometryShards[0].count,53);
+ assert.ok(!existsSync(new URL('supplemental/'+cat.geometryShards[0].file,root)));
+ assert.deepEqual(HISTORICAL_GEOMETRY_FAMILIES,['OHM','ROHGIS']);
+ assert.equal(ohm.entries.length,139);
+ assert.equal(new Set(ohm.entries.map(e=>e.geometryId)).size,125);
+ assert.equal(rohgis.versions.length,565);
+ assert.equal(new Set(rohgis.versions.map(e=>e.geometryId)).size,565);
+ for(const s of ohm.shards)assert.ok(existsSync(new URL('geodata/'+s.file,root)));
+ for(const s of rohgis.geometryShards)assert.ok(existsSync(new URL('rohgis/'+s.path,root)));
 });
 test('Calendar-year eligibility, candidate relation, search and exceptions are conservative',()=>{
  assert.equal(flat(buildSupplementalTree(cat,1835,false)).length,54);
@@ -74,18 +70,17 @@ test('Source catalogue rejects certification, invalid periods, rights, geometry 
   assert.equal(validateSupplementalCatalog(copy).ok,false);
  }
 });
-test('Supplemental loader lazy-loads a shared shard and returns one asset for two source versions',async()=>{
+test('HIST-GEO-CLEAN.1: active supplemental index empty and every archived geometry load denied before fetch',async()=>{
  const originalFetch=globalThis.fetch;let calls=[];
- globalThis.fetch=async url=>{
-  calls.push(String(url));
-  return new Response(readFileSync(new URL(String(url).split('/supplemental/')[1],new URL('supplemental/',root))),{status:200});
- };
+ globalThis.fetch=async url=>{calls.push(String(url));throw Error('Unexpected network request');};
  try{
-  const c=await loadSupplementalCatalog('/');
-  assert.equal(calls.length,1);
-  const a=await loadSupplementalFeature(c,entry(9936),'/');
-  const b=await loadSupplementalFeature(c,entry(9970),'/');
-  assert.equal(a,b);assert.equal(a.id,entry(9936).featureId);assert.equal(calls.length,2);
-  assert.equal(a.properties.boundaryCertification,'not_certified');
+  const active=await loadSupplementalCatalog('/');
+  assert.deepEqual(validateSupplementalCatalog(active),{ok:true,errors:[]});
+  for(const key of ['collections','geometryShards','assets','entries','relations'])assert.deepEqual(active[key],[]);
+  assert.deepEqual(buildSupplementalTree(active,1869,false),[]);
+  for(const e of cat.entries)await assert.rejects(loadSupplementalFeature(cat,e,'/'),/not admitted in phase one/);
+  const forged={...entry(9936),sourceFamily:'OHM'};
+  await assert.rejects(loadSupplementalFeature(cat,forged,'/'),/not indexed/);
+  assert.equal(calls.length,0);
  }finally{globalThis.fetch=originalFetch;}
 });
