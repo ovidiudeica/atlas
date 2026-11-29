@@ -573,7 +573,7 @@ export function HistoricalGeodataBrowser({
    <header className="history-catalog-heading">
      <div className="history-catalog-heading-row">
        <h3>{headings.title}</h3>
-       {navigationMode==='institutional'&&tree&&<span className="history-catalog-mark" role="status" title={headings.visible}>{visibleIds.length} {lang==='ro'?'active':'active'}</span>}
+       {navigationMode==='institutional'&&tree&&<span className="history-catalog-mark" role="status" title={headings.visible}>{visibleIds.length} {lang==='ro'?'active':'selected'}</span>}
      </div>
      {(navigationMode==='legacy'||!tree)&&<p className="history-catalog-stat" role="status">
        {tree?<>{tree.groupCount} {headings.groups} · {tree.sourceVersionCount} {headings.versions}
@@ -615,7 +615,7 @@ export function HistoricalGeodataBrowser({
        </label>
      </div>
      <details className="history-advanced-controls" open={navigationMode==='legacy'||advancedOpen} onToggle={event=>{if(event.target===event.currentTarget&&navigationMode!=='legacy')setAdvancedOpen(event.currentTarget.open);}}>
-       <summary>{lang==='ro'?'Dată exactă și toate perioadele':'Exact date and all periods'}{time.mode==='date'&&<small> · {time.date}</small>}</summary>
+       <summary><span>{lang==='ro'?'Filtre temporale avansate':'Advanced time filters'}</span><small> · {time.mode==='all'?(lang==='ro'?'Toate perioadele':'All periods'):time.mode==='date'?time.date:year}</small></summary>
      <div className="history-exact-date">
        <label>{lang==='ro'?'Dată exactă':'Exact date'} <input type="date" min="1000-01-01" max="2100-12-31" value={time.date??''} onChange={event=>{
          const iso=event.target.value,b=dateBounds(iso),y=Number(iso.slice(0,4));
