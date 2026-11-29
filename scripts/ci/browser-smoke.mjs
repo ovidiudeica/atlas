@@ -2308,6 +2308,37 @@ async function institutionalNavigationSmoke(cdp){
   console.log('HIST-UI.6b compact audit '+width+' '+JSON.stringify(compactAudit));
   await p.snap('hist-ui-6b-default-ro-'+width+'.png');
   const search=async value=>p.eval("(()=>{const el=document.querySelector('"+panel+" #history-catalog-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
+
+  // 6f.1: all search classes return identical physical node/version IDs in RO and EN.
+  const searchState=async()=>p.eval("(()=>{const root=document.querySelector("+JSON.stringify(sel)+");return {contexts:[...root.querySelectorAll('[data-institutional-context]')].map(n=>n.dataset.institutionalContext),nodes:[...root.querySelectorAll('[data-review-node]')].map(n=>n.dataset.reviewNode),versions:[...root.querySelectorAll('[data-review-version]')].map(n=>n.dataset.reviewVersion),normative:[...root.querySelectorAll('[data-normative-snapshot] details > summary, [data-normative-snapshot] li')].map(n=>n.title),rohgis:[...root.querySelectorAll('.history-rohgis-tree .history-tree-name')].map(n=>n.textContent)};})()");
+  const probes=[
+    ['Județ',x=>x.nodes.length>0&&x.rohgis.length>0],
+    ['County (județ)',x=>x.nodes.length>0&&x.rohgis.length>0],
+    ['Comitat',x=>x.nodes.length>0],
+    ['County (comitat)',x=>x.nodes.length>0],
+    ['Monarhia Habsburgică',x=>x.nodes.includes('doc:habsburg-monarchy')],
+    ['Habsburg Monarchy',x=>x.nodes.includes('doc:habsburg-monarchy')],
+    ['Cehoslovacia',x=>x.nodes.includes('doc:czechoslovakia')],
+    ['Czechoslovakia',x=>x.nodes.includes('doc:czechoslovakia')],
+    ['Political district',x=>x.normative.length>0],
+    ['Hermannstadt',x=>x.normative.length>0],
+    ['municipalities',x=>x.rohgis.length>0],
+    ['towns',x=>x.rohgis.length>0],
+    ['ohm-r2692354',x=>x.versions.includes('ohm-r2692354')]
+  ];
+  for(const [query,expected] of probes){
+    await search(query);
+    const ro=await searchState();
+    assert.ok(expected(ro),'6f.1: nonempty intended matches for '+query);
+    await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
+    await p.wait("document.documentElement.lang==='en'","6f.1: English locale");
+    assert.deepEqual(await searchState(),ro,'6f.1: same ordered results for '+query+' at '+width);
+    if(query==='Monarhia Habsburgică')await p.snap('hist-ui-6f1-search-en-'+width+'.png');
+    await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='RO').click()");
+    await p.wait("document.documentElement.lang==='ro'","6f.1: Romanian locale");
+    if(query==='Monarhia Habsburgică')await p.snap('hist-ui-6f1-search-ro-'+width+'.png');
+  }
+  console.log('HIST-UI.6f.1 stable bilingual search '+width+' '+probes.length+'/'+probes.length);
   await search('United Romanian Principalities');
   const principal=sel+' [data-review-version="ohm-r2692354"]';
   await p.wait("!!document.querySelector("+JSON.stringify(principal)+")","5: original name remains searchable");
