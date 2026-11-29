@@ -1080,3 +1080,29 @@
  .history-entity-detail .entity-card-section .metadata dt{grid-column:1;min-height:0;padding:9px 0 2px;border-bottom:0;font-size:11px}
  .history-entity-detail .entity-card-section .metadata dd{grid-column:1;min-height:0;padding:0 0 9px;line-height:1.4}
 }
+
+
+/* HIST-UI.6b — presentation-only compact institutional navigation.
+   Each actual nesting edge contributes exactly one indentation step. */
+[data-institutional-navigation] {--history-review-indent:12px}
+[data-institutional-navigation] .history-review-children,
+[data-institutional-navigation] .history-review-versions {
+  min-width:0;padding-inline-start:var(--history-review-indent);
+}
+[data-institutional-navigation] .history-review-children {
+  border-inline-start:1px solid #d9e9de;
+  box-sizing:border-box;
+  padding-inline-start:calc(var(--history-review-indent) - 1px);
+}
+[data-institutional-navigation] [data-review-layout=compact] {
+  margin:0;border-bottom:0;
+}
+[data-institutional-navigation] .history-compact-version .history-version-button {
+  padding-block:5px;
+}
+[data-institutional-navigation] [data-review-section=references] {
+  border-block-start:1px dashed #c5d8cb;
+}
+@media(max-width:700px){
+  [data-institutional-navigation] {--history-review-indent:8px}
+}
