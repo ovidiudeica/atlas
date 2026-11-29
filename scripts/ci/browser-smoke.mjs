@@ -2294,6 +2294,19 @@ async function institutionalNavigationSmoke(cdp){
 
   assert.match(await p.eval("document.querySelector("+JSON.stringify(sel)+").textContent"),/758 versiuni/);
   assert.equal(await p.eval("document.querySelectorAll("+JSON.stringify(sel+' [data-institutional-context] > summary input')+").length"),0);
+  // HIST-UI.6b: all periods, presentation only, no loss of source versions.
+  const compactAudit=await p.eval("(()=>{const root=document.querySelector("+JSON.stringify(sel)+");const rows=[...root.querySelectorAll('[data-review-version]')];const scopes=[...root.querySelectorAll('[data-review-kind=source_group_scope]')];const compact=[...root.querySelectorAll('[data-review-layout=compact]')];return {rows:rows.length,unique:new Set(rows.map(r=>r.dataset.reviewVersion)).size,scopes:scopes.length,referenceRoots:scopes.filter(n=>n.parentElement.dataset.reviewSection==='references').length,scopeCheckboxes:scopes.filter(n=>n.querySelector(':scope > summary input')).length,compact:compact.length,compactValid:compact.every(n=>n.querySelectorAll('[data-review-version]').length===1&&!n.querySelector('summary')&&n.querySelector('input[type=checkbox]')&&n.querySelector('button')),indent:getComputedStyle(root).getPropertyValue('--history-review-indent').trim(),inlineMargins:[...root.querySelectorAll('[data-review-node]')].filter(n=>n.style.marginLeft).length,versionPadding:[...root.querySelectorAll('.history-review-versions')].every(n=>getComputedStyle(n).paddingInlineStart===getComputedStyle(root).getPropertyValue('--history-review-indent').trim())};})()");
+  assert.equal(compactAudit.rows,193,'6b: all non-RoHGIS source versions remain in the tree '+width);
+  assert.equal(compactAudit.unique,193,'6b: no duplicate source versions '+width);
+  assert.equal(compactAudit.scopes,65,'6b: all documentary scopes retained '+width);
+  assert.equal(compactAudit.referenceRoots,65,'6b: documentary scopes separated from review roots '+width);
+  assert.equal(compactAudit.scopeCheckboxes,0,'6b: scope headings cannot select geometry '+width);
+  assert.ok(compactAudit.compact>0&&compactAudit.compactValid,'6b: compact leaves retain version checkbox and card action '+width);
+  assert.equal(compactAudit.indent,mobile?'8px':'12px','6b: responsive indentation '+width);
+  assert.equal(compactAudit.inlineMargins,0,'6b: no cumulative depth margins '+width);
+  assert.ok(compactAudit.versionPadding,'6b: each version nesting has one indentation step '+width);
+  console.log('HIST-UI.6b compact audit '+width+' '+JSON.stringify(compactAudit));
+  await p.snap('hist-ui-6b-default-ro-'+width+'.png');
   const search=async value=>p.eval("(()=>{const el=document.querySelector('"+panel+" #history-catalog-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
   await search('United Romanian Principalities');
   const principal=sel+' [data-review-version="ohm-r2692354"]';
@@ -2302,9 +2315,11 @@ async function institutionalNavigationSmoke(cdp){
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
   await p.wait("document.documentElement.lang==='en'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('United Romanian Principalities')","5: English tree label");
   await p.snap('hist-ui-5-en-'+width+'.png');
+  await p.snap('hist-ui-6b-search-en-'+width+'.png');
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='RO').click()");
   await p.wait("document.documentElement.lang==='ro'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('Principatele Unite')","5: Romanian label restored");
   await p.snap('hist-ui-5-ro-'+width+'.png');
+  await p.snap('hist-ui-6b-search-ro-'+width+'.png');
   await search('Bucovina');
   await p.wait("document.querySelectorAll("+JSON.stringify(sel+' [data-review-version]')+").length>=4","3d Bucovina typed versions");
   const ids=await p.eval("Array.from(document.querySelectorAll("+JSON.stringify(sel+' [data-review-version]')+"),el=>el.dataset.reviewVersion)");
