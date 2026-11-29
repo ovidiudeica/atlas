@@ -1,0 +1,129 @@
+// HIST-UI.5: presentation only. Names are editorial labels, not identity joins.
+const pair=(ro,en)=>Object.freeze({ro,en});
+export const HISTORICAL_TYPES=Object.freeze({
+ kingdom:pair('Regat','Kingdom'),principality:pair('Principat','Principality'),
+ grand_principality:pair('Mare principat','Grand principality'),united_principalities:pair('Principate unite','United principalities'),
+ duchy:pair('Ducat','Duchy'),union_republic:pair('Republică unională','Union republic'),
+ composite_monarchy:pair('Monarhie compozită','Composite monarchy'),empire:pair('Imperiu','Empire'),
+ county_judet:pair('Județ','County (județ)'),county_comitat:pair('Comitat','County (comitat)'),
+ county_type_review:pair('Tip de comitat/județ în revizuire','County type under review'),
+ seat:pair('Scaun','Seat'),district:pair('District','District'),district_captaincy:pair('Căpitănie districtuală','District captaincy'),
+ plasa:pair('Plasă','Plasă'),municipality:pair('Municipiu — propus','Municipality — proposed'),town:pair('Oraș — propus','Town — proposed'),
+ statutory_city:pair('Oraș statutar','Statutory city'),oblast:pair('Regiune administrativă','Oblast'),banate:pair('Banat','Banat'),
+ governorate:pair('Guvernorat','Governorate'),voivodeship:pair('Voievodat','Voivodeship'),
+ military_district:pair('District militar','Military district'),military_frontier:pair('Frontieră militară','Military frontier'),
+ territorial_jurisdiction_type_review:pair('Tip jurisdicțional în revizuire','Jurisdiction type under review'),
+ kingdom_type_review:pair('Tip „regat” contestat','Disputed kingdom type'),
+ crownland:pair('Țară a Coroanei','Crown land'),imperial_half:pair('Parte a monarhiei dualiste','Half of the Dual Monarchy'),
+ military_system:pair('Sistem militar','Military system'),occupation_administration:pair('Administrație de ocupație','Occupation administration'),
+ union_state:pair('Stat unional','Union state'),republic:pair('Republică','Republic'),
+ kreis:pair('Circumscripție (Kreis)','Circle (Kreis)'),political_district:pair('District politic','Political district'),
+ urban_unit:pair('Unitate urbană','Urban unit'),review:pair('Tip instituțional în revizuire','Institutional type under review')
+});
+const contexts=Object.freeze({
+ romania:pair('România','Romania'),moldavia:pair('Țara Moldovei','Moldavia'),wallachia:pair('Țara Românească','Wallachia'),
+ transylvania:pair('Transilvania — formațiuni politice','Transylvania — political formations'),
+ hungary:pair('Regatul Ungariei','Kingdom of Hungary'),habsburg:pair('Sisteme habsburgice','Habsburg systems'),
+ russian_empire:pair('Imperiul Rus','Russian Empire'),soviet:pair('Uniunea Sovietică','Soviet Union'),czechoslovakia:pair('Cehoslovacia','Czechoslovakia'),
+ special_jurisdictions:pair('Jurisdicții militare și de ocupație','Military and occupation jurisdictions'),
+ review:pair('Încadrare în revizuire','Classification under review')
+});
+const groups=Object.freeze({
+ 'Banatul Timișoarei':pair('Banatul Timișoarei','Banat of Temeswar'),
+ 'Bucovina':pair('Bucovina','Bukovina'),'Districtul Bucovina':pair('Districtul Bucovinei','Bukovina District'),
+ 'Frontiera Militară a Banatului':pair('Frontiera militară a Banatului','Banat Military Frontier'),
+ 'Gubernia Basarabia':pair('Gubernia Basarabia','Bessarabia Governorate'),
+ 'Principatele Unite':pair('Principatele Unite','United Romanian Principalities'),
+ 'Principatul Moldovei':pair('Principatul Moldovei','Principality of Moldavia'),
+ 'Regatul României':pair('Regatul României','Kingdom of Romania'),
+ 'Regiunea Akkerman':pair('Regiunea Akkerman','Akkerman Oblast'),
+ 'Regiunea Cernăuți':pair('Regiunea Cernăuți','Chernivtsi Oblast'),
+ 'Regiunea Ismail':pair('Regiunea Ismail','Izmail Oblast'),
+ 'Regiunea Transcarpatia':pair('Regiunea Transcarpatia','Zakarpattia Oblast'),
+ 'RSS Moldovenească':pair('RSS Moldovenească','Moldavian SSR'),
+ 'Transcarpatia':pair('Transcarpatia','Subcarpathian Rus\''),
+ 'Transilvania':pair('Transilvania','Transylvania'),
+ 'Voivodina Sârbească și Banatul Timișan':pair('Voivodina Sârbească și Banatul Timișan','Voivodeship of Serbia and Banat of Temes'),
+ 'Țara Chioarului':pair('Țara Chioarului','Kővár District'),'Țara Românească':pair('Țara Românească','Principality of Wallachia')
+});
+const slices=Object.freeze({
+ 'Bucovina:duchy':pair('Ducatul Bucovinei','Duchy of Bukovina'),
+ 'Bucovina:military_district':pair('Districtul militar al Bucovinei','Military District of Bukovina'),
+ 'Transilvania:principality':pair('Principatul Transilvaniei','Principality of Transylvania'),
+ 'Transilvania:grand_principality':pair('Marele Principat al Transilvaniei','Grand Principality of Transylvania')
+});
+// Established place-name equivalents are editorial, not a claim of historical
+// administrative identity. Uncertain historic names remain in their source form.
+const aliases=Object.freeze({
+ Radautz:'Rădăuți','Czernowitz (Stadt)':'Cernăuți (oraș)',Czernowitz:'Cernăuți',Suczawa:'Suceava',
+ Kimpolung:'Câmpulung',Kotzman:'Cozmeni',Storozynetz:'Storojineț',Sereth:'Siret',Wiznitz:'Vijnița',Gurahumora:'Gura Humorului',
+ Zastawna:'Zastavna','Waschkoutz am Czeremosch':'Vășcăuți pe Ceremuș',
+ Udvarhely:'Odorhei',Aranyos:'Arieș',Reps:'Rupea',Maros:'Mureș',Doboka:'Dăbâca',Thorenburg:'Turda',
+ 'Háromszék':'Trei Scaune','Innere Szolnok':'Solnocul Interior',Bistritz:'Bistrița',Fagaras:'Făgăraș','Mühlbach':'Sebeș',
+ 'Kövár':'Chioar','Zărand':'Zarand',Mediasch:'Mediaș','Csík':'Ciuc','Schäßburg':'Sighișoara','Schässburg':'Sighișoara',
+ 'Groß-Schenk':'Cincu',Kronstadt:'Brașov',Broos:'Orăștie',Hunyad:'Hunedoara','Reißmarkt':'Miercurea Sibiului',Leschkirch:'Nocrich',
+ 'Mittlere Szolnok':'Solnocul de Mijloc',Unterweißenburg:'Alba de Jos',Klausenburg:'Cluj',Hermanstadt:'Sibiu',Hermannstadt:'Sibiu',
+ Oberweißenburg:'Alba de Sus','Maros-Vásárhely':'Târgu Mureș','Dées':'Dej',
+ 'Großfürstentum Siebenbürgen':'Marele Principat al Transilvaniei',
+ Karlsburg:'Alba Iulia','Abrudbánya':'Abrud','Körösbánya':'Baia de Criș',Blasendorf:'Blaj','Maros-Ujvár':'Ocna Mureș',
+ 'Déva':'Deva','Hátszeg':'Hațeg','Szászváros':'Orăștie','Orláth':'Orlat',Fogaras:'Făgăraș','Bánffy-Hunyád':'Huedin',
+ 'Szilágy-Somlyó':'Șimleu Silvaniei',Thorda:'Turda',Zilah:'Zalău','Tasnád':'Tășnad','Nagy-Somkut':'Șomcuta Mare',
+ Retteg:'Reteag','Szamos-Ujvár':'Gherla','Uzdi-Szt.-Péter':'Sânpetru de Câmpie','Naszód':'Năsăud',
+ 'Görgény-Szt.-Imre':'Gurghiu',Makfalva:'Măgherani','Csik-Szereda':'Miercurea Ciuc',
+ 'Gyergyó-Szt.-Miklós':'Gheorgheni','Szepsi-Szt.-György':'Sfântu Gheorghe','Kezdi-Vásárhely':'Târgu Secuiesc'
+});
+// Do not silently resolve disputed or unfamiliar historical names.
+export const HISTORICAL_NAME_HOLDS=Object.freeze(['Kockelburg','Kraszna','Makfalva','Uzdi-Szt.-Péter','Görgény-Szt.-Imre']);
+const hold=new Set(HISTORICAL_NAME_HOLDS);
+const rawPair=n=>typeof n==='string'?pair(n,n):n??pair('','');
+const own=(o,k)=>Object.hasOwn(o,k)?o[k]:undefined;
+const tail=s=>String(s??'').split('/').at(-1);
+const normalize=s=>String(s??'').replaceAll('ş','ș').replaceAll('ţ','ț').replaceAll('Ş','Ș').replaceAll('Ţ','Ț');
+export function historicalTypeLabel(type,lang){return (own(HISTORICAL_TYPES,type)??HISTORICAL_TYPES.review)[lang];}
+export function historicalContextLabel(id,lang,fallback){return own(contexts,id)?.[lang]??fallback??id;}
+export function historicalGroupName(key,lang,fallback){
+ const g=own(groups,key);if(g)return g[lang];
+ const n=tail(key);
+ const county=n.match(/^(Județul|Comitatul) (.+)$/u);
+ if(county)return lang==='ro'?normalize(n):normalize(county[2])+' County';
+ return rawPair(fallback)[lang]||n;
+}
+export function historicalNames({family,sourceKey,type,original}){
+ const raw=rawPair(original),r=normalize(raw.ro),e=normalize(raw.en);
+ if(family==='OHM'){
+  const sliced=own(slices,sourceKey+':'+type);if(sliced)return sliced;
+  const g=own(groups,sourceKey);if(g)return g;
+  const n=tail(sourceKey);
+  if(/^(Județul|Comitatul) /u.test(n)){
+   const bare=normalize(n.replace(/^(Județul|Comitatul) /u,''));
+   const en=/^Jude[țţ]ul /u.test(e)||!e?bare+' County':e.replace(/ county$/i,' County');
+   return pair(normalize(n),en);
+  }
+ }
+ if(family==='HISTOGIS'){
+  if(r==='Herzogtum Bukowina')return type==='duchy'?pair('Ducatul Bucovinei','Duchy of Bukovina'):pair('Bucovina (tip în revizuire)','Bukovina (type under review)');
+  if(r==='Großfürstentum Siebenbürgen')return slices['Transilvania:grand_principality'];
+  const ro=!hold.has(r)&&own(aliases,r)||r;
+  // German Stadt is a descriptor, not a proper name.
+  return pair(ro,e==='Czernowitz (Stadt)'?'Czernowitz (city)':e);
+ }
+ return pair(r,e);
+}
+export function historicalNormativeName(original,lang){
+ const ro=!hold.has(original)&&own(aliases,original)||original;
+ return lang==='ro'?ro:original;
+}
+export function historicalEntryType(entry){
+ if(entry.sourceFamily==='ROHGIS'){
+  if(entry.sourceType==='județ')return 'county_judet';
+  if(entry.sourceType==='plasă')return 'plasa';
+  return entry.urbanClassification?.subtype==='municipiu'?'municipality':entry.urbanClassification?.subtype==='oraș'?'town':'urban_unit';
+ }
+ const t=entry.sourceType;
+ if(own(HISTORICAL_TYPES,t))return t;
+ const types={'județ':'county_judet','comitat':'county_comitat','County':'county_type_review','District Captaincy':'district_captaincy','Statutory City':'statutory_city','Seat':'seat','District':'district','Grand Principality':'grand_principality','Kingdom':'kingdom_type_review','Duchy':'duchy'};
+ return own(types,t)??'review';
+}
+export function historicalEntryNames(entry){
+ return historicalNames({family:entry.sourceFamily,sourceKey:entry.sourceGroup,type:historicalEntryType(entry),original:entry.displayName});
+}
