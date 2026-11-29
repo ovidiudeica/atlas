@@ -1981,7 +1981,16 @@ async function historicalOhmSmoke(cdp){
    await p.wait("!!document.querySelector('"+entity+" .entity-title h3')",
      'OHM source-version card '+width);
    const card=await p.eval("document.querySelector('"+entity+"')?.textContent");
-   assert.match(card,/OHM relation/,'Source identity retained '+width);
+   const sourceIdentity=entity+' .metadata dd';
+   assert.ok(await p.eval("Array.from(document.querySelectorAll("+JSON.stringify(sourceIdentity)+")).some(dd=>dd.textContent.trim()==='Relație OHM 2746379')"),'Exact Romanian OHM source identity retained '+width);
+   await p.snap('hist-ui-5-ohm-ro-'+width+'.png');
+   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
+   await p.wait("document.documentElement.lang==='en'&&Array.from(document.querySelectorAll("+JSON.stringify(sourceIdentity)+")).some(dd=>dd.textContent.trim()==='OHM relation 2746379')","Exact English OHM source identity "+width);
+   assert.equal(await p.eval("document.querySelector("+JSON.stringify(entity+' .entity-title h3')+").textContent"),'Duchy of Bukovina','English institutional title '+width);
+   assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyCheckedCount"),'2','Locale switch preserves checked source versions');
+   await p.snap('hist-ui-5-ohm-en-'+width+'.png');
+   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='RO').click()");
+   await p.wait("document.documentElement.lang==='ro'&&Array.from(document.querySelectorAll("+JSON.stringify(sourceIdentity)+")).some(dd=>dd.textContent.trim()==='Relație OHM 2746379')","Romanian source identity restored "+width);
    assert.match(card,/Ducatul Bucovinei/,'Institutional label in selected entity card '+width);
    assert.match(card,/necertificat/i,'No invented certified borders '+width);
    assert.equal(await p.eval("document.documentElement.scrollWidth-innerWidth<=1"),
@@ -2292,6 +2301,7 @@ async function institutionalNavigationSmoke(cdp){
   assert.match(await p.eval("document.querySelector("+JSON.stringify(principal)+").textContent"),/Principatele Unite/);
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
   await p.wait("document.documentElement.lang==='en'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('United Romanian Principalities')","5: English tree label");
+  await p.snap('hist-ui-5-en-'+width+'.png');
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='RO').click()");
   await p.wait("document.documentElement.lang==='ro'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('Principatele Unite')","5: Romanian label restored");
   await p.snap('hist-ui-5-ro-'+width+'.png');
