@@ -117,6 +117,7 @@ export function HistoricalGeodataBrowser({
  const [busy,setBusy]=useState<string|null>(null);
  const [query,setQuery]=useState('');
  const [navigationMode,setNavigationMode]=useState<'institutional'|'legacy'>(()=>new URLSearchParams(window.location.search).get('historyView')==='legacy'?'legacy':'institutional');
+ const [advancedOpen,setAdvancedOpen]=useState(()=>navigationMode==='legacy');
  const year=time.year,yearOnly=time.mode!=='all';
  const [yearDraft,setYearDraft]=useState(String(year));
  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
@@ -568,17 +569,18 @@ export function HistoricalGeodataBrowser({
      </div>}
    </div>;
  }
- return <section className="tree-content history-geodata-pane" aria-label={headings.title}>
+ return <section className="tree-content history-geodata-pane" data-history-navigation-mode={navigationMode} aria-label={headings.title}>
    <header className="history-catalog-heading">
      <div className="history-catalog-heading-row">
        <h3>{headings.title}</h3>
+       {navigationMode==='institutional'&&tree&&<span className="history-catalog-mark" role="status" title={headings.visible}>{visibleIds.length} {lang==='ro'?'active':'active'}</span>}
      </div>
-     <p className="history-catalog-stat" role="status">
+     {(navigationMode==='legacy'||!tree)&&<p className="history-catalog-stat" role="status">
        {tree?<>{tree.groupCount} {headings.groups} · {tree.sourceVersionCount} {headings.versions}
          {' · '}{tree.documentaryNodeCount} {headings.documentary}
          {' · '}{visibleIds.length} {headings.visible}
        {rohgis&&year===1930&&(lang==='ro'?' · RoHGIS 1930: 71 județe / 322 plăși / 172 unități urbane (20 municipii / 152 orașe, clasificare documentară)':' · RoHGIS 1930: 71 counties / 322 plăși / 172 urban units (20 municipalities / 152 towns, documentary classification)')}</>:t.loading}
-     </p>
+     </p>}
    </header>
    <div className="history-navigation-switch" role="group" aria-label={lang==='ro'?'Perspectivă de navigare':'Navigation perspective'}>
      <button type="button" className="history-navigation-view" data-history-view="institutional" aria-pressed={navigationMode==='institutional'} onClick={()=>setNavigationMode('institutional')}>{lang==='ro'?'Arbore instituțional':'Institutional tree'}</button>
@@ -612,6 +614,8 @@ export function HistoricalGeodataBrowser({
          <span>{lang==='ro'?'Filtru temporal':'Temporal filter'}</span>
        </label>
      </div>
+     <details className="history-advanced-controls" open={navigationMode==='legacy'||advancedOpen} onToggle={event=>{if(event.target===event.currentTarget&&navigationMode!=='legacy')setAdvancedOpen(event.currentTarget.open);}}>
+       <summary>{lang==='ro'?'Dată exactă și toate perioadele':'Exact date and all periods'}{time.mode==='date'&&<small> · {time.date}</small>}</summary>
      <div className="history-exact-date">
        <label>{lang==='ro'?'Dată exactă':'Exact date'} <input type="date" min="1000-01-01" max="2100-12-31" value={time.date??''} onChange={event=>{
          const iso=event.target.value,b=dateBounds(iso),y=Number(iso.slice(0,4));
@@ -621,6 +625,7 @@ export function HistoricalGeodataBrowser({
        <button type="button" className="history-all-periods" aria-pressed={time.mode==='all'} onClick={()=>onTime(temporalQuery('all',year))}>{lang==='ro'?'Toate perioadele':'All periods'}</button>
      </div>
      <p className="history-documentary-label" role="status" data-temporal-context={time.mode}>{time.mode==='all'?(lang==='ro'?'Toate versiunile; relații istorice în fișe, fără părinte temporal proiectat.':'All versions; historical relationships in records, no projected temporal parent.'):time.mode==='date'?(lang==='ro'?'Data selectată: ':'Selected date: ')+time.date:(lang==='ro'?'Suprapunere cu anul calendaristic: ':'Calendar-year overlap: ')+year}</p>
+     </details>
      {rohgis&&tree&&<button type="button" className="history-rohgis-jump" onClick={openRohgis1930}>
        {lang==='ro'?'1930 — Județe și plăși':'1930 — Counties and plăși'}
      </button>}
