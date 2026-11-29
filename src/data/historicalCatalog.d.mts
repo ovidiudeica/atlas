@@ -88,4 +88,3 @@ export function historicalParentAtDate(
 export function geometryUsesInHistoricalCatalog(
   catalog:PilotHistoricalCatalog,geometryId:string
 ): HistoricalGeometryUse[];
-export function loadHistoricalPilotCatalog(baseUrl?:string):Promise<PilotHistoricalCatalog>;
