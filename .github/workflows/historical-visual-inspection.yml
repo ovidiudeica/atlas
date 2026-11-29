@@ -1,0 +1,36 @@
+name: Historical visual inspection
+on:
+  push:
+    branches: [audit/hist-ui-3-inspection]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - width: 1440
+            lang: ro
+          - width: 390
+            lang: en
+    env:
+      ATLAS_SMOKE_SITE: https://ovidiudeica.github.io/atlas/
+      ATLAS_SMOKE_TIMEOUT_MS: 45000
+      QA_WIDTH: ${{ matrix.width }}
+      QA_LANG: ${{ matrix.lang }}
+      ATLAS_SMOKE_ARTIFACTS: artifacts/historical-inspection
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/ci/historical-visual-inspection.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-inspection-${{ matrix.lang }}-${{ matrix.width }}
+          path: artifacts/historical-inspection/*.jpg
+          if-no-files-found: warn
