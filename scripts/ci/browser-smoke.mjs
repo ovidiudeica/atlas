@@ -2316,6 +2316,14 @@ async function institutionalNavigationSmoke(cdp){
   const principalOrder=await p.eval("(()=>{const n=document.querySelector("+JSON.stringify(principal)+").closest('[data-review-node]');return [...n.querySelectorAll('[data-review-version]')].map(v=>v.querySelector('.history-version-period').textContent.split(' — ')[0]);})()");
   assert.ok(principalOrder.length>=2&&principalOrder.every((x,i)=>i===0||principalOrder[i-1]<=x),'6c: Principatele Unite versions in chronological order '+width);
   await p.snap('hist-ui-6c-order-ro-'+width+'.png');
+  const density=async()=>p.eval("(()=>{const n=document.querySelector("+JSON.stringify(principal)+").closest('[data-review-node]');const rows=[...n.querySelectorAll(':scope > .history-review-versions > [data-review-version]')];return {rows:rows.length,repeated:rows.filter(r=>r.dataset.versionNameRepeated==='true').length,hiddenNames:rows.filter(r=>{const x=r.querySelector('.history-version-details > .sr-only');return x&&x.textContent.trim()&&x.getBoundingClientRect().width<=1&&x.getBoundingClientRect().height<=1}).length,targets:rows.map(r=>r.querySelector('button').getBoundingClientRect().height),accessible:rows.every(r=>r.querySelector('button').textContent.includes(r.querySelector('.history-version-period').textContent)&&r.querySelector('input').getAttribute('aria-label').includes(r.querySelector('.history-version-period').textContent)),periods:rows.map(r=>r.querySelector('.history-version-period').textContent)};})()");
+  const densityRO=await density();
+  assert.equal(densityRO.rows,2,'6e: both Principatele Unite versions retained');
+  assert.equal(densityRO.repeated,2,'6e: exact duplicate names compressed');
+  assert.equal(densityRO.hiddenNames,2,'6e: accessible names visually suppressed only');
+  assert.ok(densityRO.accessible&&densityRO.targets.every(h=>h>=(mobile?46:44)),'6e: version controls retain dates and minimum target heights');
+  await p.snap('hist-ui-6e-density-ro-'+width+'.png');
+
 
   assert.match(await p.eval("document.querySelector("+JSON.stringify(principal)+").textContent"),/Principatele Unite/);
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
@@ -2324,6 +2332,11 @@ async function institutionalNavigationSmoke(cdp){
   await p.snap('hist-ui-6b-search-en-'+width+'.png');
   assert.deepEqual(await versionOrder(),orderRO,'6c: stable sibling and version order after locale change '+width);
   await p.snap('hist-ui-6c-order-en-'+width+'.png');
+  const densityEN=await density();
+  assert.equal(densityEN.hiddenNames,2,'6e: English duplicate names compressed');
+  assert.deepEqual(densityEN.periods,densityRO.periods,'6e: identical chronological content in both languages');
+  assert.ok(densityEN.accessible&&densityEN.targets.every(h=>h>=(mobile?46:44)));
+  await p.snap('hist-ui-6e-density-en-'+width+'.png');
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='RO').click()");
   await p.wait("document.documentElement.lang==='ro'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('Principatele Unite')","5: Romanian label restored");
   await p.snap('hist-ui-5-ro-'+width+'.png');
@@ -2353,6 +2366,11 @@ async function institutionalNavigationSmoke(cdp){
   assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyYear"),'1800');
   assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyMode"),'year');
   await p.snap('hist-ui-6d-reference-ro-'+width+'.png');
+  const documentaryStyle=await p.eval("(()=>{const n=document.querySelector("+JSON.stringify(scope)+"),d=document.querySelector("+JSON.stringify(sel+' [data-review-kind=documentary] > summary')+"),b=n.querySelector('[data-history-reference-target]');return {scope:getComputedStyle(n.querySelector(':scope > summary')).borderInlineStartStyle,doc:getComputedStyle(d).borderInlineStartStyle,button:b.getBoundingClientRect().height,label:b.textContent};})()");
+  assert.equal(documentaryStyle.scope,'dashed','6e: documentary scope distinct from institution');
+  assert.equal(documentaryStyle.doc,'solid','6e: documentary institution distinction');
+  assert.ok(documentaryStyle.button>=(mobile?46:44)&&documentaryStyle.label.includes('↗'),'6e: explicit accessible reference action');
+  await p.snap('hist-ui-6e-documentary-'+width+'.png');
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
   await p.wait("document.documentElement.lang==='en'","6d: English locale");
   await go(scope,'review:OHM:Districtul Bucovina');
@@ -2371,6 +2389,10 @@ async function institutionalNavigationSmoke(cdp){
   await p.wait("document.activeElement===document.querySelector("+JSON.stringify(snapshotHeader)+")","6d: 1930 shortcut focuses snapshot header");
   assert.ok(await p.eval("(()=>{const r=document.activeElement.getBoundingClientRect(),p=document.querySelector("+JSON.stringify(panel)+").getBoundingClientRect();return r.height>0&&r.top>=p.top-1&&r.bottom<=p.bottom+1;})()"),"6d: snapshot header visible in panel");
   await p.snap('hist-ui-6d-1930-'+width+'.png');
+  const jumpLayout=await p.eval("(()=>{const h=document.activeElement,r=h.getBoundingClientRect(),p=document.querySelector("+JSON.stringify(panel)+").getBoundingClientRect(),first=h.parentElement.querySelector('.history-rohgis-tree > .history-tree-node .history-tree-row')?.getBoundingClientRect();return {offset:r.top-p.top,height:p.height,firstVisible:!!first&&first.top>=p.top&&first.bottom<=p.bottom+1};})()");
+  assert.ok(jumpLayout.offset>=0&&jumpLayout.offset<=Math.min(130,jumpLayout.height*.30)&&jumpLayout.firstVisible,'6e: 1930 header near top with first county visible '+JSON.stringify(jumpLayout));
+  console.log('HIST-UI.6e density '+width+' '+JSON.stringify({densityRO,densityEN,documentaryStyle,jumpLayout}));
+  await p.snap('hist-ui-6e-1930-'+width+'.png');
   const count=await p.eval("document.querySelectorAll("+JSON.stringify(sel+' .history-rohgis-tree > .history-tree-node')+").length");
   assert.equal(count,71,"All 71 source counties remain navigable");
   const configuration=await p.eval("(()=>{const n=document.querySelector("+JSON.stringify(sel+' [data-institutional-snapshot="1930"]')+");return {section:n.parentElement.dataset.reviewSection,sections:[...n.closest('[data-institutional-context]').querySelectorAll(':scope > [data-review-section]')].map(x=>x.dataset.reviewSection),counties:[...n.querySelectorAll('.history-rohgis-tree > .history-tree-node > .history-tree-row > .history-tree-name')].map(x=>x.textContent)};})()");
