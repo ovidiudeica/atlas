@@ -8,7 +8,8 @@ import {sourceMatches,evidenceMatches} from './atlasTemporal.mjs';
 export const SUPPLEMENTAL_SCHEMA='atlas-historical-supplemental-v1';
 // HIST-GEO-CLEAN.1 — only OHM/RoHGIS may provide active historical polygons in phase one.
 // Supplemental source registers remain documentary evidence; no supplemental polygon is admitted.
-export const HISTORICAL_GEOMETRY_FAMILIES=Object.freeze(['OHM','ROHGIS']);
+import {HISTORICAL_GEOMETRY_FAMILIES} from './historicalGeometryAdmission.mjs';
+export {HISTORICAL_GEOMETRY_FAMILIES} from './historicalGeometryAdmission.mjs';
 const BASE='data/historical/v1/supplemental/';
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);

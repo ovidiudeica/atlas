@@ -14,7 +14,7 @@ test('HIST-UI.5: all 758 reviewed source versions have bilingual presentation an
  assert.equal(JSON.stringify(inv),before);
 });
 test('HIST-UI.5: exact source-version identity joins and tree/card terminology agree',()=>{
- const entries=[...load('public/data/historical/v1/geodata/index.json').entries,...load('public/data/historical/v1/supplemental/index.json').entries];
+ const entries=[...load('public/data/historical/v1/geodata/index.json').entries,...load('docs/historical/archive/histogis-v9.0/supplemental-index.json').entries];
  assert.equal(entries.length,193);
  for(const e of entries){
   const r=byId.get(e.id);assert.ok(r,e.id);

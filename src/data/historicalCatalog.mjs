@@ -11,7 +11,6 @@ import { validateHistoricalGeometryRegister, historicalUsesForGeometry } from '.
 import { validateHistoricalLifeCycle } from './historicalLifeCycle.mjs';
 
 const SCHEMA = 'atlas-historical-pilot-v1';
-const BASE = 'data/historical/v1/';
 const EVIDENCE = new Set(['qualified','candidate','in_review']);
 
 function nonempty(x) { return typeof x === 'string' && x.trim().length > 0; }
@@ -214,19 +213,4 @@ export function geometryUsesInHistoricalCatalog(catalog, geometryId) {
   return historicalUsesForGeometry(catalog.geometryUses, geometryId);
 }
 
-/**
- * This fetches the attributed pilot, not ACTUAL. Historical map rendering is
- * deliberately deferred until the UI can display source/certification caveats.
- */
-export async function loadHistoricalPilotCatalog(baseUrl = import.meta.env?.BASE_URL ?? '/') {
-  const prefix = baseUrl.replace(/\/?$/, '/') + BASE;
-  const response = await fetch(prefix + 'catalog.json');
-  if (!response.ok) throw Error('Historical catalog HTTP ' + response.status);
-  const catalog = await response.json();
-  const status = validateHistoricalPilotCatalog(catalog);
-  if (!status.ok) throw Error('Historical catalog validation failed: ' + status.errors.join('; '));
-  return catalog;
-}
-
-// HistoGIS pilot geometries were retired in HIST-OHM-CORE.1.
-// Their original collection remains in Geodata GIS for final gap filling.
+// Pilot catalogue is immutable archived research evidence; no runtime URL is exposed.

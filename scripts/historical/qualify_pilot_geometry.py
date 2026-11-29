@@ -7,7 +7,7 @@ No source geometry is changed, repaired, unioned, or promoted.
 
 Usage:
  python scripts/historical/qualify_pilot_geometry.py \
-    --catalog public/data/historical/v1/catalog.json \
+    --catalog docs/historical/archive/histogis-v9.0/pilot-catalog.json \
     --geometry public/data/historical/v1/geometry.geojson \
     --out public/data/historical/v1/qualification.json \
     --csv docs/historical/qa/HIST-MODULE.2-relations-qa.csv

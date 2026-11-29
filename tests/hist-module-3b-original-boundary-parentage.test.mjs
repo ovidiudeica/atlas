@@ -12,7 +12,7 @@ import {validateTemporalHierarchy} from '../src/data/historicalTemporalHierarchy
 
 const dir=new URL('../public/data/historical/v1/',import.meta.url);
 const read=name=>JSON.parse(readFileSync(new URL(name,dir),'utf8'));
-const catalog=read('catalog.json'),quality=read('qualification.json'),review=read('boundary-parentage-review.json');
+const catalog=JSON.parse(readFileSync(new URL('../docs/historical/archive/histogis-v9.0/pilot-catalog.json',import.meta.url),'utf8')),quality=read('qualification.json'),review=read('boundary-parentage-review.json');
 const version=n=>'histogis-v9:version:'+n;
 const spatial=JSON.parse(readFileSync(new URL('../docs/historical/qa/HIST-MODULE.3b-spatial-candidates.json',import.meta.url),'utf8'));
 

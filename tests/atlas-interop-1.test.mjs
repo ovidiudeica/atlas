@@ -5,7 +5,7 @@ import {makeSearchRecord,searchAtlas,auditedPair,comparisonOverlay} from '../src
 import {navigationTargetForBridge,validateHistoricalAdminBridge} from '../src/data/historicalAdminBridge.mjs';
 const json=p=>JSON.parse(readFileSync(new URL('../public/data/historical/v1/'+p,import.meta.url)));
 const register=json('reconciliation/ohm-rohgis-1930.json');
-const ohm=json('geodata/index.json'),roh=json('rohgis/catalog-1930.json'),supp=json('supplemental/index.json');
+const ohm=json('geodata/index.json'),roh=json('rohgis/catalog-1930.json'),supp=JSON.parse(readFileSync(new URL('../docs/historical/archive/histogis-v9.0/supplemental-index.json',import.meta.url)));
 const make=(id,module,family,names,terms=[],period=null,geometryId=null)=>makeSearchRecord({id,module,family,names,terms,period,geometryId});
 test('ATLAS-INTEROP.1: search folds diacritics, supports tokens, IDs, dates and separate source identities',()=>{
  const a=make('actual-1','administrative','ACTUAL',{ro:'Iași',en:'Iasi'},['SIRUTA 95060']);
@@ -42,7 +42,7 @@ test('ATLAS-INTEROP.1: comparison layers retain independent records, shared asse
  assert.deepEqual(comparisonOverlay(null,null),[null,null]);
 });
 test('ATLAS-INTEROP.1: bridge remains empty and candidates are not navigable',()=>{
- const pilot=json('catalog.json');
+ const pilot=JSON.parse(readFileSync(new URL('../docs/historical/archive/histogis-v9.0/pilot-catalog.json',import.meta.url)));
  assert.deepEqual(pilot.bridge,[]);
  assert(validateHistoricalAdminBridge(pilot.bridge,{actualIds:[],historicalEntityIds:pilot.entities.map(x=>x.id),historicalVersionIds:pilot.versions.map(x=>x.id),actualSnapshotDate:'2026-10-05'}).ok);
  assert.equal(navigationTargetForBridge({evidenceStatus:'candidate'},'administrative'),null);

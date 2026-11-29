@@ -24,7 +24,7 @@ export interface SupplementalCatalog {
 export interface SupplementalNode {entry:SupplementalEntry;children:SupplementalNode[];parent:SupplementalRelation|null;}
 export interface SupplementalTree {collection:SupplementalCollection;groups:{id:string;name:{ro:string;en:string};roots:SupplementalNode[]}[];}
 export declare const SUPPLEMENTAL_SCHEMA:string;
-export declare const HISTORICAL_GEOMETRY_FAMILIES:readonly string[];
+export {HISTORICAL_GEOMETRY_FAMILIES} from './historicalGeometryAdmission.mjs';
 export declare function supplementalEntryAtYear(entry:GeodataSourceEntry,year:number):boolean;
 export declare function validateSupplementalCatalog(data:unknown):{ok:boolean;errors:string[]};
 export declare function validateSupplementalShard(data:unknown,catalog:SupplementalCatalog,file:string):{ok:boolean;errors:string[]};

@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {validateSupplementalCatalog,buildSupplementalTree,supplementalEntryAtYear,loadSupplementalCatalog,loadSupplementalFeature,HISTORICAL_GEOMETRY_FAMILIES} from '../src/data/historicalSupplemental.mjs';
 const root=new URL('../public/data/historical/v1/',import.meta.url);
 const read=p=>JSON.parse(readFileSync(new URL(p,root),'utf8'));
-const cat=read('supplemental/index.json'),ohm=read('geodata/index.json'),rohgis=read('rohgis/catalog-1930.json');
+const cat=JSON.parse(readFileSync(new URL('../docs/historical/archive/histogis-v9.0/supplemental-index.json',import.meta.url),'utf8')),ohm=read('geodata/index.json'),rohgis=read('rohgis/catalog-1930.json');
 const walk=nodes=>nodes.flatMap(n=>[n,...walk(n.children)]);
 const flat=t=>t.flatMap(f=>f.groups.flatMap(g=>walk(g.roots)));
 const entry=id=>cat.entries.find(e=>e.id==='histogis-v9:version:'+id);

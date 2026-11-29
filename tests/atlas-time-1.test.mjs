@@ -8,7 +8,7 @@ import {toRohgisGeodataEntry} from '../src/data/historicalRohgis1930.mjs';
 const json=p=>JSON.parse(readFileSync(new URL('../public/data/historical/v1/'+p,import.meta.url)));
 const index=json('geodata/index.json'),reg=json('ohm-parentage.json'),extra=json('ohm-parentage-extensions.json'),docs=json('documentary-parents.json'),docsExtra=json('documentary-parents-extensions.json');
 const register={...reg,links:[...reg.links,...extra.links]},parents={...docs,nodes:[...docs.nodes,...docsExtra.nodes]};
-const supp=json('supplemental/index.json'),rohgis=json('rohgis/catalog-1930.json');
+const supp=JSON.parse(readFileSync(new URL('../docs/historical/archive/histogis-v9.0/supplemental-index.json',import.meta.url))),rohgis=json('rohgis/catalog-1930.json');
 const day=d=>temporalQuery('date',Number(d.slice(0,4)),d);
 const year=y=>temporalQuery('year',y);
 const all=temporalQuery('all',1835);

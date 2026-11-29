@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {createHistoricalSearchIndex,foldHistoricalSearch,matchesHistoricalContext,matchesNormativeBranch} from '../data/historicalSearch.mjs';
 import {historicalNavigationPath} from '../data/historicalNavigationPath.mjs';
-import {HISTORICAL_GEOMETRY_FAMILIES} from '../data/historicalSupplemental.mjs';
+import {historicalGeometryAvailability} from '../data/historicalGeometryAdmission.mjs';
 import {createHistoricalDisplayOrder,HISTORICAL_SECTION_ORDER} from '../data/historicalDisplayOrder.mjs';
 import {projectInstitutionalContexts,type ProjectionNode,type ReviewInventory,type ReviewVersion} from '../data/historicalInstitutionalContexts.mjs';
 import {historicalNames,historicalGroupName,historicalTypeLabel,historicalContextLabel,historicalNormativeName} from '../data/historicalTerminology.mjs';
@@ -67,7 +67,8 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  function navigate(id:string){const route=historicalNavigationPath(p,id);if(!route||!shown(id))return;setOpened(old=>new Set([...old,route.contextId,...route.nodeIds]));setFocus({id});}
  function renderVersion(v:{id:string;status:string},n:ProjectionNode,compact=false){
   const r=reviewById.get(v.id)!;const entry=entries.get(v.id);
-  const enabled=Boolean(entry)&&sourceMatches(entry!,time);
+  const availability=historicalGeometryAvailability(r.family,entry);
+  const enabled=availability.status==='available'&&Boolean(entry)&&sourceMatches(entry!,time);
   const versionName=name(r,lang),groupName=groupTitle(n);
   // Suppress only exact repeated display names; retain the full accessible name and source title.
   const repeatsName=!compact&&n.versions.length>1&&versionName===groupName;
@@ -75,13 +76,13 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   const status=statusLabel(v.status,lang);
   const showType=compact||!n.type||n.type!==r.sourceRecord.proposedType;
   // Retain the source version as a documentary record, never an actionable polygon.
-  if(!HISTORICAL_GEOMETRY_FAMILIES.includes(r.family))return <div key={v.id} className={'history-tree-version-row'+(compact?' history-compact-version':'')} data-review-version={v.id} data-temporal-status={v.status} data-geometry-withdrawn="true" aria-selected={false}>
+  if(availability.status==='withdrawn')return <div key={v.id} className={'history-tree-version-row'+(compact?' history-compact-version':'')} data-review-version={v.id} data-temporal-status={v.status} data-geometry-withdrawn="true" aria-selected={false}>
    <div className="history-version-details" title={originalNames(r).join(' / ')}><span>{versionName}</span><span className="history-version-period">{period}</span><small>{r.family} · {lang==='ro'?'Referință-sursă; geometrie retrasă':'Source reference; geometry withdrawn'}{status?' · '+status:''}{showType?' · '+typeName(r.sourceRecord.proposedType,lang):''}</small><a href="https://doi.org/10.5281/zenodo.4432081" target="_blank" rel="noopener noreferrer">HistoGIS v9.0 · CC BY 4.0</a></div>
   </div>;
   return <div key={v.id} className={'history-tree-version-row'+(compact?' history-compact-version':'')} data-review-version={v.id} data-temporal-status={v.status} data-version-name-repeated={repeatsName?'true':'false'} aria-selected={selectedId===v.id}>
    <input type="checkbox" checked={visibleSet.has(v.id)} disabled={busy||!enabled}
     aria-label={(lang==='ro'?'Afișează geometria ':'Show geometry ')+versionName+' · '+period+' · '+r.family} onChange={e=>onToggle(v.id,e.target.checked)}/>
-   <button type="button" className={'history-version-button'+(selectedId===v.id?' is-selected':'')} aria-current={selectedId===v.id?'true':undefined} title={originalNames(r).join(' / ')+' · '+period+' · '+r.family} disabled={busy||!entry} onClick={()=>onSelect(v.id,parentLink(n))}>
+   <button type="button" className={'history-version-button'+(selectedId===v.id?' is-selected':'')} aria-current={selectedId===v.id?'true':undefined} title={originalNames(r).join(' / ')+' · '+period+' · '+r.family} disabled={busy||availability.status!=='available'} onClick={()=>onSelect(v.id,parentLink(n))}>
     <span className={'history-version-details'+(repeatsName?' history-version-details-repeated':'')}><span className={repeatsName?'sr-only':'history-version-label'} title={originalNames(r).join(' / ')}>{versionName}</span><span className="history-version-period">{period}</span>
     <small>{r.family}{status?' · '+status:''}{showType?' · '+typeName(r.sourceRecord.proposedType,lang):''}{!showType&&<span className="sr-only">{' · '+typeName(r.sourceRecord.proposedType,lang)}</span>}</small></span>
    </button>

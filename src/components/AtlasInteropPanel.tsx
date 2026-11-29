@@ -69,12 +69,14 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
  }),[catalog,onActual]);
  useEffect(()=>{
   if(loading||!catalog.length)return;
-  let active=true;read('catalog.json').then(data=>{
-   const gate=validateHistoricalAdminBridge(data.bridge,{actualIds:catalog.map(n=>n.id),historicalEntityIds:data.entities.map((n:{id:string})=>n.id),historicalVersionIds:data.versions.map((n:{id:string})=>n.id),actualSnapshotDate:'2026-10-05'});
+  let active=true;read('admin-bridge.json').then(data=>{
+   if(data.schema!=='atlas-active-admin-historical-bridge-v1')throw Error('Invalid active bridge schema');
+   const admitted=history.filter(r=>Boolean(r.load));
+   const gate=validateHistoricalAdminBridge(data.bridge,{actualIds:catalog.map(n=>n.id),historicalEntityIds:admitted.flatMap(r=>r.sourceEntityId?[r.sourceEntityId]:[]),historicalVersionIds:admitted.map(r=>r.id),actualSnapshotDate:'2026-10-05'});
    if(!gate.ok)throw Error(gate.errors.join('; '));
    if(active){setBridge(data.bridge);setBridgeError(false);}
   }).catch(()=>{if(active){setBridge(null);setBridgeError(true);}});return ()=>{active=false;};
- },[loading,catalog]);
+ },[loading,catalog,history]);
  const related=useMemo(()=>!context||!bridge?[]:bridge.flatMap(link=>{
   if(context.module==='administrative'&&link.actualId!==context.id||context.module==='historical'&&link.historicalVersionId!==context.id)return [];
   if(context.module!=='administrative'&&context.module!=='historical')return [];

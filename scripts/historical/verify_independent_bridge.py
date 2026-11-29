@@ -7,7 +7,7 @@ or that two units are institutionally continuous. Nothing is overwritten.
 
 Requires Shapely 2+, pyproj. Example:
  python scripts/historical/verify_independent_bridge.py \
- --catalog public/data/historical/v1/catalog.json \
+ --catalog docs/historical/archive/histogis-v9.0/pilot-catalog.json \
  --historical public/data/historical/v1/geometry.geojson \
  --actual public/data/phase4/geometry/ro-adm-09-detailed.geojson.gz \
  --admissions public/data/historical/v1/admissions.json

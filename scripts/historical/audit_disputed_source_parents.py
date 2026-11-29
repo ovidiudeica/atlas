@@ -8,7 +8,7 @@ No input geometry is changed; no new geometry is created.
 
 Usage:
   python scripts/historical/audit_disputed_source_parents.py \
-    --catalog public/data/historical/v1/catalog.json \
+    --catalog docs/historical/archive/histogis-v9.0/pilot-catalog.json \
     --geometry public/data/historical/v1/geometry.geojson \
     --qualification public/data/historical/v1/qualification.json \
     --out docs/historical/qa/HIST-MODULE.3b-spatial-candidates.json
