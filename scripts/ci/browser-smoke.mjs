@@ -2246,9 +2246,9 @@ async function historicalSupplementalSmoke(cdp){
   assert.equal(await p.eval("document.querySelector('.map-area')?.dataset.historyDistinctAssets"),'1');
   if(!mobile){
    await p.eval("document.querySelector("+JSON.stringify(child+" > .history-tree-row .history-tree-name") +").click()");
-   await p.wait("document.querySelector('.detail-sidebar .history-entity-detail .entity-title h3')?.textContent==='Radautz'","Radautz source card");
+   await p.wait("document.querySelector('.detail-sidebar .history-entity-detail .entity-title h3')?.textContent==='Rădăuți'","Rădăuți editorial card");
    const card=await p.eval("document.querySelector('.detail-sidebar .history-entity-detail')?.textContent");
-   assert.match(card,/HistoGIS/);assert.match(card,/CC BY 4\.0/);
+   assert.match(card,/HistoGIS/);assert.match(card,/CC BY 4\.0/);assert.match(card,/Radautz/,'Original HistoGIS name preserved');
    assert.match(card,/Relație-părinte candidată/);assert.match(card,/necertificată juridic/);
   }
   await p.snap((mobile?'mobile':'desktop')+'-histogis-bukovina-radautz.png');
@@ -2286,6 +2286,15 @@ async function institutionalNavigationSmoke(cdp){
   assert.match(await p.eval("document.querySelector("+JSON.stringify(sel)+").textContent"),/758 versiuni/);
   assert.equal(await p.eval("document.querySelectorAll("+JSON.stringify(sel+' [data-institutional-context] > summary input')+").length"),0);
   const search=async value=>p.eval("(()=>{const el=document.querySelector('"+panel+" #history-catalog-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  await search('United Romanian Principalities');
+  const principal=sel+' [data-review-version="ohm-r2692354"]';
+  await p.wait("!!document.querySelector("+JSON.stringify(principal)+")","5: original name remains searchable");
+  assert.match(await p.eval("document.querySelector("+JSON.stringify(principal)+").textContent"),/Principatele Unite/);
+  await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
+  await p.wait("document.documentElement.lang==='en'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('United Romanian Principalities')","5: English tree label");
+  await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='RO').click()");
+  await p.wait("document.documentElement.lang==='ro'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('Principatele Unite')","5: Romanian label restored");
+  await p.snap('hist-ui-5-ro-'+width+'.png');
   await search('Bucovina');
   await p.wait("document.querySelectorAll("+JSON.stringify(sel+' [data-review-version]')+").length>=4","3d Bucovina typed versions");
   const ids=await p.eval("Array.from(document.querySelectorAll("+JSON.stringify(sel+' [data-review-version]')+"),el=>el.dataset.reviewVersion)");
