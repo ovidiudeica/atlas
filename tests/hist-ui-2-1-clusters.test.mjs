@@ -11,7 +11,7 @@ const o=review('OHM'),h=review('HISTOGIS');
 const index=json(data+'geodata/index.json'),base=json(data+'ohm-parentage.json'),extra=json(data+'ohm-parentage-extensions.json');
 const parents=json(data+'documentary-parents.json'),docExtra=json(data+'documentary-parents-extensions.json');
 const reg={...base,links:[...base.links,...extra.links]},docs={...parents,nodes:[...parents.nodes,...docExtra.nodes]};
-const supplemental=json(data+'supplemental/index.json');
+const supplemental=json('docs/historical/archive/histogis-v9.0/supplemental-index.json');
 const flatten=(roots,visit)=>roots.flatMap(n=>[visit(n),...flatten(n.children,visit)]);
 
 test('HIST-UI.2.1: editorial mappings reproduce the classified source inventory',()=>{
