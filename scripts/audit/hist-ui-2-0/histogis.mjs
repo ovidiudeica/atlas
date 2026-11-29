@@ -1,11 +1,11 @@
 // HIST-UI.2.0: pure deterministic HistoGIS classification. No canonical writes.
 export const inputs = {
   "histo": {
-    "path": "public/data/historical/v1/supplemental/index.json",
+    "path": "docs/historical/archive/histogis-v9.0/supplemental-index.json",
     "gitBlob": "9098784476402638b0a54fcc49f78ef59854cabd"
   },
   "pilot": {
-    "path": "public/data/historical/v1/catalog.json",
+    "path": "docs/historical/archive/histogis-v9.0/pilot-catalog.json",
     "gitBlob": "07f31853ae4e3d2e6c3a74551cfc7f379fd4cac0"
   },
   "admissions": {
