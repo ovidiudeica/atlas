@@ -1,0 +1,134 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import type {Territory,Locale} from '../data/territories';
+import {lookupKeys,loadGeometryShard} from '../data/territories';
+import {loadGeodataSourceIndex,loadGeodataSharedAsset,type GeodataSourceEntry,type GeodataSourceFeature} from '../data/historicalGeodata.mjs';
+import {loadRohgis1930Catalog,toRohgisGeodataEntry,loadRohgis1930Feature} from '../data/historicalRohgis1930.mjs';
+import {loadSupplementalCatalog,loadSupplementalFeature} from '../data/historicalSupplemental.mjs';
+import {validateDocumentaryParents,type HistoricalDocumentaryParent,type HistoricalDocumentaryParentRegistry} from '../data/historicalOhmTree.mjs';
+import {validateHistoricalAdminBridge,navigationTargetForBridge,type HistoricalAdminLink} from '../data/historicalAdminBridge.mjs';
+import {institutionalSlices} from '../data/historicalInstitutionalView.mjs';
+import {makeSearchRecord,searchAtlas,auditedPair,type SearchRecord,type ComparisonRecord} from '../data/atlasInterop.mjs';
+import type {HistoricalGeodataSelection} from './HistoricalGeodataBrowser';
+type Result=SearchRecord&{sourceEntityId?:string;load?:()=>Promise<ComparisonRecord>;open:()=>Promise<void>|void};
+type Props={catalog:Territory[];lang:Locale;query:string;onQuery:(q:string)=>void;
+ onActual:(id:string)=>void;onHistorical:(selection:HistoricalGeodataSelection)=>void;
+ context:{module:string;id:string}|null;slots:[ComparisonRecord|null,ComparisonRecord|null];onSlot:(i:0|1,r:ComparisonRecord|null)=>void;
+ shown:boolean;onShown:(v:boolean)=>void;opacity:number;onOpacity:(v:number)=>void;onFit:()=>void};
+const base=import.meta.env.BASE_URL;
+const read=async(path:string)=>{const r=await fetch(base+'data/historical/v1/'+path);if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistorical,context,slots,onSlot,shown,onShown,opacity,onOpacity,onFit}:Props){
+ const [history,setHistory]=useState<Result[]>([]),[loading,setLoading]=useState(true),[failed,setFailed]=useState<string[]>([]);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[audit,setAudit]=useState<unknown>(null);
+ const [family,setFamily]=useState('all');
+ const [documentary,setDocumentary]=useState<HistoricalDocumentaryParent|null>(null);
+ const mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;};},[]);
+ const [bridge,setBridge]=useState<HistoricalAdminLink[]|null>(null),[bridgeError,setBridgeError]=useState(false);
+ const ro=lang==='ro';
+ useEffect(()=>{
+  let active=true;
+  // Index only; geometry shards are fetched on explicit open or comparison.
+  const make=(entry:GeodataSourceEntry,load:()=>Promise<GeodataSourceFeature>,sourceEntityId?:string):Result=>{
+   const labels=entry.sourceFamily==='OHM'?institutionalSlices(entry.sourceGroup,[entry])[0]?.label:undefined;
+   const record=makeSearchRecord({module:'historical',id:entry.id,names:labels??entry.displayName,family:entry.sourceFamily,
+    terms:[entry.displayName.ro,entry.displayName.en,entry.sourceGroup,entry.sourceType,entry.sourceExternalId,entry.sourceRelationId,sourceEntityId,entry.urbanClassification?.pointAlias],
+    period:entry.sourcePeriod,geometryId:entry.geometryId});
+   return {...record,sourceEntityId,load:async()=>({...record,geometryId:entry.geometryId,sourceEntityId,feature:await load()}),
+    open:async()=>{const feature=await load();if(mounted.current)onHistorical({entry,feature});}};
+  };
+  const tasks=[
+   loadGeodataSourceIndex(base).then(index=>index.entries.map(e=>make(e,()=>loadGeodataSharedAsset(index,e,base)))),
+   loadRohgis1930Catalog(base).then(c=>c.versions.map(v=>make(toRohgisGeodataEntry(v),()=>loadRohgis1930Feature(c,v,base),v.entityId))),
+   loadSupplementalCatalog(base).then(c=>c.entries.map(e=>make(e,()=>loadSupplementalFeature(c,e,base),e.entityId))),
+   Promise.all([read('documentary-parents.json'),read('documentary-parents-extensions.json')]).then(([a,b])=>{
+    const registry:HistoricalDocumentaryParentRegistry={...a,nodes:[...a.nodes,...b.nodes]};
+    const gate=validateDocumentaryParents(registry);if(!gate.ok)throw Error(gate.errors.join('; '));
+    return registry.nodes.map(doc=>({...makeSearchRecord({module:'historical',id:doc.id,names:doc.names,family:'DOCUMENTARY',terms:[doc.kind,...doc.documentedWindows.flatMap(w=>[w.start,w.end])]}),open:()=>setDocumentary(doc)}));
+   })
+  ];
+  Promise.allSettled(tasks).then(results=>{
+   if(!active)return;
+   setHistory(results.flatMap(x=>x.status==='fulfilled'?x.value:[]));
+   setFailed(results.flatMap((x,i)=>x.status==='rejected'?[['OHM','RoHGIS','HistoGIS','Documentary'][i]]:[]));setLoading(false);
+  });
+  return ()=>{active=false};
+ // callbacks select the current explicit source; they are supplied by stable App adapters.
+ },[onHistorical]);
+ useEffect(()=>{
+  if(!slots[0]||!slots[1])return;
+  let active=true;
+  read('reconciliation/ohm-rohgis-1930.json').then(x=>{if(active)setAudit(x)}).catch(()=>{if(active)setAudit(null)});
+  return ()=>{active=false};
+ },[slots[0]?.key,slots[1]?.key]);
+ const actual=useMemo(()=>catalog.map(node=>{
+  const record=makeSearchRecord({module:'administrative',id:node.id,names:{ro:node.shortName?.ro||node.name,en:node.shortName?.en||node.name},
+   family:'ACTUAL',terms:[lookupKeys(node),node.country],period:{start:'2026-10-05',end:'2026-10-05'},geometryId:'actual:'+node.id+':detailed'});
+  return {...record,open:()=>onActual(node.id),load:async()=>{
+   const feature=(await loadGeometryShard(node.geometryShard,'detailed')).get(node.id);
+   if(!feature)throw Error('Missing detailed geometry '+node.id);
+   return {...record,geometryId:'actual:'+node.id+':detailed',feature};
+  }} as Result;
+ }),[catalog,onActual]);
+ useEffect(()=>{
+  if(loading||!catalog.length)return;
+  let active=true;read('catalog.json').then(data=>{
+   const gate=validateHistoricalAdminBridge(data.bridge,{actualIds:catalog.map(n=>n.id),historicalEntityIds:data.entities.map((n:{id:string})=>n.id),historicalVersionIds:data.versions.map((n:{id:string})=>n.id),actualSnapshotDate:'2026-10-05'});
+   if(!gate.ok)throw Error(gate.errors.join('; '));
+   if(active){setBridge(data.bridge);setBridgeError(false);}
+  }).catch(()=>{if(active){setBridge(null);setBridgeError(true);}});return ()=>{active=false;};
+ },[loading,catalog]);
+ const related=useMemo(()=>!context||!bridge?[]:bridge.flatMap(link=>{
+  if(context.module==='administrative'&&link.actualId!==context.id||context.module==='historical'&&link.historicalVersionId!==context.id)return [];
+  if(context.module!=='administrative'&&context.module!=='historical')return [];
+  const target=navigationTargetForBridge(link,context.module);
+  if(!target)return [];
+  const record=target.module==='administrative'?actual.find(r=>r.id===target.entityId):history.find(r=>r.id===target.versionId&&r.sourceEntityId===target.entityId);
+  return record?[{link,record}]:[];
+ }),[context,bridge,actual,history]);
+ const result=useMemo(()=>searchAtlas([...actual,...history].filter(r=>family==='all'||r.family===family),query),[actual,history,family,query]);
+ const pair=auditedPair(slots[0],slots[1],audit);
+ const fmt=(n:number)=>n.toLocaleString(ro?'ro-RO':'en-GB',{maximumFractionDigits:2});
+ const act=async(r:Result,slot?:0|1)=>{
+  setBusy(true);setError('');
+  try{if(slot===undefined)await r.open();else if(r.load){const record=await r.load();if(mounted.current)onSlot(slot,record);}}
+  catch(e){setError(String(e));}finally{setBusy(false);}
+ };
+ return <section className="atlas-interop" aria-label={ro?'Căutare globală și comparație':'Global search and comparison'}>
+  <label>{ro?'Caută în toate cataloagele disponibile':'Search all available catalogues'}
+   <input autoFocus type="search" value={query} onChange={e=>onQuery(e.target.value)} placeholder={ro?'Nume, alias, ID, an':'Name, alias, ID, year'}/></label>
+  <label>{ro?'Sursă':'Source'} <select value={family} onChange={e=>setFamily(e.target.value)}>
+   {['all','ACTUAL','OHM','ROHGIS','HISTOGIS','DOCUMENTARY'].map(f=><option key={f} value={f}>{f==='all'?(ro?'Toate':'All'):f}</option>)}</select></label>
+  <p className="note">{ro?'Căutarea deschide identități distincte. Potrivirea numelui nu este o legătură istorică certificată.':'Search opens distinct identities. A name match is not a certified historical link.'}</p>
+  {context&&<details className="atlas-interop-related"><summary>{ro?'Legături documentate':'Documented links'} · {related.length}</summary>
+   {bridgeError?<p>{ro?'Registrul nu poate fi validat.':'Registry could not be validated.'}</p>:bridge===null?<p>{ro?'Registrul se încarcă…':'Loading registry…'}</p>:!related.length?<p>{ro?'Nicio legătură calificată disponibilă pentru acest identificator.':'No qualified link available for this identifier.'}</p>:related.map(({link,record})=><p key={link.id}><button type="button" disabled={busy} onClick={()=>void act(record)}>{record.names[lang]}</button> · {link.kind} · {link.sourceIds.join(', ')}</p>)}
+  </details>}
+  {loading&&<p role="status">{ro?'Se încarcă indexurile istorice…':'Loading historical indexes…'}</p>}
+  {failed.length>0&&<p role="alert">{ro?'Indexuri indisponibile: ':'Unavailable indexes: '}{failed.join(', ')}</p>}
+  {error&&<p role="alert">{error}</p>}
+  {query.trim()&&<><p role="status" data-interop-count={result.total}>{result.total} {ro?'rezultate':'results'} · {result.rows.length} {ro?'afișate':'shown'}</p>
+  <div className="atlas-interop-results">{result.rows.map(r=><div key={r.key} className="atlas-interop-result" data-interop-family={r.family} data-interop-id={r.id}>
+   <button type="button" className="atlas-interop-open" disabled={busy} onClick={()=>void act(r)}>{r.names[lang]}<small>{r.family} · {r.id}{r.period?' · '+(r.period.start??'?')+' — '+(r.period.end??'?'):''}</small></button>
+   <button type="button" disabled={busy||!r.load} aria-label={'A · '+r.names[lang]} onClick={()=>void act(r,0)}>A</button>
+   <button type="button" disabled={busy||!r.load} aria-label={'B · '+r.names[lang]} onClick={()=>void act(r,1)}>B</button>
+  </div>)}</div></>}
+  {documentary&&<section className="atlas-interop-documentary"><h3>{documentary.names[lang]}</h3><p>{ro?'Nod documentar fără geometrie. Ferestrele probatorii nu certifică durata instituției.':'Documentary node without geometry. Evidence windows do not certify institutional duration.'}</p><ul>{documentary.documentedWindows.map(w=><li key={w.start+'|'+w.end}>{w.start} — {w.end}</li>)}</ul><ul>{documentary.evidence.map((e,i)=><li key={i}><a href={e.url} target="_blank" rel="noopener noreferrer">{e.type}</a> · {e.detail}</li>)}</ul><button type="button" onClick={()=>setDocumentary(null)}>{ro?'Închide fișa':'Close record'}</button></section>}
+  <h3>{ro?'Comparație teritorială':'Territorial comparison'}</h3>
+  {slots.map((r,i)=><div key={i} className="atlas-interop-slot" data-slot={i?'B':'A'}>
+   <strong>{i?'B':'A'}</strong> <span>{r?r.names[lang]+' · '+r.family+' · '+r.id:(ro?'Alege un rezultat':'Choose a result')}</span>
+   {r&&<button type="button" onClick={()=>onSlot(i as 0|1,null)} aria-label={(ro?'Elimină ':'Remove ')+(i?'B':'A')}>×</button>}
+  </div>)}
+  <label><input type="checkbox" checked={shown} onChange={e=>onShown(e.target.checked)}/> {ro?'Suprapune A/B pe hartă':'Overlay A/B on map'}</label>
+  <label>{ro?'Opacitate':'Opacity'} <input type="range" min="0.05" max="0.65" step="0.05" value={opacity} onChange={e=>onOpacity(Number(e.target.value))}/></label>
+  <button type="button" disabled={!slots.some(Boolean)} onClick={onFit}>{ro?'Încadrează comparația':'Fit comparison'}</button>
+  {slots[0]&&slots[1]&&<div className="atlas-interop-metrics">
+   {slots[0].geometryId===slots[1].geometryId&&<p>{ro?'Același activ geometric; identitățile rămân distincte.':'Same geometry asset; identities remain distinct.'}</p>}
+   {pair?<><p>{ro?'Comparație geometrică auditată':'Audited geometric comparison'} · {pair.crs} · {pair.caseId}</p>
+    <dl><dt>{ro?'Intersecție':'Intersection'}</dt><dd>{fmt(pair.intersectionSqKm)} km²</dd>
+    <dt>{ro?'Numai A':'A only'}</dt><dd>{fmt(pair.onlyA)} km²</dd><dt>{ro?'Numai B':'B only'}</dt><dd>{fmt(pair.onlyB)} km²</dd>
+    <dt>{ro?'Diferență simetrică':'Symmetric difference'}</dt><dd>{fmt(pair.symmetricDifferenceSqKm)} km²</dd>
+    <dt>IoU</dt><dd>{fmt(pair.intersectionOverUnion*100)}%</dd></dl>
+   </>:<p>{ro?'Suprapunere vizuală; nu există o măsurătoare auditată pentru această pereche.':'Visual overlay; no audited measurement for this pair.'}</p>}
+  </div>}
+  <p className="note">{ro?'Comparația este separată de filtrul temporal și de selecțiile modulelor. Nu atestă identitate, hotar juridic sau transfer teritorial.':'Comparison is independent of temporal filters and module selections. It does not establish identity, legal boundaries or territorial transfer.'}</p>
+ </section>
+}
