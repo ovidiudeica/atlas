@@ -1,0 +1,12 @@
+import type {GeodataSourceEntry} from './historicalGeodata.mjs';
+type Lang='ro'|'en';
+type Names={ro:string;en:string};
+export const HISTORICAL_TYPES:Readonly<Record<string,Names>>;
+export const HISTORICAL_NAME_HOLDS:readonly string[];
+export function historicalTypeLabel(type:string|null|undefined,lang:Lang):string;
+export function historicalContextLabel(id:string,lang:Lang,fallback?:string):string;
+export function historicalGroupName(key:string,lang:Lang,fallback?:Names|string):string;
+export function historicalNames(row:{family:string;sourceKey:string;type:string;original:Names|string}):Names;
+export function historicalNormativeName(original:string,lang:Lang):string;
+export function historicalEntryType(entry:GeodataSourceEntry):string;
+export function historicalEntryNames(entry:GeodataSourceEntry):Names;
