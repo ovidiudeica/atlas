@@ -1,7 +1,7 @@
-import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
+import {Fragment,lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {groupEvidenceStatus,hasInstitutionalSlices,institutionalSlices} from '../data/historicalInstitutionalView.mjs';
-import {dateBounds,temporalQuery,temporalKey,sourceMatches,uniqueSourceVersion,groupEvidenceForQuery,evidenceTimeline,type TemporalQuery} from '../data/atlasTemporal.mjs';
+import {dateBounds,temporalQuery,temporalKey,sourceMatches,uniqueSourceVersion,groupEvidenceForQuery,evidenceTimeline,evidenceMatches,type TemporalQuery} from '../data/atlasTemporal.mjs';
 import {projectHistoricalClusters,ohmClusterHints} from '../data/historicalClusters.mjs';
 import {
   buildHistoricalOhmTree,validateOhmParentage,
@@ -23,6 +23,8 @@ import {
   type SupplementalCatalog,type SupplementalNode,type SupplementalRelation
 } from '../data/historicalSupplemental.mjs';
 
+const HistoricalInstitutionalNavigation=lazy(()=>import('./HistoricalInstitutionalNavigation').then(m=>({default:m.HistoricalInstitutionalNavigation})));
+const HistoricalInstitutionalEvidence=lazy(()=>import('./HistoricalInstitutionalEvidence'));
 type Locale='ro'|'en';
 const urbanSubtypeLabel=(subtype:'municipiu'|'oraș',lang:Locale)=>lang==='ro'?subtype:subtype==='municipiu'?'Municipality':'Town';
 const urbanEvidenceLabels={
@@ -114,6 +116,7 @@ export function HistoricalGeodataBrowser({
  const [error,setError]=useState<string|null>(null);
  const [busy,setBusy]=useState<string|null>(null);
  const [query,setQuery]=useState('');
+ const [navigationMode,setNavigationMode]=useState<'institutional'|'legacy'>(()=>new URLSearchParams(window.location.search).get('historyView')==='legacy'?'legacy':'institutional');
  const year=time.year,yearOnly=time.mode!=='all';
  const [yearDraft,setYearDraft]=useState(String(year));
  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
@@ -269,13 +272,14 @@ export function HistoricalGeodataBrowser({
    return ids.size;
  },[filteredRoots,rohgisCounties,supplementalTree,term]);
  const clusters=useMemo(()=>projectHistoricalClusters(Object.values(filteredRoots).flat(),supplementalTree),[filteredRoots,supplementalTree]);
- async function selectEntry(entry:GeodataSourceEntry){
+ const institutionalEntries=useMemo(()=>new Map<string,GeodataSourceEntry>([...(index?.entries??[]),...(supplemental?.entries??[])].map(e=>[e.id,e])),[index,supplemental]);
+ async function selectEntry(entry:GeodataSourceEntry,parentEvidenceOverride?:OhmParentageLink|null){
    if(!index||busy)return;
    setBusy(entry.id);setError(null);
    try{
      const feature=await loadGeodataSharedAsset(index,entry,import.meta.env.BASE_URL);
      if(!mounted.current)return;
-     const parentEvidence=tree?.nodes.get(entry.sourceGroup)?.parentEvidence||null;
+     const parentEvidence=parentEvidenceOverride===undefined?(tree?.nodes.get(entry.sourceGroup)?.parentEvidence||null):parentEvidenceOverride;
      onSelect({entry,feature,parentEvidence,evidenceTimeKey:temporalKey(time)});
    }catch(e){if(mounted.current)setError(String(e));}
    finally{if(mounted.current)setBusy(null);}
@@ -344,6 +348,23 @@ export function HistoricalGeodataBrowser({
      if(mounted.current)onVisibilityChange(changes,enable);
    }catch(e){if(mounted.current)setError(String(e));}
    finally{if(mounted.current)setBusy(null);}
+ }
+ function institutionalSupplementalNode(id:string):SupplementalNode|null{
+   const entry=supplemental?.entries.find(e=>e.id===id);
+   if(!entry)return null;
+   const links=time.mode==='all'?[]:(supplemental?.relations??[]).filter(l=>l.childId===id&&!l.topologicalReviewRequired&&evidenceMatches(l,time));
+   return {entry,children:[],parent:links.length===1?links[0]:null};
+ }
+ function selectInstitutionalVersion(id:string,groupLinkId:string|null){
+   const entry=institutionalEntries.get(id);if(!entry)return;
+   if(entry.sourceAdapter==='supplemental'){const node=institutionalSupplementalNode(id);if(node)void selectSupplemental(node);return;}
+   const link=groupLinkId?parentage?.links.find(l=>l.id===groupLinkId)??null:null;
+   void selectEntry(entry,link);
+ }
+ function toggleInstitutionalVersion(id:string,enable:boolean){
+   const entry=institutionalEntries.get(id);if(!entry||!sourceMatches(entry,time))return;
+   if(entry.sourceAdapter==='supplemental'){const node=institutionalSupplementalNode(id);if(node)void toggleSupplemental(node,enable);return;}
+   void changeVisibility([entry],enable);
  }
  function renderSupplemental(node:SupplementalNode,depth:number):React.ReactNode{
    const entry=node.entry,checked=visibleSet.has(entry.id);
@@ -559,6 +580,10 @@ export function HistoricalGeodataBrowser({
        {rohgis&&year===1930&&(lang==='ro'?' · RoHGIS 1930: 71 județe / 322 plăși / 172 unități urbane (20 municipii / 152 orașe, clasificare documentară)':' · RoHGIS 1930: 71 counties / 322 plăși / 172 urban units (20 municipalities / 152 towns, documentary classification)')}</>:t.loading}
      </p>
    </header>
+   <div className="history-navigation-switch" role="group" aria-label={lang==='ro'?'Perspectivă de navigare':'Navigation perspective'}>
+     <button type="button" className="history-navigation-view" data-history-view="institutional" aria-pressed={navigationMode==='institutional'} onClick={()=>setNavigationMode('institutional')}>{lang==='ro'?'Arbore instituțional':'Institutional tree'}</button>
+     <button type="button" className="history-navigation-view" data-history-view="legacy" aria-pressed={navigationMode==='legacy'} onClick={()=>setNavigationMode('legacy')}>{lang==='ro'?'Catalog anterior':'Previous catalogue'}</button>
+   </div>
    <div className="history-catalog-filters">
      <label className="history-filter-label" htmlFor="history-catalog-search">{headings.search}</label>
      <div className="history-filter-search">
@@ -599,17 +624,18 @@ export function HistoricalGeodataBrowser({
      {rohgis&&tree&&<button type="button" className="history-rohgis-jump" onClick={openRohgis1930}>
        {lang==='ro'?'1930 — Județe și plăși':'1930 — Counties and plăși'}
      </button>}
-     {filtering&&tree&&<p className="history-filter-count" role="status">
+     {navigationMode==='legacy'&&filtering&&tree&&<p className="history-filter-count" role="status">
        {matchedCount} {headings.results}
      </p>}
    </div>
    {error&&<p className="history-catalog-error" role="alert">{error}</p>}
    {busy&&<p className="history-catalog-loading" role="status">{t.loadGeom}</p>}
-   {tree&&matchedCount===0&&<p className="history-catalog-empty">{t.empty}</p>}
+   {navigationMode==='legacy'&&tree&&matchedCount===0&&<p className="history-catalog-empty">{t.empty}</p>}
    {supplementalError&&<p className="history-catalog-error" role="status">
       {lang==='ro'?'Sursele complementare nu au putut fi încărcate: ':'Supplementary sources could not load: '}{supplementalError}
     </p>}
-    {clusters.length>0&&<div className="history-geodata-groups" role="group" aria-label={headings.title}>
+    {navigationMode==='institutional'&&tree&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} rohgisTree={hasRohgisMatch?renderRohgisTree():null}/></Suspense>}
+    {navigationMode==='legacy'&&clusters.length>0&&<div className="history-geodata-groups" role="group" aria-label={headings.title}>
       {clusters.map(cluster=><details key={cluster.id+(term?':search':':browse')}
         className="history-geodata-category history-institutional-cluster" data-history-cluster={cluster.id}
         open={Boolean(term)||openCategories.has(cluster.id)}
@@ -726,6 +752,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
          </>}
        </dl>
      </EntityCardSection>
+     {entry.sourceFamily==='ROHGIS'&&!urban&&<Suspense fallback={null}><HistoricalInstitutionalEvidence entry={entry} lang={lang}/></Suspense>}
      {urban&&<EntityCardSection title={lang==='ro'?'Clasificare administrativă documentară':'Documentary administrative classification'} kind="administrative">
        <dl className="metadata">
          <dt>{lang==='ro'?'Statut propus (1930)':'Proposed subtype (1930)'}</dt><dd data-urban-subtype={urban.subtype}>{urbanSubtypeLabel(urban.subtype,lang)}</dd>
