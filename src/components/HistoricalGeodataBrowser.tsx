@@ -4,7 +4,7 @@ import {foldHistoricalSearch,matchesRohgisSearch} from '../data/historicalSearch
 import {compareRohgisNames} from '../data/historicalDisplayOrder.mjs';
 import {historicalEntryNames,historicalEntryType,historicalTypeLabel,historicalContextLabel,historicalGroupName} from '../data/historicalTerminology.mjs';
 import {groupEvidenceStatus,hasInstitutionalSlices,institutionalSlices} from '../data/historicalInstitutionalView.mjs';
-import {dateBounds,temporalQuery,temporalKey,sourceMatches,uniqueSourceVersion,groupEvidenceForQuery,evidenceTimeline,evidenceMatches,type TemporalQuery} from '../data/atlasTemporal.mjs';
+import {dateBounds,temporalQuery,temporalKey,sourceMatches,uniqueSourceVersion,groupEvidenceForQuery,evidenceTimeline,type TemporalQuery} from '../data/atlasTemporal.mjs';
 import {projectHistoricalClusters,ohmClusterHints} from '../data/historicalClusters.mjs';
 import {
   buildHistoricalOhmTree,validateOhmParentage,
@@ -598,7 +598,6 @@ export function HistoricalGeodataBrowser({
             {cluster.unattached.map(root=>renderNode(root,0))}
           </div>
         </div>}
-      </details>)}
       </details>)}
     </div>}
    {tree&&<details className="history-catalog-method history-temporal-timeline">
