@@ -84,7 +84,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  const normativeRoots=norms.filter(n=>!norms.some(x=>x.id===n.parentId));
  const normativeMatches=normativeRoots.filter(n=>!term||fold(n.name+' '+norms.filter(c=>c.parentId===n.id).map(c=>c.name).join(' ')+' 1851').includes(term));
  return <div ref={container} className="history-geodata-groups" data-institutional-navigation="3d">
-  <p className="history-documentary-label">{lang==='ro'?'Inventar politico-instituțional · 758 versiuni · 697 grupuri de revizuire. Relațiile și geometriile păstrează statutul probatoriu.':'Politico-institutional inventory · 758 versions · 697 review groups. Relations and geometries retain their evidence status.'}</p>
+
   {p.contexts.map(c=>{
    const rootSections=Object.entries(c.sections).map(([key,ids])=>[key,ids.filter(shown)] as const);
    const hasRoh=c.id==='romania'&&showRohgis;
@@ -97,5 +97,9 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
     {hasNorm&&<details className="history-catalog-method" data-normative-snapshot="1851-05-16" open={Boolean(term)||opened.has('normative:1851')} onToggle={e=>{if(e.target===e.currentTarget)toggle('normative:1851',e.currentTarget.open);}}><summary>{lang==='ro'?'Structura normativă din 16 mai 1851':'Normative structure of 16 May 1851'}</summary><p className="history-documentary-label">{lang==='ro'?'Atestare la publicarea actului; funcționarea efectivă și hotarele nu sunt certificate.':'Attested at publication; operation and boundaries not certified.'}</p>{normativeMatches.map(n=><details key={n.id}><summary>{n.name} · Kreis</summary><ul>{norms.filter(c=>c.parentId===n.id).map(c=><li key={c.id}>{c.name}</li>)}</ul></details>)}</details>}
    </details>;
   })}
+  <details className="history-inventory-information">
+   <summary>{lang==='ro'?'Despre inventar · 758 versiuni · 697 grupuri':'Inventory · 758 versions · 697 review groups'}</summary>
+   <p className="history-documentary-label">{lang==='ro'?'Inventar politico-instituțional. Grupurile sunt de revizuire. Relațiile și geometriile păstrează statutul probatoriu.':'Politico-institutional inventory. Groups are review groups. Relations and geometries retain their evidence status.'}</p>
+  </details>
  </div>;
 }

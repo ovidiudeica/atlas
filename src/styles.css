@@ -1035,3 +1035,48 @@
 .atlas-interop-slot{display:flex;align-items:center;gap:7px;min-width:0;border-left:4px solid #ae3f29;padding:4px 6px}.atlas-interop-slot[data-slot=B]{border-left:4px dashed #315aa9}
 .atlas-interop-slot span{flex:1;min-width:0}.atlas-interop-metrics dl{display:grid;grid-template-columns:1fr auto;gap:4px;margin:0}.atlas-interop-metrics dd{margin:0;font-variant-numeric:tabular-nums}
 .atlas-interop h3,.atlas-interop p{margin:0}.atlas-interop-related,.atlas-interop-documentary{border-top:1px solid #c9d8ce;padding-top:6px}
+
+
+/* HIST-UI.4 — presentation-only refinements; no change to source identity,
+   hierarchy, temporal predicates or map selection. */
+.history-geodata-pane[data-history-navigation-mode=institutional]{padding:10px 11px 20px}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-catalog-heading{margin:0 0 7px}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-catalog-heading h3{font-size:14px;letter-spacing:0}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-catalog-mark{letter-spacing:0;text-transform:none;font-size:11px;font-weight:650;color:#526d5a}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-navigation-switch{gap:0;border:1px solid #cadacf;border-radius:8px;margin:0 0 7px;overflow:hidden}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-navigation-view{border:0;border-radius:0;font-size:11.5px}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-navigation-view + .history-navigation-view{border-left:1px solid #cadacf}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-navigation-view:focus-visible{outline-offset:-3px}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-catalog-filters{gap:5px;margin-bottom:8px;padding:8px;border-radius:8px}
+.history-advanced-controls{min-width:0}
+.history-advanced-controls>summary{cursor:pointer;min-height:44px;padding:12px 3px 8px;color:#365947;font-size:11.5px;font-weight:650;overflow-wrap:anywhere}
+.history-advanced-controls>summary small{font-weight:500}
+.history-advanced-controls[open] .history-exact-date{margin:0 0 6px}
+.history-advanced-controls .history-documentary-label{margin:5px 2px 7px;font-size:11px;line-height:1.35}
+.history-geodata-pane[data-history-navigation-mode=legacy] .history-advanced-controls>summary{display:none}
+.history-geodata-pane[data-history-navigation-mode=institutional] .history-rohgis-jump{min-height:44px}
+[data-institutional-navigation] .history-tree-forest{padding:3px 7px 6px}
+[data-institutional-navigation] .history-tree-forest>.history-documentary-label{font-size:11px;line-height:1.35;font-weight:650;margin:5px 4px;color:#567061}
+[data-institutional-navigation] [data-review-node]{width:auto;min-width:0;margin-top:0;border-top:0;border-bottom:1px solid #e8eee9;overflow-wrap:anywhere}
+[data-institutional-navigation] [data-review-node]>summary{min-height:44px;line-height:1.35;padding:9px 5px;color:#214733;font-size:12px}
+[data-institutional-navigation] [data-review-node]>summary small{font-size:10.5px;color:#526d5a;font-weight:500}
+[data-institutional-navigation] [data-review-node][open]>summary{background:#f2f7f3;border-radius:5px}
+[data-institutional-navigation] .history-catalog-method{margin-top:5px}
+[data-institutional-navigation] [data-review-node] .history-catalog-method{margin-top:0}
+[data-institutional-navigation] [data-review-node] ul{padding-inline-start:18px;margin:5px 0;overflow-wrap:anywhere}
+[data-institutional-navigation] .history-version-details{align-items:flex-start;justify-content:flex-start;gap:3px 8px;overflow-wrap:anywhere}
+[data-institutional-navigation] .history-version-details>span:first-child{flex-basis:100%;font-weight:700;font-size:12px}
+[data-institutional-navigation] .history-version-period{font-size:11px}
+[data-institutional-navigation] .history-version-details small{font-size:10.5px}
+[data-institutional-navigation] .history-inventory-information{font-size:11px;color:#536e5d;margin:4px 0;min-width:0}
+[data-institutional-navigation] .history-inventory-information>summary{min-height:44px;padding:12px 5px;cursor:pointer}
+[data-institutional-navigation] .history-inventory-information p{margin:3px 5px 8px;font-size:11px;line-height:1.45}
+.history-entity-detail .entity-card-section .metadata{display:grid;grid-template-columns:minmax(0,39%) minmax(0,1fr);column-gap:9px;grid-auto-flow:row;align-items:stretch}
+.history-entity-detail .entity-card-section .metadata dt{grid-column:1;min-width:0;padding-inline-end:3px;overflow-wrap:anywhere}
+.history-entity-detail .entity-card-section .metadata dd{grid-column:2;min-width:0;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .history-geodata-pane[data-history-navigation-mode=institutional]{padding:10px 12px 20px}
+ .history-entity-detail .entity-card-section .metadata{grid-template-columns:minmax(0,1fr);gap:0}
+ .history-entity-detail .entity-card-section .metadata dt{grid-column:1;min-height:0;padding:9px 0 2px;border-bottom:0;font-size:11px}
+ .history-entity-detail .entity-card-section .metadata dd{grid-column:1;min-height:0;padding:0 0 9px;line-height:1.4}
+}
