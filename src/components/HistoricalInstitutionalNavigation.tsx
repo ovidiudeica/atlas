@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
+import {createHistoricalSearchIndex,foldHistoricalSearch,matchesHistoricalContext,matchesNormativeBranch} from '../data/historicalSearch.mjs';
 import {historicalNavigationPath} from '../data/historicalNavigationPath.mjs';
 import {createHistoricalDisplayOrder,HISTORICAL_SECTION_ORDER} from '../data/historicalDisplayOrder.mjs';
 import {projectInstitutionalContexts,type ProjectionNode,type ReviewInventory,type ReviewVersion} from '../data/historicalInstitutionalContexts.mjs';
@@ -11,7 +12,6 @@ import rawInventory from '../../docs/historical/classification/HIST-UI.3a-INSTIT
 const inventory=JSON.parse(rawInventory) as ReviewInventory;
 const reviewById=new Map(inventory.versions.map(v=>[v.sourceRecord.id,v]));
 type Lang='ro'|'en';
-const fold=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();
 const sections:Record<string,[string,string]>={formations:['Formațiuni politice','Political formations'],administrative:['Unități administrative','Administrative units'],configurations:['Configurații administrative istorice','Historical administrative configurations'],special:['Jurisdicții speciale','Special jurisdictions'],documentary:['Instituții documentare','Documentary institutions'],references:['Referințe documentare','Documentary references'],review:['În curs de calificare','Under review']};
 const typeName=historicalTypeLabel;
 const name=(v:ReviewVersion,lang:Lang)=>historicalNames({family:v.family,sourceKey:v.sourceKey,type:v.sourceRecord.proposedType,original:v.sourceRecord.sourceName})[lang];
@@ -24,7 +24,8 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  const p=useMemo(()=>projectInstitutionalContexts(inventory,time),[time]);
  const nodes=useMemo(()=>new Map(p.forest.nodes.map(n=>[n.id,n])),[p]);
  const order=useMemo(()=>createHistoricalDisplayOrder(p,inventory),[p]);
- const term=fold(query.trim()), visibleSet=new Set(visibleIds);
+ const searchIndex=useMemo(()=>createHistoricalSearchIndex(p,inventory),[p]);
+ const term=foldHistoricalSearch(query), visibleSet=new Set(visibleIds);
  const [opened,setOpened]=useState<Set<string>>(()=>new Set(['romania']));
  const [focus,setFocus]=useState<{id:string}|null>(null);
  const container=useRef<HTMLDivElement>(null);
@@ -52,7 +53,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  const windowsFor=(n:ProjectionNode)=>n.kind==='review_group'&&n.family!=='OHM'?[]:p.forest.documentaryWindows.filter(w=>w.child===(n.kind==='documentary'?n.id:n.sourceKey));
  const relationshipName=(key:string)=>nodes.get(key)?.record?.names[lang]??historicalGroupName(key,lang);
  const parentLink=(n:ProjectionNode)=>n.family==='OHM'?p.forest.edges.find(e=>e.child==='scope:OHM:'+n.sourceKey)?.link.id??null:null;
- const groupMatches=(n:ProjectionNode)=>!term||fold([groupTitle(n),n.sourceKey??'',typeName(n.type,lang),n.id,...n.versions.flatMap(v=>{const r=reviewById.get(v.id);return r?[name(r,'ro'),name(r,'en'),...originalNames(r),r.sourceRecord.period.start??'',r.sourceRecord.period.end??'',v.id]:[];})].join(' ')).includes(term);
+ const groupMatches=(n:ProjectionNode)=>searchIndex.matches(n.id,term);
  const versionRows=(n:ProjectionNode)=>order.versions(n.versions.filter(v=>time.mode==='all'||v.status==='match'||v.status==='uncertain'&&windowsFor(n).length>0));
  const visibleMemo=new Map<string,boolean>();
  function shown(id:string):boolean{
@@ -104,7 +105,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  }
  const norms=p.forest.normativeNodes;
  const normativeRoots=norms.filter(n=>!norms.some(x=>x.id===n.parentId));
- const normativeMatches=normativeRoots.filter(n=>!term||fold([n.name,historicalNormativeName(n.name,'ro'),...norms.filter(c=>c.parentId===n.id).flatMap(c=>[c.name,historicalNormativeName(c.name,'ro')]),'1851'].join(' ')).includes(term));
+ const normativeMatches=normativeRoots.filter(n=>p.contexts.some(c=>c.id==='transylvania'&&matchesHistoricalContext(c,term))||matchesNormativeBranch(n,norms.filter(c=>c.parentId===n.id),term));
  return <div ref={container} className="history-geodata-groups" data-institutional-navigation="3d">
 
   {p.contexts.map(c=>{
