@@ -2514,6 +2514,8 @@ async function atlasInteropSmoke(cdp){
   await p.wait("document.querySelector('.map-area').dataset.comparisonAssets==='0'",'Comparison hidden independently');
   await p.eval("document.querySelector('.atlas-interop input[type=checkbox]').click()");
   await p.wait("document.querySelector('.map-area').dataset.comparisonAssets==='2'",'Comparison restored');
+  await p.wait("performance.getEntriesByType('resource').some(e=>e.name.includes('/data/historical/v1/admin-bridge.json'))",'PRE7-CLEAN.1 active bridge requested');
+  assert.equal(await p.eval("performance.getEntriesByType('resource').filter(e=>/\\/data\\/historical\\/v1\\/(catalog\\.json|supplemental\\/)/.test(e.name)).length"),0,'PRE7-CLEAN.1 no archived HistoGIS catalogue or supplemental requests');
   await p.snap('atlas-interop-'+width+'.png');
   await p.eval("document.querySelector('.atlas-interop-result[data-interop-id=osm-r58974] .atlas-interop-open').click()");
   await p.wait("!!document.querySelector('.entity-title h3')&&!document.querySelector('.atlas-global-tools-panel')",'Navigate to exact ACTUAL card');
