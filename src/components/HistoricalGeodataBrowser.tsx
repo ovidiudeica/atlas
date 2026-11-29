@@ -579,7 +579,7 @@ export function HistoricalGeodataBrowser({
        {rohgis&&year===1930&&(lang==='ro'?' · RoHGIS 1930: 71 județe / 322 plăși / 172 unități urbane (20 municipii / 152 orașe, clasificare documentară)':' · RoHGIS 1930: 71 counties / 322 plăși / 172 urban units (20 municipalities / 152 towns, documentary classification)')}</>:t.loading}
      </p>
    </header>
-   <div className="history-filter-row" role="group" aria-label={lang==='ro'?'Perspectivă de navigare':'Navigation perspective'}>
+   <div className="history-navigation-switch" role="group" aria-label={lang==='ro'?'Perspectivă de navigare':'Navigation perspective'}>
      <button type="button" className="history-navigation-view" data-history-view="institutional" aria-pressed={navigationMode==='institutional'} onClick={()=>setNavigationMode('institutional')}>{lang==='ro'?'Arbore instituțional':'Institutional tree'}</button>
      <button type="button" className="history-navigation-view" data-history-view="legacy" aria-pressed={navigationMode==='legacy'} onClick={()=>setNavigationMode('legacy')}>{lang==='ro'?'Catalog anterior':'Previous catalogue'}</button>
    </div>
