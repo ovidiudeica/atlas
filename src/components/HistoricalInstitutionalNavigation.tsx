@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
+import {createHistoricalDisplayOrder,HISTORICAL_SECTION_ORDER} from '../data/historicalDisplayOrder.mjs';
 import {projectInstitutionalContexts,type ProjectionNode,type ReviewInventory,type ReviewVersion} from '../data/historicalInstitutionalContexts.mjs';
 import {historicalNames,historicalGroupName,historicalTypeLabel,historicalContextLabel,historicalNormativeName} from '../data/historicalTerminology.mjs';
 import {sourceMatches,type TemporalQuery} from '../data/atlasTemporal.mjs';
@@ -10,7 +11,7 @@ const inventory=JSON.parse(rawInventory) as ReviewInventory;
 const reviewById=new Map(inventory.versions.map(v=>[v.sourceRecord.id,v]));
 type Lang='ro'|'en';
 const fold=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();
-const sections:Record<string,[string,string]>={formations:['Formațiuni politice','Political formations'],administrative:['Unități administrative','Administrative units'],special:['Jurisdicții speciale','Special jurisdictions'],documentary:['Instituții documentare','Documentary institutions'],references:['Referințe documentare','Documentary references'],review:['În curs de calificare','Under review']};
+const sections:Record<string,[string,string]>={formations:['Formațiuni politice','Political formations'],administrative:['Unități administrative','Administrative units'],configurations:['Configurații administrative istorice','Historical administrative configurations'],special:['Jurisdicții speciale','Special jurisdictions'],documentary:['Instituții documentare','Documentary institutions'],references:['Referințe documentare','Documentary references'],review:['În curs de calificare','Under review']};
 const typeName=historicalTypeLabel;
 const name=(v:ReviewVersion,lang:Lang)=>historicalNames({family:v.family,sourceKey:v.sourceKey,type:v.sourceRecord.proposedType,original:v.sourceRecord.sourceName})[lang];
 const originalNames=(v:ReviewVersion)=>typeof v.sourceRecord.sourceName==='string'?[v.sourceRecord.sourceName]:[v.sourceRecord.sourceName.ro,v.sourceRecord.sourceName.en];
@@ -21,18 +22,19 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
 }){
  const p=useMemo(()=>projectInstitutionalContexts(inventory,time),[time]);
  const nodes=useMemo(()=>new Map(p.forest.nodes.map(n=>[n.id,n])),[p]);
+ const order=useMemo(()=>createHistoricalDisplayOrder(p,inventory),[p]);
  const term=fold(query.trim()), visibleSet=new Set(visibleIds);
  const [opened,setOpened]=useState<Set<string>>(()=>new Set(['romania']));
  const [focus,setFocus]=useState<string|null>(null);
  const container=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(!focus)return;const target=Array.from(container.current?.querySelectorAll<HTMLElement>('[data-review-node]')??[]).find(el=>el.dataset.reviewNode===focus);if(target){target.scrollIntoView({block:'nearest'});(target.querySelector<HTMLElement>('summary')??target.querySelector<HTMLElement>('.history-version-button'))?.focus();}setFocus(null);},[focus,opened]);
  const toggle=(id:string,open:boolean)=>{if(term)return;setOpened(old=>{if(old.has(id)===open)return old;const next=new Set(old);if(open)next.add(id);else next.delete(id);return next;});};
- const groupTitle=(n:ProjectionNode)=>n.kind==='documentary'?n.record?.names[lang]??n.id:n.kind==='source_group_scope'?historicalGroupName(n.sourceKey??n.id,lang):name(reviewById.get(n.versions[0]?.id)!,lang);
+ const groupTitle=(n:ProjectionNode)=>n.kind==='documentary'?n.record?.names[lang]??n.id:n.kind==='source_group_scope'?historicalGroupName(n.sourceKey??n.id,lang):name(reviewById.get(order.versions(n.versions)[0]?.id)!,lang);
  const windowsFor=(n:ProjectionNode)=>n.kind==='review_group'&&n.family!=='OHM'?[]:p.forest.documentaryWindows.filter(w=>w.child===(n.kind==='documentary'?n.id:n.sourceKey));
  const relationshipName=(key:string)=>nodes.get(key)?.record?.names[lang]??historicalGroupName(key,lang);
  const parentLink=(n:ProjectionNode)=>n.family==='OHM'?p.forest.edges.find(e=>e.child==='scope:OHM:'+n.sourceKey)?.link.id??null:null;
  const groupMatches=(n:ProjectionNode)=>!term||fold([groupTitle(n),n.sourceKey??'',typeName(n.type,lang),n.id,...n.versions.flatMap(v=>{const r=reviewById.get(v.id);return r?[name(r,'ro'),name(r,'en'),...originalNames(r),r.sourceRecord.period.start??'',r.sourceRecord.period.end??'',v.id]:[];})].join(' ')).includes(term);
- const versionRows=(n:ProjectionNode)=>n.versions.filter(v=>time.mode==='all'||v.status==='match'||v.status==='uncertain'&&windowsFor(n).length>0);
+ const versionRows=(n:ProjectionNode)=>order.versions(n.versions.filter(v=>time.mode==='all'||v.status==='match'||v.status==='uncertain'&&windowsFor(n).length>0));
  const visibleMemo=new Map<string,boolean>();
  function shown(id:string):boolean{
   if(visibleMemo.has(id))return visibleMemo.get(id)!;
@@ -56,7 +58,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  }
  function renderNode(id:string):ReactNode{
   const n=nodes.get(id);if(!n||!shown(id))return null;
-  const rows=versionRows(n),windows=windowsFor(n),refIds=(n.reviewRefs??[]).filter(shown);
+  const rows=versionRows(n),windows=windowsFor(n),refIds=order.nodes((n.reviewRefs??[]).filter(shown),'references');
   const qualified=p.forest.edges.find(e=>e.child===id);
   const candidates=p.forest.candidates.filter(c=>rows.some(v=>c.childVersion===v.id));
   // Compress presentation only when no structural or documentary content would be hidden.
@@ -70,7 +72,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
    {n.kind==='source_group_scope'&&refIds.length>0&&<div><p className="history-documentary-label">{lang==='ro'?'Referințe către tipuri și versiuni, nu copii administrativi':'References to types and versions, not administrative children'}</p>{refIds.map(ref=><button type="button" className="history-tree-name" key={ref} onClick={()=>navigate(ref)}>{groupTitle(nodes.get(ref)!)} · {typeName(nodes.get(ref)?.type,lang)}</button>)}</div>}
    {rows.length>0&&<div className="history-review-versions">{rows.map(v=>renderVersion(v,n))}</div>}
    {candidates.length>0&&<ul className="history-documentary-label">{candidates.map(c=><li key={c.link?.id??c.childVersion}>{lang==='ro'?'Relație-sursă, necertificată':'Uncertified source relation'}: {reviewById.get(c.parentVersion??'')?name(reviewById.get(c.parentVersion!)!,lang):c.parentVersion}{c.topologyHold?' · HOLD':''}</li>)}</ul>}
-   {n.children.length>0&&<div className="history-review-children">{n.children.map(child=>renderNode(child))}</div>}
+   {n.children.length>0&&<div className="history-review-children">{order.nodes(n.children).map(child=>renderNode(child))}</div>}
   </details>;
  }
  const norms=p.forest.normativeNodes;
@@ -81,18 +83,17 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   {p.contexts.map(c=>{
    // Keep the projection and its placements unchanged. Only split the displayed root sections.
    const scopeRoots=Object.values(c.sections).flat().filter(id=>nodes.get(id)?.kind==='source_group_scope'&&shown(id));
-   const rootSections=Object.entries(c.sections).flatMap(([key,ids])=>{
-    const normal=ids.filter(id=>nodes.get(id)?.kind!=='source_group_scope'&&shown(id));
-    return key==='review'?[['references',scopeRoots] as const,[key,normal] as const]:[[key,normal] as const];
-   });
+   const rootSections=HISTORICAL_SECTION_ORDER.map(key=>[key,order.nodes(key==='references'?scopeRoots:(c.sections[key]??[]).filter(id=>nodes.get(id)?.kind!=='source_group_scope'&&shown(id)),key)] as const);
    const hasRoh=c.id==='romania'&&showRohgis;
    const hasNorm=c.id==='transylvania'&&normativeMatches.length>0;
    if(!rootSections.some(([,ids])=>ids.length)&&!hasRoh&&!hasNorm)return null;
    return <details key={c.id} className="history-geodata-category history-institutional-cluster" data-institutional-context={c.id} open={Boolean(term)||opened.has(c.id)||hasRoh&&time.mode!=='all'} onToggle={e=>{if(e.target===e.currentTarget)toggle(c.id,e.currentTarget.open);}}>
     <summary><span className="history-category-name">{historicalContextLabel(c.id,lang,c[lang])}</span></summary>
-    {rootSections.map(([key,ids])=>ids.length>0&&<div key={key} className="history-tree-forest" data-review-section={key}><p className="history-documentary-label">{sections[key]?.[lang==='ro'?0:1]??key}</p>{ids.map(id=>renderNode(id))}</div>)}
+    {rootSections.map(([key,ids])=>key==='configurations'?(hasRoh||hasNorm)&&<div key={key} className="history-tree-forest" data-review-section={key}><p className="history-documentary-label">{sections[key][lang==='ro'?0:1]}</p>
     {hasRoh&&<details className="history-catalog-method" data-institutional-snapshot="1930" open={Boolean(term)||time.mode!=='all'||opened.has('rohgis:1930')} onToggle={e=>{if(e.target===e.currentTarget)toggle('rohgis:1930',e.currentTarget.open);}}><summary>{lang==='ro'?'Regatul României — configurația administrativă de referință 1930':'Kingdom of Romania — 1930 reference administrative configuration'}</summary><p className="history-documentary-label">{lang==='ro'?'Perioada declarată a colecției: județe 1929–1938; plăși 1929–1933. Nu este dovadă a hotarelor continue.':'Declared collection period: counties 1929–1938; plăși 1929–1933. Not evidence of continuous boundaries.'}</p>{rohgisTree}</details>}
     {hasNorm&&<details className="history-catalog-method" data-normative-snapshot="1851-05-16" open={Boolean(term)||opened.has('normative:1851')} onToggle={e=>{if(e.target===e.currentTarget)toggle('normative:1851',e.currentTarget.open);}}><summary>{lang==='ro'?'Structura normativă din 16 mai 1851':'Normative structure of 16 May 1851'}</summary><p className="history-documentary-label">{lang==='ro'?'Atestare la publicarea actului; funcționarea efectivă și hotarele nu sunt certificate.':'Attested at publication; operation and boundaries not certified.'}</p>{normativeMatches.map(n=><details key={n.id}><summary title={n.name}>{historicalNormativeName(n.name,lang)} · {typeName(n.kind,lang)}</summary><ul>{norms.filter(c=>c.parentId===n.id).map(c=><li key={c.id} title={c.name}>{historicalNormativeName(c.name,lang)} · {typeName(c.kind,lang)}{historicalNormativeName(c.name,lang)!==c.name&&<small> ({c.name})</small>}</li>)}</ul></details>)}</details>}
+    </div>:ids.length>0&&<div key={key} className="history-tree-forest" data-review-section={key}><p className="history-documentary-label">{sections[key]?.[lang==='ro'?0:1]??key}</p>{ids.map(id=>renderNode(id))}</div>)}
+
    </details>;
   })}
   <details className="history-inventory-information">
