@@ -39,8 +39,8 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  useEffect(()=>{if(!focus)return;const target=Array.from(container.current?.querySelectorAll<HTMLElement>('[data-review-node]')??[]).find(el=>el.dataset.reviewNode===focus);if(target){target.scrollIntoView({block:'nearest'});target.querySelector<HTMLElement>('summary')?.focus();}setFocus(null);},[focus,opened]);
  const toggle=(id:string,open:boolean)=>{if(term)return;setOpened(old=>{if(old.has(id)===open)return old;const next=new Set(old);if(open)next.add(id);else next.delete(id);return next;});};
  const groupTitle=(n:ProjectionNode)=>n.kind==='documentary'?n.record?.names[lang]??n.id:n.kind==='source_group_scope'?short(n.sourceKey??n.id):name(reviewById.get(n.versions[0]?.id)!,lang);
- const windowsFor=(n:ProjectionNode)=>p.forest.documentaryWindows.filter(w=>w.child===(n.kind==='documentary'?n.id:n.sourceKey));
- const parentLink=(n:ProjectionNode)=>p.forest.edges.find(e=>e.child==='scope:OHM:'+n.sourceKey)?.link.id??null;
+ const windowsFor=(n:ProjectionNode)=>n.kind==='review_group'&&n.family!=='OHM'?[]:p.forest.documentaryWindows.filter(w=>w.child===(n.kind==='documentary'?n.id:n.sourceKey));
+ const parentLink=(n:ProjectionNode)=>n.family==='OHM'?p.forest.edges.find(e=>e.child==='scope:OHM:'+n.sourceKey)?.link.id??null:null;
  const groupMatches=(n:ProjectionNode)=>!term||fold([groupTitle(n),n.sourceKey??'',typeName(n.type,lang),n.id,...n.versions.flatMap(v=>{const r=reviewById.get(v.id);return r?[name(r,'ro'),name(r,'en'),r.sourceRecord.period.start??'',r.sourceRecord.period.end??'',v.id]:[];})].join(' ')).includes(term);
  const versionRows=(n:ProjectionNode)=>n.versions.filter(v=>time.mode==='all'||v.status==='match'||v.status==='uncertain'&&windowsFor(n).length>0);
  const visibleMemo=new Map<string,boolean>();
@@ -89,7 +89,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
    const rootSections=Object.entries(c.sections).map(([key,ids])=>[key,ids.filter(shown)] as const);
    const hasRoh=c.id==='romania'&&showRohgis;
    const hasNorm=c.id==='transylvania'&&normativeMatches.length>0;
-   if(!rootSections.some(([,ids])=>ids.length)||false){if(!hasRoh&&!hasNorm)return null;}
+   if(!rootSections.some(([,ids])=>ids.length)&&!hasRoh&&!hasNorm)return null;
    return <details key={c.id} className="history-geodata-category history-institutional-cluster" data-institutional-context={c.id} open={Boolean(term)||opened.has(c.id)||hasRoh&&time.mode!=='all'} onToggle={e=>{if(e.target===e.currentTarget)toggle(c.id,e.currentTarget.open);}}>
     <summary><span className="history-category-name">{c[lang]}</span></summary>
     {rootSections.map(([key,ids])=>ids.length>0&&<div key={key} className="history-tree-forest"><p className="history-documentary-label">{sections[key]?.[lang==='ro'?0:1]??key}</p>{ids.map(id=>renderNode(id))}</div>)}
