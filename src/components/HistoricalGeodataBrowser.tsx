@@ -510,7 +510,7 @@ export function HistoricalGeodataBrowser({
    <header className="history-catalog-heading">
      <div className="history-catalog-heading-row">
        <h3>{headings.title}</h3>
-       {navigationMode==='institutional'&&tree&&<span className="history-catalog-mark" role="status" title={headings.visible}>{visibleIds.length} {lang==='ro'?'active':'selected'}</span>}
+       {navigationMode==='institutional'&&tree&&<span className="history-catalog-mark" role="status" title={headings.visible}>{visibleIds.length} {lang==='ro'?'pe hartă':'on map'}</span>}
      </div>
      {(navigationMode==='legacy'||!tree)&&<p className="history-catalog-stat" role="status">
        {tree?<>{tree.groupCount} {headings.groups} · {tree.sourceVersionCount} {headings.versions}
@@ -531,10 +531,10 @@ export function HistoricalGeodataBrowser({
          placeholder={headings.searchHint} autoComplete="off"
          onChange={event=>setQuery(event.target.value)}/>
        {query&&<button type="button" className="history-search-clear"
-         onClick={()=>setQuery('')} aria-label={headings.clear} title={headings.clear}>×</button>}
+         onClick={event=>{setQuery('');event.currentTarget.parentElement?.querySelector('input')?.focus();}} aria-label={headings.clear} title={headings.clear}>×</button>}
      </div>
      <div className="history-filter-row">
-       <label className="history-filter-year">{headings.year}
+       <label className="history-filter-year">{yearOnly?headings.year:(lang==='ro'?'An de referință':'Reference year')}
          <input type="number" min={1000} max={2100} value={yearDraft}
            onChange={event=>{
              const raw=event.target.value;
@@ -548,11 +548,11 @@ export function HistoricalGeodataBrowser({
        <label className="history-filter-checkbox">
          <input type="checkbox" checked={yearOnly}
            onChange={event=>setYearFilter(event.target.checked)}/>
-         <span>{lang==='ro'?'Filtru temporal':'Temporal filter'}</span>
+         <span>{lang==='ro'?'Aplică perioada':'Filter by period'}</span>
        </label>
      </div>
      <details className="history-advanced-controls" open={navigationMode==='legacy'||advancedOpen} onToggle={event=>{if(event.target===event.currentTarget&&navigationMode!=='legacy')setAdvancedOpen(event.currentTarget.open);}}>
-       <summary><span>{lang==='ro'?'Filtre temporale avansate':'Advanced time filters'}</span><small> · {time.mode==='all'?(lang==='ro'?'Toate perioadele':'All periods'):time.mode==='date'?time.date:year}</small></summary>
+       <summary><span>{lang==='ro'?'Dată exactă și perioadă':'Exact date and period'}</span><small className="history-time-status" data-time-mode={time.mode}> {time.mode==='all'?(lang==='ro'?'Toate perioadele':'All periods'):time.mode==='date'?time.date:year}</small></summary>
      <div className="history-exact-date">
        <label>{lang==='ro'?'Dată exactă':'Exact date'} <input type="date" min="1000-01-01" max="2100-12-31" value={time.date??''} onChange={event=>{
          const iso=event.target.value,b=dateBounds(iso),y=Number(iso.slice(0,4));
@@ -631,8 +631,8 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
  return <section className="detail-content history-entity-detail">
    <div className="entity-card" key={entry.id}>
      <header className="entity-title">
-       <span className="flag flag--coat" aria-hidden="true">◇</span>
-       <div><h3>{institutionalLabel}</h3><small>{dateLabel(entry,lang)}</small></div>
+       <div><p className="history-card-family">{entry.sourceFamily==='ROHGIS'?'RoHGIS':entry.sourceFamily}</p>
+        <h3>{institutionalLabel}</h3><small>{dateLabel(entry,lang)}</small></div>
      </header>
      <p className="source-caveat"><strong>{t.warning}</strong></p>
      {!eligible&&<p className="source-caveat" role="status">{lang==='ro'?'Geometria nu este afișată în perspectiva temporală selectată; fișa rămâne consultabilă.':'Geometry is not displayed in the selected temporal perspective; the record remains available.'}</p>}
@@ -647,8 +647,16 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
          <dt>{lang==='ro'?'Tip instituțional (editorial)':'Institutional type (editorial)'}</dt><dd>{historicalTypeLabel(historicalEntryType(entry),lang)}</dd>
          <dt>{t.kind}</dt><dd>{entry.sourceType||'—'}{entry.sourceRank&&<small> ({lang==='ro'?'rang-sursă':'source rank'} {entry.sourceRank})</small>}</dd>
          <dt>{lang==='ro'?'Denumiri originale de sursă':'Original source names'}</dt><dd>{entry.displayName.ro===entry.displayName.en?entry.displayName.ro:<>{entry.displayName.ro} <small>(RO)</small> / {entry.displayName.en} <small>(EN)</small></>}<small> · {lang==='ro'?'Eticheta editorială nu certifică identitatea sau tipul instituțional.':'Editorial label does not certify identity or institutional type.'}</small></dd>
+       </dl>
+     </EntityCardSection>
+     <EntityCardSection title={lang==='ro'?'Versiune temporală și geometrie':'Temporal version and geometry'} kind="cartographic">
+       <dl className="metadata">
          <dt>{t.period}</dt><dd>{dateLabel(entry,lang)} ({t.uncertain})</dd>
          <dt>{t.geometry}</dt><dd>{entry.geometryId}</dd>
+       </dl>
+     </EntityCardSection>
+     {(sourceReportedParent||parentEvidence)&&<EntityCardSection title={lang==='ro'?'Relații administrative documentate':'Documented administrative relationships'} kind="administrative">
+       <dl className="metadata">
          {sourceReportedParent&&<>
            <dt>{lang==='ro'?'Părinte declarat de RoHGIS':'RoHGIS-reported parent'}</dt>
            <dd>{sourceReportedParent}<small> ({lang==='ro'?'din atributele sursei, fără certificarea juridică a hotarului':'source attribute only, without legal boundary certification'})</small></dd>
@@ -661,7 +669,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
            </dd>
          </>}
        </dl>
-     </EntityCardSection>
+     </EntityCardSection>}
      {entry.sourceFamily==='ROHGIS'&&!urban&&<Suspense fallback={null}><HistoricalInstitutionalEvidence entry={entry} lang={lang}/></Suspense>}
      {urban&&<EntityCardSection title={lang==='ro'?'Clasificare administrativă documentară':'Documentary administrative classification'} kind="administrative">
        <dl className="metadata">

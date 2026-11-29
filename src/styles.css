@@ -1155,3 +1155,50 @@
   [data-institutional-navigation] .history-tree-version-row .history-version-button,
   [data-institutional-navigation] .history-review-reference {min-height:46px}
 }
+
+/* Institutional browsing keeps temporal versions and documentary branches distinct. */
+[data-institutional-navigation] .history-tree-forest>h4 {
+  padding-block:7px 4px;
+  border-block-start:1px solid #dbe6de;
+  color:#2e583f;
+}
+[data-institutional-navigation] .history-tree-forest:first-of-type>h4 {
+  border-block-start:0;
+}
+[data-institutional-navigation] .history-branch-label {
+  margin:7px 5px 3px;
+  color:#42624e;
+  font-size:11px;
+  font-weight:700;
+  line-height:1.35;
+}
+[data-institutional-navigation] [data-review-section=references] {
+  background:#f4f7f4;
+}
+[data-institutional-navigation] .history-review-count {
+  padding-inline:5px;
+  border-radius:4px;
+  background:#e4ede7;
+  color:#284a37;
+}
+[data-institutional-navigation] [data-geometry-visible=true] {
+  border-inline-start:2px solid #426f52;
+  background:#eef5ef;
+}
+.history-advanced-controls .history-time-status {
+  margin-inline-start:4px;
+  color:#355344;
+  font-variant-numeric:tabular-nums;
+}
+.history-advanced-controls .history-time-status[data-time-mode]:not([data-time-mode=all]) {
+  padding:2px 5px;
+  border-radius:4px;
+  background:#dbece0;
+  font-weight:700;
+}
+.history-entity-detail .history-card-family {
+  margin:0 0 4px;
+  color:#42624e;
+  font-size:11px;
+  font-weight:700;
+}

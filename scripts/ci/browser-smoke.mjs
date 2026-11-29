@@ -2306,6 +2306,12 @@ async function institutionalNavigationSmoke(cdp){
   await p.snap('hist-ui-6b-default-ro-'+width+'.png');
   const search=async value=>p.eval("(()=>{const el=document.querySelector('"+panel+" #history-catalog-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
 
+  await search('atlas-hist-ui-7b-no-record');
+  const empty=sel+' .history-catalog-empty[role=status]';
+  await p.wait("!!document.querySelector("+JSON.stringify(empty)+")","7b: empty temporal search is announced");
+  await p.eval("document.querySelector("+JSON.stringify(pane+' .history-search-clear')+").click()");
+  await p.wait("document.activeElement?.id==='history-catalog-search'&&!document.querySelector("+JSON.stringify(empty)+")","7b: clear search restores the tree and keyboard focus");
+
   // 6f.1: all search classes return identical physical node/version IDs in RO and EN.
   const searchState=async()=>p.eval("(()=>{const root=document.querySelector("+JSON.stringify(sel)+");return {contexts:[...root.querySelectorAll('[data-institutional-context]')].map(n=>n.dataset.institutionalContext),nodes:[...root.querySelectorAll('[data-review-node]')].map(n=>n.dataset.reviewNode),versions:[...root.querySelectorAll('[data-review-version]')].map(n=>n.dataset.reviewVersion),normative:[...root.querySelectorAll('[data-normative-snapshot] details > summary, [data-normative-snapshot] li')].map(n=>n.title),rohgis:[...root.querySelectorAll('.history-rohgis-tree .history-tree-name')].map(n=>n.textContent)};})()");
   const probes=[
@@ -2350,6 +2356,7 @@ async function institutionalNavigationSmoke(cdp){
   assert.equal(densityRO.repeated,2,'6e: exact duplicate names compressed');
   assert.equal(densityRO.hiddenNames,2,'6e: accessible names visually suppressed only');
   assert.ok(densityRO.accessible&&densityRO.targets.every(h=>h>=(mobile?46:44)),'6e: version controls retain dates and minimum target heights');
+  assert.ok(await p.eval("document.querySelector("+JSON.stringify(principal)+").closest('[data-review-node]').querySelector('.history-branch-label')?.textContent.includes('Versiuni temporale')"),"7b: versions have a separate heading");
   await p.snap('hist-ui-6e-density-ro-'+width+'.png');
 
 
