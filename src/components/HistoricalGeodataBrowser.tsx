@@ -593,7 +593,7 @@ export function HistoricalGeodataBrowser({
          if(!iso){onTime(temporalQuery('year',year));return;}
          if(b?.precision==='day'&&y>=1000&&y<=2100)onTime(temporalQuery('date',y,iso));
        }}/></label>
-       <button type="button" className="history-rohgis-jump" aria-pressed={time.mode==='all'} onClick={()=>onTime(temporalQuery('all',year))}>{lang==='ro'?'Toate perioadele':'All periods'}</button>
+       <button type="button" className="history-all-periods" aria-pressed={time.mode==='all'} onClick={()=>onTime(temporalQuery('all',year))}>{lang==='ro'?'Toate perioadele':'All periods'}</button>
      </div>
      <p className="history-documentary-label" role="status" data-temporal-context={time.mode}>{time.mode==='all'?(lang==='ro'?'Toate versiunile; relații istorice în fișe, fără părinte temporal proiectat.':'All versions; historical relationships in records, no projected temporal parent.'):time.mode==='date'?(lang==='ro'?'Data selectată: ':'Selected date: ')+time.date:(lang==='ro'?'Suprapunere cu anul calendaristic: ':'Calendar-year overlap: ')+year}</p>
      {rohgis&&tree&&<button type="button" className="history-rohgis-jump" onClick={openRohgis1930}>
