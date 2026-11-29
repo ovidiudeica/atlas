@@ -6,7 +6,7 @@ import {loadRohgis1930Catalog,toRohgisGeodataEntry,loadRohgis1930Feature} from '
 import {loadSupplementalCatalog,loadSupplementalFeature} from '../data/historicalSupplemental.mjs';
 import {validateDocumentaryParents,type HistoricalDocumentaryParent,type HistoricalDocumentaryParentRegistry} from '../data/historicalOhmTree.mjs';
 import {validateHistoricalAdminBridge,navigationTargetForBridge,type HistoricalAdminLink} from '../data/historicalAdminBridge.mjs';
-import {institutionalSlices} from '../data/historicalInstitutionalView.mjs';
+import {historicalEntryNames} from '../data/historicalTerminology.mjs';
 import {makeSearchRecord,searchAtlas,auditedPair,type SearchRecord,type ComparisonRecord} from '../data/atlasInterop.mjs';
 import type {HistoricalGeodataSelection} from './HistoricalGeodataBrowser';
 type Result=SearchRecord&{sourceEntityId?:string;load?:()=>Promise<ComparisonRecord>;open:()=>Promise<void>|void};
@@ -29,8 +29,8 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
   let active=true;
   // Index only; geometry shards are fetched on explicit open or comparison.
   const make=(entry:GeodataSourceEntry,load:()=>Promise<GeodataSourceFeature>,sourceEntityId?:string):Result=>{
-   const labels=entry.sourceFamily==='OHM'?institutionalSlices(entry.sourceGroup,[entry])[0]?.label:undefined;
-   const record=makeSearchRecord({module:'historical',id:entry.id,names:labels??entry.displayName,family:entry.sourceFamily,
+   const labels=historicalEntryNames(entry);
+   const record=makeSearchRecord({module:'historical',id:entry.id,names:labels,family:entry.sourceFamily,
     terms:[entry.displayName.ro,entry.displayName.en,entry.sourceGroup,entry.sourceType,entry.sourceExternalId,entry.sourceRelationId,sourceEntityId,entry.urbanClassification?.pointAlias],
     period:entry.sourcePeriod,geometryId:entry.geometryId});
    return {...record,sourceEntityId,load:async()=>({...record,geometryId:entry.geometryId,sourceEntityId,feature:await load()}),

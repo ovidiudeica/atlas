@@ -12,6 +12,7 @@ import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './dat
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
 import {DEFAULT_TEMPORAL_QUERY,sourceMatches,type TemporalQuery} from './data/atlasTemporal.mjs';
+import {historicalEntryNames} from './data/historicalTerminology.mjs';
 import { TerritorialSymbolImage } from './components/TerritorialSymbolImage';
 import { SymbolAuditSummary } from './components/SymbolAuditSummary';
 import { symbolAuditFor } from './data/symbolAudit.mjs';
@@ -473,7 +474,7 @@ export default function App() {
   const historicalSourceCardActive = Boolean(historicalGeodataSelection && selectedModule==='historical');
   const historicalCardActive = historicalSourceCardActive;
   const shownCardName = historicalSourceCardActive&&historicalGeodataSelection ?
-    historicalGeodataSelection.entry.displayName[lang] :
+    historicalEntryNames(historicalGeodataSelection.entry)[lang] :
     currentNode ? cardNameOf(currentNode,lang) : null;
   const cardRoles=currentNode?entityCardRoles(currentNode):null;
   // These are presentation-tree children for the ACTIVE tree view, never
@@ -1342,7 +1343,7 @@ export default function App() {
   const headerCoatSrc=currentNode?coatImageForEntity(currentNode,import.meta.env.BASE_URL):null;
   const historicalDetails=historicalSourceCardActive&&historicalGeodataSelection?
     <HistoricalGeodataEntityCard selection={historicalGeodataSelection}
-      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata} onRelated={()=>openInterop(historicalGeodataSelection.entry.displayName[lang])}/> : null;
+      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata} onRelated={()=>openInterop(historicalEntryNames(historicalGeodataSelection.entry)[lang])}/> : null;
   const details=<section className="detail-content">
     {currentNode?<div className="entity-card" key={currentNode.id}>
       <header className="entity-title">

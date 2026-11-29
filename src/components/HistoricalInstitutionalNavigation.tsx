@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {projectInstitutionalContexts,type ProjectionNode,type ReviewInventory,type ReviewVersion} from '../data/historicalInstitutionalContexts.mjs';
+import {historicalNames,historicalGroupName,historicalTypeLabel,historicalContextLabel,historicalNormativeName} from '../data/historicalTerminology.mjs';
 import {sourceMatches,type TemporalQuery} from '../data/atlasTemporal.mjs';
 import type {GeodataSourceEntry} from '../data/historicalGeodata.mjs';
 import rawInventory from '../../docs/historical/classification/HIST-UI.3a-INSTITUTIONAL-REVIEW.json?raw';
@@ -9,22 +10,10 @@ const inventory=JSON.parse(rawInventory) as ReviewInventory;
 const reviewById=new Map(inventory.versions.map(v=>[v.sourceRecord.id,v]));
 type Lang='ro'|'en';
 const fold=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();
-const short=(s:string)=>s.split('/').at(-1)??s;
-const types:Record<string,[string,string]>={
- kingdom:['Regat','Kingdom'],principality:['Principat','Principality'],grand_principality:['Mare principat','Grand principality'],
- united_principalities:['Principate unite','United principalities'],duchy:['Ducat','Duchy'],union_republic:['Republică unională','Union republic'],
- composite_monarchy:['Monarhie compozită','Composite monarchy'],empire:['Imperiu','Empire'],
- county_judet:['Județ','County (județ)'],county_comitat:['Comitat','County (comitat)'],county_type_review:['Tip comitat/județ în revizuire','County type under review'],
- seat:['Scaun','Seat'],district:['District','District'],district_captaincy:['Căpitănie districtuală','District captaincy'],
- plasa:['Plasă','Plasă'],municipality:['Municipiu — propus','Municipality — proposed'],town:['Oraș — propus','Town — proposed'],
- statutory_city:['Oraș statutar','Statutory city'],oblast:['Regiune administrativă','Oblast'],banate:['Banat','Banate'],
- governorate:['Guvernorat','Governorate'],voivodeship:['Voievodat','Voivodeship'],
- military_district:['District militar','Military district'],military_frontier:['Frontieră militară','Military frontier'],
- territorial_jurisdiction_type_review:['Tip jurisdicțional în revizuire','Jurisdiction type under review'],kingdom_type_review:['Regat — tip contestat','Kingdom — disputed type']
-};
 const sections:Record<string,[string,string]>={formations:['Formațiuni politice','Political formations'],administrative:['Unități administrative','Administrative units'],special:['Jurisdicții speciale','Special jurisdictions'],documentary:['Instituții documentare','Documentary institutions'],review:['În curs de calificare','Under review']};
-const typeName=(kind:string|undefined,lang:Lang)=>kind?(types[kind]?.[lang==='ro'?0:1]??kind.replaceAll('_',' ')):'';
-const name=(v:ReviewVersion,lang:Lang)=>typeof v.sourceRecord.sourceName==='string'?v.sourceRecord.sourceName:v.sourceRecord.sourceName[lang];
+const typeName=historicalTypeLabel;
+const name=(v:ReviewVersion,lang:Lang)=>historicalNames({family:v.family,sourceKey:v.sourceKey,type:v.sourceRecord.proposedType,original:v.sourceRecord.sourceName})[lang];
+const originalNames=(v:ReviewVersion)=>typeof v.sourceRecord.sourceName==='string'?[v.sourceRecord.sourceName]:[v.sourceRecord.sourceName.ro,v.sourceRecord.sourceName.en];
 const statusLabel=(s:string,lang:Lang)=>s==='uncertain'?(lang==='ro'?'datare incertă':'uncertain dating'):s==='outside'?(lang==='ro'?'în afara perioadei':'outside period'):'';
 export function HistoricalInstitutionalNavigation({time,lang,query,entries,selectedId,visibleIds,busy,onSelect,onToggle,rohgisTree,showRohgis}:{
  time:TemporalQuery;lang:Lang;query:string;entries:ReadonlyMap<string,GeodataSourceEntry>;selectedId:string|null;visibleIds:string[];busy:boolean;
@@ -38,10 +27,11 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  const container=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(!focus)return;const target=Array.from(container.current?.querySelectorAll<HTMLElement>('[data-review-node]')??[]).find(el=>el.dataset.reviewNode===focus);if(target){target.scrollIntoView({block:'nearest'});target.querySelector<HTMLElement>('summary')?.focus();}setFocus(null);},[focus,opened]);
  const toggle=(id:string,open:boolean)=>{if(term)return;setOpened(old=>{if(old.has(id)===open)return old;const next=new Set(old);if(open)next.add(id);else next.delete(id);return next;});};
- const groupTitle=(n:ProjectionNode)=>n.kind==='documentary'?n.record?.names[lang]??n.id:n.kind==='source_group_scope'?short(n.sourceKey??n.id):name(reviewById.get(n.versions[0]?.id)!,lang);
+ const groupTitle=(n:ProjectionNode)=>n.kind==='documentary'?n.record?.names[lang]??n.id:n.kind==='source_group_scope'?historicalGroupName(n.sourceKey??n.id,lang):name(reviewById.get(n.versions[0]?.id)!,lang);
  const windowsFor=(n:ProjectionNode)=>n.kind==='review_group'&&n.family!=='OHM'?[]:p.forest.documentaryWindows.filter(w=>w.child===(n.kind==='documentary'?n.id:n.sourceKey));
+ const relationshipName=(key:string)=>nodes.get(key)?.record?.names[lang]??historicalGroupName(key,lang);
  const parentLink=(n:ProjectionNode)=>n.family==='OHM'?p.forest.edges.find(e=>e.child==='scope:OHM:'+n.sourceKey)?.link.id??null:null;
- const groupMatches=(n:ProjectionNode)=>!term||fold([groupTitle(n),n.sourceKey??'',typeName(n.type,lang),n.id,...n.versions.flatMap(v=>{const r=reviewById.get(v.id);return r?[name(r,'ro'),name(r,'en'),r.sourceRecord.period.start??'',r.sourceRecord.period.end??'',v.id]:[];})].join(' ')).includes(term);
+ const groupMatches=(n:ProjectionNode)=>!term||fold([groupTitle(n),n.sourceKey??'',typeName(n.type,lang),n.id,...n.versions.flatMap(v=>{const r=reviewById.get(v.id);return r?[name(r,'ro'),name(r,'en'),...originalNames(r),r.sourceRecord.period.start??'',r.sourceRecord.period.end??'',v.id]:[];})].join(' ')).includes(term);
  const versionRows=(n:ProjectionNode)=>n.versions.filter(v=>time.mode==='all'||v.status==='match'||v.status==='uncertain'&&windowsFor(n).length>0);
  const visibleMemo=new Map<string,boolean>();
  function shown(id:string):boolean{
@@ -59,7 +49,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
    <input type="checkbox" checked={visibleSet.has(v.id)} disabled={busy||!enabled}
     aria-label={(lang==='ro'?'Afișează geometria ':'Show geometry ')+name(r,lang)} onChange={e=>onToggle(v.id,e.target.checked)}/>
    <button type="button" className={'history-version-button'+(selectedId===v.id?' is-selected':'')} disabled={busy||!entry} onClick={()=>onSelect(v.id,parentLink(n))}>
-    <span className="history-version-details"><span>{name(r,lang)}</span><span className="history-version-period">{r.sourceRecord.period.start??'?'} — {r.sourceRecord.period.end??'?'}</span>
+    <span className="history-version-details"><span title={originalNames(r).join(' / ')}>{name(r,lang)}</span><span className="history-version-period">{r.sourceRecord.period.start??'?'} — {r.sourceRecord.period.end??'?'}</span>
     <small>{r.family} · {statusLabel(v.status,lang)||typeName(r.sourceRecord.proposedType,lang)}</small></span>
    </button>
   </div>;
@@ -73,7 +63,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
    style={{marginLeft:Math.min(depth,4)*6}} open={Boolean(term)||opened.has(id)} onToggle={e=>{if(e.target===e.currentTarget)toggle(id,e.currentTarget.open);}}>
    <summary title={n.id}><span>{groupTitle(n)}</span>{n.type&&<small> · {typeName(n.type,lang)}</small>}{n.kind==='source_group_scope'&&<small> · {lang==='ro'?'grup documentar':'documentary scope'}</small>}{n.kind==='documentary'&&<small> · DOC</small>}{qualified&&<small> · ✓</small>}{rows.length>0&&<small> · {rows.length}</small>}</summary>
    {n.record?.documentedWindows.map(w=><p className="history-documentary-label" key={w.start+w.end}>{w.start} — {w.end} · {lang==='ro'?'fereastră documentară':'documentary window'}</p>)}
-   {n.kind!=='review_group'&&windows.length>0&&<ul className="history-documentary-label">{windows.map(w=><li key={w.id}>{w.parent} · {w.start} — {w.end}</li>)}</ul>}
+   {n.kind!=='review_group'&&windows.length>0&&<ul className="history-documentary-label">{windows.map(w=><li key={w.id}>{relationshipName(w.parent)} · {w.start} — {w.end}</li>)}</ul>}
    {n.kind==='source_group_scope'&&refIds.length>0&&<div><p className="history-documentary-label">{lang==='ro'?'Referințe către tipuri și versiuni, nu copii administrativi':'References to types and versions, not administrative children'}</p>{refIds.map(ref=><button type="button" className="history-tree-name" key={ref} onClick={()=>navigate(ref)}>{groupTitle(nodes.get(ref)!)} · {typeName(nodes.get(ref)?.type,lang)}</button>)}</div>}
    {rows.map(v=>renderVersion(v,n))}
    {candidates.length>0&&<ul className="history-documentary-label">{candidates.map(c=><li key={c.link?.id??c.childVersion}>{lang==='ro'?'Relație-sursă, necertificată':'Uncertified source relation'}: {reviewById.get(c.parentVersion??'')?name(reviewById.get(c.parentVersion!)!,lang):c.parentVersion}{c.topologyHold?' · HOLD':''}</li>)}</ul>}
@@ -82,7 +72,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  }
  const norms=p.forest.normativeNodes;
  const normativeRoots=norms.filter(n=>!norms.some(x=>x.id===n.parentId));
- const normativeMatches=normativeRoots.filter(n=>!term||fold(n.name+' '+norms.filter(c=>c.parentId===n.id).map(c=>c.name).join(' ')+' 1851').includes(term));
+ const normativeMatches=normativeRoots.filter(n=>!term||fold([n.name,historicalNormativeName(n.name,'ro'),...norms.filter(c=>c.parentId===n.id).flatMap(c=>[c.name,historicalNormativeName(c.name,'ro')]),'1851'].join(' ')).includes(term));
  return <div ref={container} className="history-geodata-groups" data-institutional-navigation="3d">
 
   {p.contexts.map(c=>{
@@ -91,10 +81,10 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
    const hasNorm=c.id==='transylvania'&&normativeMatches.length>0;
    if(!rootSections.some(([,ids])=>ids.length)&&!hasRoh&&!hasNorm)return null;
    return <details key={c.id} className="history-geodata-category history-institutional-cluster" data-institutional-context={c.id} open={Boolean(term)||opened.has(c.id)||hasRoh&&time.mode!=='all'} onToggle={e=>{if(e.target===e.currentTarget)toggle(c.id,e.currentTarget.open);}}>
-    <summary><span className="history-category-name">{c[lang]}</span></summary>
+    <summary><span className="history-category-name">{historicalContextLabel(c.id,lang,c[lang])}</span></summary>
     {rootSections.map(([key,ids])=>ids.length>0&&<div key={key} className="history-tree-forest"><p className="history-documentary-label">{sections[key]?.[lang==='ro'?0:1]??key}</p>{ids.map(id=>renderNode(id))}</div>)}
     {hasRoh&&<details className="history-catalog-method" data-institutional-snapshot="1930" open={Boolean(term)||time.mode!=='all'||opened.has('rohgis:1930')} onToggle={e=>{if(e.target===e.currentTarget)toggle('rohgis:1930',e.currentTarget.open);}}><summary>{lang==='ro'?'Regatul României — configurația administrativă de referință 1930':'Kingdom of Romania — 1930 reference administrative configuration'}</summary><p className="history-documentary-label">{lang==='ro'?'Perioada declarată a colecției: județe 1929–1938; plăși 1929–1933. Nu este dovadă a hotarelor continue.':'Declared collection period: counties 1929–1938; plăși 1929–1933. Not evidence of continuous boundaries.'}</p>{rohgisTree}</details>}
-    {hasNorm&&<details className="history-catalog-method" data-normative-snapshot="1851-05-16" open={Boolean(term)||opened.has('normative:1851')} onToggle={e=>{if(e.target===e.currentTarget)toggle('normative:1851',e.currentTarget.open);}}><summary>{lang==='ro'?'Structura normativă din 16 mai 1851':'Normative structure of 16 May 1851'}</summary><p className="history-documentary-label">{lang==='ro'?'Atestare la publicarea actului; funcționarea efectivă și hotarele nu sunt certificate.':'Attested at publication; operation and boundaries not certified.'}</p>{normativeMatches.map(n=><details key={n.id}><summary>{n.name} · Kreis</summary><ul>{norms.filter(c=>c.parentId===n.id).map(c=><li key={c.id}>{c.name}</li>)}</ul></details>)}</details>}
+    {hasNorm&&<details className="history-catalog-method" data-normative-snapshot="1851-05-16" open={Boolean(term)||opened.has('normative:1851')} onToggle={e=>{if(e.target===e.currentTarget)toggle('normative:1851',e.currentTarget.open);}}><summary>{lang==='ro'?'Structura normativă din 16 mai 1851':'Normative structure of 16 May 1851'}</summary><p className="history-documentary-label">{lang==='ro'?'Atestare la publicarea actului; funcționarea efectivă și hotarele nu sunt certificate.':'Attested at publication; operation and boundaries not certified.'}</p>{normativeMatches.map(n=><details key={n.id}><summary title={n.name}>{historicalNormativeName(n.name,lang)} · {typeName(n.kind,lang)}</summary><ul>{norms.filter(c=>c.parentId===n.id).map(c=><li key={c.id} title={c.name}>{historicalNormativeName(c.name,lang)} · {typeName(c.kind,lang)}{historicalNormativeName(c.name,lang)!==c.name&&<small> ({c.name})</small>}</li>)}</ul></details>)}</details>}
    </details>;
   })}
   <details className="history-inventory-information">
