@@ -1,5 +1,6 @@
 import {Fragment,lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
+import {foldHistoricalSearch,matchesRohgisSearch} from '../data/historicalSearch.mjs';
 import {compareRohgisNames} from '../data/historicalDisplayOrder.mjs';
 import {historicalEntryNames,historicalEntryType,historicalTypeLabel,historicalContextLabel,historicalGroupName} from '../data/historicalTerminology.mjs';
 import {groupEvidenceStatus,hasInstitutionalSlices,institutionalSlices} from '../data/historicalInstitutionalView.mjs';
@@ -82,7 +83,7 @@ const labels={
     indexed:'OHM versions'
   }
 };
-const foldedSearch=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();
+const foldedSearch=foldHistoricalSearch;
 
 const dateLabel=(e:GeodataSourceEntry,lang:Locale)=>
   e.sourcePeriod.kind==='undated'?(lang==='ro'?'Datare neverificată':'Undated / unverified'):
@@ -223,8 +224,7 @@ export function HistoricalGeodataBrowser({
    }
    return [...map.values()].sort((a,b)=>compareRohgisNames(a.county,b.county));
  },[rohgis,year,time.mode]);
- const matchesRohgis=(x:string)=>!term||foldedSearch(x).includes(term);
- const matchesRohgisVersion=(v:Rohgis1930Version)=>[v.nameRo,v.entityId,v.versionId,v.start,v.end].some(matchesRohgis)||Boolean(v.urbanClassification&&[v.urbanClassification.pointAlias??'',v.urbanClassification.subtype,urbanSubtypeLabel(v.urbanClassification.subtype,'en'),v.urbanClassification.subtype==='municipiu'?'municipii municipalities':'orașe towns'].some(matchesRohgis));
+ const matchesRohgisVersion=(v:Rohgis1930Version)=>matchesRohgisSearch(v,term);
  const hasRohgisMatch=rohgisCounties.some(group=>
    matchesRohgisVersion(group.county)||[...group.plasi,...group.urban].some(v=>matchesRohgisVersion(v)));
  const filteredRoots=useMemo(()=>{
