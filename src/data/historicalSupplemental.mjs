@@ -6,6 +6,9 @@
  */
 import {sourceMatches,evidenceMatches} from './atlasTemporal.mjs';
 export const SUPPLEMENTAL_SCHEMA='atlas-historical-supplemental-v1';
+// HIST-GEO-CLEAN.1 — only OHM/RoHGIS may provide active historical polygons in phase one.
+// Supplemental source registers remain documentary evidence; no supplemental polygon is admitted.
+export const HISTORICAL_GEOMETRY_FAMILIES=Object.freeze(['OHM','ROHGIS']);
 const BASE='data/historical/v1/supplemental/';
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -88,7 +91,7 @@ export function validateSupplementalCatalog(data){
       bad('Version asset reference invalid: '+e.id);
     used.add(e.geometryId);
   }
-  if(used.size!==assets.size||!data.entries.length)bad('Unused or missing geometry assets');
+  if(used.size!==assets.size||(!data.entries.length&&(assets.size||shards.size||collections.size||data.relations.length)))bad('Unused or missing geometry assets');
   for(const r of data.relations){
     const p=entries.get(r.parentId),c=entries.get(r.childId);
     if(!p||!c||p.id===c.id||p.collectionId!==c.collectionId||p.region!==c.region||
@@ -121,16 +124,16 @@ export function validateSupplementalShard(data,catalog,file){
   return {ok:errors.length===0,errors};
 }
 export async function loadSupplementalCatalog(base='/'){
-  const response=await fetch(base+BASE+'index.json');
-  if(!response.ok)throw Error('Supplemental historical catalogue HTTP '+response.status);
-  const data=await response.json(),qa=validateSupplementalCatalog(data);
-  if(!qa.ok)throw Error(qa.errors.join('; '));
-  return data;
+  // The supplemental contract excludes OHM and RoHGIS. The phase-one active
+  // catalogue is therefore empty; do not request the retained archival index.
+  return {schema:SUPPLEMENTAL_SCHEMA,sourceOnly:true,legalBoundariesCertified:false,crs:'EPSG:4326',collections:[],geometryShards:[],assets:[],entries:[],relations:[]};
 }
 const cache=new Map();
 export async function loadSupplementalFeature(catalog,entry,base='/'){
+  // Deny before any network or cache access, even with an old archival catalogue.
+  if(!HISTORICAL_GEOMETRY_FAMILIES.includes(entry?.sourceFamily))throw Error('Historical geometry family not admitted in phase one');
   const canonical=catalog?.entries.find(e=>e.id===entry?.id);
-  if(!canonical||canonical.geometryId!==entry.geometryId||!safe(canonical.geometryShard))
+  if(!canonical||!HISTORICAL_GEOMETRY_FAMILIES.includes(canonical.sourceFamily)||canonical.sourceFamily!==entry.sourceFamily||canonical.geometryId!==entry.geometryId||!safe(canonical.geometryShard))
     throw Error('Supplemental version not indexed');
   const url=base+BASE+canonical.geometryShard;
   let task=cache.get(url);
