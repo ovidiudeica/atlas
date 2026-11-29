@@ -24,6 +24,7 @@ import {
 } from '../data/historicalSupplemental.mjs';
 
 const HistoricalInstitutionalNavigation=lazy(()=>import('./HistoricalInstitutionalNavigation').then(m=>({default:m.HistoricalInstitutionalNavigation})));
+const HistoricalInstitutionalEvidence=lazy(()=>import('./HistoricalInstitutionalEvidence'));
 type Locale='ro'|'en';
 const urbanSubtypeLabel=(subtype:'municipiu'|'oraș',lang:Locale)=>lang==='ro'?subtype:subtype==='municipiu'?'Municipality':'Town';
 const urbanEvidenceLabels={
@@ -751,6 +752,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
          </>}
        </dl>
      </EntityCardSection>
+     {entry.sourceFamily==='ROHGIS'&&!urban&&<Suspense fallback={null}><HistoricalInstitutionalEvidence entry={entry} lang={lang}/></Suspense>}
      {urban&&<EntityCardSection title={lang==='ro'?'Clasificare administrativă documentară':'Documentary administrative classification'} kind="administrative">
        <dl className="metadata">
          <dt>{lang==='ro'?'Statut propus (1930)':'Proposed subtype (1930)'}</dt><dd data-urban-subtype={urban.subtype}>{urbanSubtypeLabel(urban.subtype,lang)}</dd>
