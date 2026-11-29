@@ -43,7 +43,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   setOpened(old=>new Set([...old,'romania','rohgis:1930']));
   const frame=requestAnimationFrame(()=>{
    const target=container.current?.querySelector<HTMLElement>('[data-institutional-snapshot="1930"] > summary');
-   if(target&&target.getClientRects().length){target.scrollIntoView({block:'nearest',inline:'nearest'});target.focus({preventScroll:true});onRohgisJumpHandled(rohgisJump);}
+   if(target&&target.getClientRects().length){target.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});target.focus({preventScroll:true});onRohgisJumpHandled(rohgisJump);}
   });
   return ()=>cancelAnimationFrame(frame);
  },[rohgisJump,showRohgis,time.mode,time.year,term,onRohgisJumpHandled]);
@@ -66,12 +66,18 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
  function renderVersion(v:{id:string;status:string},n:ProjectionNode,compact=false){
   const r=reviewById.get(v.id)!;const entry=entries.get(v.id);
   const enabled=Boolean(entry)&&sourceMatches(entry!,time);
-  return <div key={v.id} className={'history-tree-version-row'+(compact?' history-compact-version':'')} data-review-version={v.id} data-temporal-status={v.status} aria-selected={selectedId===v.id}>
+  const versionName=name(r,lang),groupName=groupTitle(n);
+  // Suppress only exact repeated display names; retain the full accessible name and source title.
+  const repeatsName=!compact&&n.versions.length>1&&versionName===groupName;
+  const period=(r.sourceRecord.period.start??'?')+' — '+(r.sourceRecord.period.end??'?');
+  const status=statusLabel(v.status,lang);
+  const showType=compact||!n.type||n.type!==r.sourceRecord.proposedType;
+  return <div key={v.id} className={'history-tree-version-row'+(compact?' history-compact-version':'')} data-review-version={v.id} data-temporal-status={v.status} data-version-name-repeated={repeatsName?'true':'false'} aria-selected={selectedId===v.id}>
    <input type="checkbox" checked={visibleSet.has(v.id)} disabled={busy||!enabled}
-    aria-label={(lang==='ro'?'Afișează geometria ':'Show geometry ')+name(r,lang)} onChange={e=>onToggle(v.id,e.target.checked)}/>
-   <button type="button" className={'history-version-button'+(selectedId===v.id?' is-selected':'')} aria-current={selectedId===v.id?'true':undefined} disabled={busy||!entry} onClick={()=>onSelect(v.id,parentLink(n))}>
-    <span className="history-version-details"><span title={originalNames(r).join(' / ')}>{name(r,lang)}</span><span className="history-version-period">{r.sourceRecord.period.start??'?'} — {r.sourceRecord.period.end??'?'}</span>
-    <small>{r.family} · {statusLabel(v.status,lang)||typeName(r.sourceRecord.proposedType,lang)}</small></span>
+    aria-label={(lang==='ro'?'Afișează geometria ':'Show geometry ')+versionName+' · '+period+' · '+r.family} onChange={e=>onToggle(v.id,e.target.checked)}/>
+   <button type="button" className={'history-version-button'+(selectedId===v.id?' is-selected':'')} aria-current={selectedId===v.id?'true':undefined} title={originalNames(r).join(' / ')+' · '+period+' · '+r.family} disabled={busy||!entry} onClick={()=>onSelect(v.id,parentLink(n))}>
+    <span className={'history-version-details'+(repeatsName?' history-version-details-repeated':'')}><span className={repeatsName?'sr-only':'history-version-label'} title={originalNames(r).join(' / ')}>{versionName}</span><span className="history-version-period">{period}</span>
+    <small>{r.family}{status?' · '+status:''}{showType?' · '+typeName(r.sourceRecord.proposedType,lang):''}{!showType&&<span className="sr-only">{' · '+typeName(r.sourceRecord.proposedType,lang)}</span>}</small></span>
    </button>
   </div>;
  }
@@ -86,11 +92,11 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   if(compact)return <div key={id} data-review-node={id} data-review-kind={n.kind} data-institutional-type={n.type} data-review-layout="compact" tabIndex={-1} className="history-tree-node">{renderVersion(rows[0],n,true)}</div>;
   return <details key={id} data-review-layout="expanded" data-review-node={id} data-review-kind={n.kind} data-institutional-type={n.type} className="history-tree-node history-catalog-method"
    open={Boolean(term)||opened.has(id)} onToggle={e=>{if(e.target===e.currentTarget)toggle(id,e.currentTarget.open);}}>
-   <summary title={n.id}><span>{groupTitle(n)}</span>{n.type&&<small> · {typeName(n.type,lang)}</small>}{n.kind==='source_group_scope'&&<small> · {lang==='ro'?'grup documentar':'documentary scope'}</small>}{n.kind==='documentary'&&<small> · DOC</small>}{qualified&&<small> · ✓</small>}{rows.length>0&&<small> · {rows.length}</small>}</summary>
+   <summary title={n.id}><span className="history-review-heading">{groupTitle(n)}</span><span className="history-review-heading-meta">{n.type&&<small>{typeName(n.type,lang)}</small>}{n.kind==='source_group_scope'&&<small className="history-review-kind-label">{lang==='ro'?'Grup documentar':'Documentary scope'}</small>}{n.kind==='documentary'&&<small className="history-review-kind-label">{lang==='ro'?'Instituție documentară':'Documentary institution'}</small>}{qualified&&<small title={lang==='ro'?'Apartenență calificată la nivel de grup':'Qualified group-level membership'}>✓</small>}{rows.length>1&&<small className="history-review-count" aria-label={rows.length+(lang==='ro'?' versiuni':' versions')}>{rows.length}</small>}</span></summary>
    {n.record?.documentedWindows.map(w=><p className="history-documentary-label" key={w.start+w.end}>{w.start} — {w.end} · {lang==='ro'?'fereastră documentară':'documentary window'}</p>)}
    {n.kind!=='review_group'&&windows.length>0&&<ul className="history-documentary-label">{windows.map(w=><li key={w.id}>{relationshipName(w.parent)} · {w.start} — {w.end}</li>)}</ul>}
-   {n.kind==='source_group_scope'&&refIds.length>0&&<div><p className="history-documentary-label">{lang==='ro'?'Referințe către tipuri și versiuni, nu copii administrativi':'References to types and versions, not administrative children'}</p>{refIds.map(ref=><button type="button" className="history-tree-name" data-history-reference-target={ref} key={ref} onClick={()=>navigate(ref)}>{groupTitle(nodes.get(ref)!)} · {typeName(nodes.get(ref)?.type,lang)}</button>)}</div>}
-   {scopeRefs.length>0&&<div className="history-review-backlinks"><p className="history-documentary-label">{lang==='ro'?'Grupuri documentare asociate (referințe)':'Associated documentary scopes (references)'}</p>{scopeRefs.map(ref=><button type="button" className="history-tree-name" data-history-reference-target={ref} key={ref} onClick={()=>navigate(ref)}>{groupTitle(nodes.get(ref)!)}</button>)}</div>}
+   {n.kind==='source_group_scope'&&refIds.length>0&&<div className="history-review-reference-list"><p className="history-documentary-label">{lang==='ro'?'Referințe (nu copii administrativi)':'References (not administrative children)'}</p>{refIds.map(ref=><button type="button" className="history-tree-name history-review-reference" data-history-reference-target={ref} key={ref} onClick={()=>navigate(ref)}><span aria-hidden="true">↗</span><span>{groupTitle(nodes.get(ref)!)} · {typeName(nodes.get(ref)?.type,lang)}</span></button>)}</div>}
+   {scopeRefs.length>0&&<div className="history-review-backlinks"><p className="history-documentary-label">{lang==='ro'?'Grupuri documentare asociate (referințe)':'Associated documentary scopes (references)'}</p>{scopeRefs.map(ref=><button type="button" className="history-tree-name history-review-reference" data-history-reference-target={ref} key={ref} onClick={()=>navigate(ref)}><span aria-hidden="true">↗</span><span>{groupTitle(nodes.get(ref)!)}</span></button>)}</div>}
    {rows.length>0&&<div className="history-review-versions">{rows.map(v=>renderVersion(v,n))}</div>}
    {candidates.length>0&&<ul className="history-documentary-label">{candidates.map(c=><li key={c.link?.id??c.childVersion}>{lang==='ro'?'Relație-sursă, necertificată':'Uncertified source relation'}: {reviewById.get(c.parentVersion??'')?name(reviewById.get(c.parentVersion!)!,lang):c.parentVersion}{c.topologyHold?' · HOLD':''}</li>)}</ul>}
    {n.children.length>0&&<div className="history-review-children">{order.nodes(n.children).map(child=>renderNode(child))}</div>}
