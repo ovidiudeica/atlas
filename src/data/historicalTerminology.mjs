@@ -46,6 +46,7 @@ const groups=Object.freeze({
  'Voivodina Sârbească și Banatul Timișan':pair('Voivodina Sârbească și Banatul Timișan','Voivodeship of Serbia and Banat of Temes'),
  'Țara Chioarului':pair('Țara Chioarului','Kővár District'),'Țara Românească':pair('Țara Românească','Principality of Wallachia')
 });
+const documentaryNames=Object.freeze({"doc:habsburg-monarchy":{"ro":"Monarhia Habsburgică","en":"Habsburg Monarchy"},"doc:austrian-empire":{"ro":"Imperiul Austriac","en":"Austrian Empire"},"doc:galicia-lodomeria":{"ro":"Regatul Galiției și Lodomeriei","en":"Kingdom of Galicia and Lodomeria"},"doc:austrian-crownlands":{"ro":"Țările Coroanei Austriece (Cisleithania)","en":"Austrian Crown Lands (Cisleithania)"},"doc:kingdom-hungary":{"ro":"Regatul Ungariei","en":"Kingdom of Hungary"},"doc:habsburg-military-frontier":{"ro":"Administrația Frontierei Militare Habsburgice","en":"Habsburg Military Frontier Administration"},"doc:transnistria-governorate":{"ro":"Guvernământul Transnistriei (administrație de ocupație)","en":"Transnistria Governorate (occupation administration)"},"doc:ukrainian-ssr":{"ro":"Republica Sovietică Socialistă Ucraineană","en":"Ukrainian Soviet Socialist Republic"},"doc:ussr":{"ro":"Uniunea Republicilor Sovietice Socialiste","en":"Union of Soviet Socialist Republics"},"doc:czechoslovakia":{"ro":"Republica Cehoslovacă","en":"Czechoslovak Republic"},"doc:russian-empire":{"ro":"Imperiul Rus","en":"Russian Empire"},"doc:kingdom-hungary-interwar":{"ro":"Regatul Ungariei (perioada interbelică)","en":"Kingdom of Hungary (interwar period)"}});
 const slices=Object.freeze({
  'Bucovina:duchy':pair('Ducatul Bucovinei','Duchy of Bukovina'),
  'Bucovina:military_district':pair('Districtul militar al Bucovinei','Military District of Bukovina'),
@@ -82,10 +83,10 @@ const normalize=s=>String(s??'').replaceAll('ş','ș').replaceAll('ţ','ț').rep
 export function historicalTypeLabel(type,lang){return (own(HISTORICAL_TYPES,type)??HISTORICAL_TYPES.review)[lang];}
 export function historicalContextLabel(id,lang,fallback){return own(contexts,id)?.[lang]??fallback??id;}
 export function historicalGroupName(key,lang,fallback){
- const g=own(groups,key);if(g)return g[lang];
+ const g=own(groups,key)??own(documentaryNames,key);if(g)return g[lang];
  const n=tail(key);
  const county=n.match(/^(Județul|Comitatul) (.+)$/u);
- if(county)return lang==='ro'?normalize(n):normalize(county[2])+' County';
+ if(county){const e=normalize(rawPair(fallback).en);return lang==='ro'?normalize(n):e&&!/^Județul |^Comitatul /u.test(e)?e.replace(/ county$/i,' County'):normalize(county[2])+' County';}
  return rawPair(fallback)[lang]||n;
 }
 export function historicalNames({family,sourceKey,type,original}){
