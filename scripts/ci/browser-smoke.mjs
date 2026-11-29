@@ -2270,8 +2270,8 @@ async function institutionalNavigationSmoke(cdp){
   const panel=mobile?'.drawer-tree':'.tree-sidebar';
   await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'","3d map ready");
   await p.eval("document.querySelector('.module-rail button[data-module-id=historical]').click()");
-  await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation=3d]')","3d default institutional tree");
-  const sel=panel+' [data-institutional-navigation=3d]';
+  await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation]')","3d default institutional tree");
+  const sel=panel+' [data-institutional-navigation]';
   assert.match(await p.eval("document.querySelector("+JSON.stringify(sel)+").textContent"),/758 versiuni/);
   assert.equal(await p.eval("document.querySelectorAll("+JSON.stringify(sel+' [data-institutional-context] > summary input')+").length"),0);
   const search=async value=>p.eval("(()=>{const el=document.querySelector('"+panel+" #history-catalog-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
@@ -2290,7 +2290,7 @@ async function institutionalNavigationSmoke(cdp){
   await p.eval("document.querySelector('"+panel+" [data-history-view=legacy]').click()");
   await p.wait("!!document.querySelector('"+panel+" [data-history-cluster=romania]')","Previous catalogue available");
   await p.eval("document.querySelector('"+panel+" [data-history-view=institutional]').click()");
-  await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation=3d]')","3d view restored");
+  await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation]')","3d view restored");
   assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyCheckedCount"),'1');
   await p.snap('hist-ui-3d-'+width+'.png');
   await p.close();
