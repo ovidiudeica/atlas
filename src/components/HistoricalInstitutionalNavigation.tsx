@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
+import {historicalNavigationPath} from '../data/historicalNavigationPath.mjs';
 import {createHistoricalDisplayOrder,HISTORICAL_SECTION_ORDER} from '../data/historicalDisplayOrder.mjs';
 import {projectInstitutionalContexts,type ProjectionNode,type ReviewInventory,type ReviewVersion} from '../data/historicalInstitutionalContexts.mjs';
 import {historicalNames,historicalGroupName,historicalTypeLabel,historicalContextLabel,historicalNormativeName} from '../data/historicalTerminology.mjs';
@@ -16,18 +17,36 @@ const typeName=historicalTypeLabel;
 const name=(v:ReviewVersion,lang:Lang)=>historicalNames({family:v.family,sourceKey:v.sourceKey,type:v.sourceRecord.proposedType,original:v.sourceRecord.sourceName})[lang];
 const originalNames=(v:ReviewVersion)=>typeof v.sourceRecord.sourceName==='string'?[v.sourceRecord.sourceName]:[v.sourceRecord.sourceName.ro,v.sourceRecord.sourceName.en];
 const statusLabel=(s:string,lang:Lang)=>s==='uncertain'?(lang==='ro'?'datare incertă':'uncertain dating'):s==='outside'?(lang==='ro'?'în afara perioadei':'outside period'):'';
-export function HistoricalInstitutionalNavigation({time,lang,query,entries,selectedId,visibleIds,busy,onSelect,onToggle,rohgisTree,showRohgis}:{
+export function HistoricalInstitutionalNavigation({time,lang,query,entries,selectedId,visibleIds,busy,onSelect,onToggle,rohgisTree,showRohgis,rohgisJump,onRohgisJumpHandled}:{
  time:TemporalQuery;lang:Lang;query:string;entries:ReadonlyMap<string,GeodataSourceEntry>;selectedId:string|null;visibleIds:string[];busy:boolean;
- onSelect:(id:string,groupLinkId:string|null)=>void;onToggle:(id:string,value:boolean)=>void;rohgisTree:ReactNode;showRohgis:boolean;
+ onSelect:(id:string,groupLinkId:string|null)=>void;onToggle:(id:string,value:boolean)=>void;rohgisTree:ReactNode;showRohgis:boolean;rohgisJump:number;onRohgisJumpHandled:(request:number)=>void;
 }){
  const p=useMemo(()=>projectInstitutionalContexts(inventory,time),[time]);
  const nodes=useMemo(()=>new Map(p.forest.nodes.map(n=>[n.id,n])),[p]);
  const order=useMemo(()=>createHistoricalDisplayOrder(p,inventory),[p]);
  const term=fold(query.trim()), visibleSet=new Set(visibleIds);
  const [opened,setOpened]=useState<Set<string>>(()=>new Set(['romania']));
- const [focus,setFocus]=useState<string|null>(null);
+ const [focus,setFocus]=useState<{id:string}|null>(null);
  const container=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(!focus)return;const target=Array.from(container.current?.querySelectorAll<HTMLElement>('[data-review-node]')??[]).find(el=>el.dataset.reviewNode===focus);if(target){target.scrollIntoView({block:'nearest'});(target.querySelector<HTMLElement>('summary')??target.querySelector<HTMLElement>('.history-version-button'))?.focus();}setFocus(null);},[focus,opened]);
+ useEffect(()=>{
+  if(!focus)return;
+  const frame=requestAnimationFrame(()=>{
+   const target=Array.from(container.current?.querySelectorAll<HTMLElement>('[data-review-node]')??[]).find(el=>el.dataset.reviewNode===focus.id);
+   const control=target?.querySelector<HTMLElement>(':scope > summary, :scope > [data-review-version] .history-version-button:not(:disabled)')??target;
+   if(control&&control.getClientRects().length){control.scrollIntoView({block:'nearest',inline:'nearest'});control.focus({preventScroll:true});}
+   setFocus(null);
+  });
+  return ()=>cancelAnimationFrame(frame);
+ },[focus,opened]);
+ useEffect(()=>{
+  if(!rohgisJump||!showRohgis||time.mode!=='year'||time.year!==1930||term)return;
+  setOpened(old=>new Set([...old,'romania','rohgis:1930']));
+  const frame=requestAnimationFrame(()=>{
+   const target=container.current?.querySelector<HTMLElement>('[data-institutional-snapshot="1930"] > summary');
+   if(target&&target.getClientRects().length){target.scrollIntoView({block:'nearest',inline:'nearest'});target.focus({preventScroll:true});onRohgisJumpHandled(rohgisJump);}
+  });
+  return ()=>cancelAnimationFrame(frame);
+ },[rohgisJump,showRohgis,time.mode,time.year,term,onRohgisJumpHandled]);
  const toggle=(id:string,open:boolean)=>{if(term)return;setOpened(old=>{if(old.has(id)===open)return old;const next=new Set(old);if(open)next.add(id);else next.delete(id);return next;});};
  const groupTitle=(n:ProjectionNode)=>n.kind==='documentary'?n.record?.names[lang]??n.id:n.kind==='source_group_scope'?historicalGroupName(n.sourceKey??n.id,lang):name(reviewById.get(order.versions(n.versions)[0]?.id)!,lang);
  const windowsFor=(n:ProjectionNode)=>n.kind==='review_group'&&n.family!=='OHM'?[]:p.forest.documentaryWindows.filter(w=>w.child===(n.kind==='documentary'?n.id:n.sourceKey));
@@ -43,7 +62,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   const result=dated&&groupMatches(n)||n.children.some(shown)||(n.reviewRefs??[]).some(ref=>{const r=nodes.get(ref);return r?.kind==='review_group'&&versionRows(r).length>0&&groupMatches(r);});
   visibleMemo.set(id,result);return result;
  }
- function navigate(id:string){const place=p.placement[id];setOpened(old=>new Set([...old,id,...(place?[place.contextId]:[])]));setFocus(id);}
+ function navigate(id:string){const route=historicalNavigationPath(p,id);if(!route||!shown(id))return;setOpened(old=>new Set([...old,route.contextId,...route.nodeIds]));setFocus({id});}
  function renderVersion(v:{id:string;status:string},n:ProjectionNode,compact=false){
   const r=reviewById.get(v.id)!;const entry=entries.get(v.id);
   const enabled=Boolean(entry)&&sourceMatches(entry!,time);
@@ -60,16 +79,18 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   const n=nodes.get(id);if(!n||!shown(id))return null;
   const rows=versionRows(n),windows=windowsFor(n),refIds=order.nodes((n.reviewRefs??[]).filter(shown),'references');
   const qualified=p.forest.edges.find(e=>e.child===id);
+  const scopeRefs=order.nodes((p.scopeReferences[id]??[]).filter(shown),'references');
   const candidates=p.forest.candidates.filter(c=>rows.some(v=>c.childVersion===v.id));
   // Compress presentation only when no structural or documentary content would be hidden.
-  const compact=n.kind==='review_group'&&n.versions.length===1&&rows.length===1&&!n.children.length&&!n.reviewRefs?.length&&!windows.length&&!qualified&&!candidates.length;
-  if(compact)return <div key={id} data-review-node={id} data-review-kind={n.kind} data-institutional-type={n.type} data-review-layout="compact" className="history-tree-node">{renderVersion(rows[0],n,true)}</div>;
+  const compact=n.kind==='review_group'&&n.versions.length===1&&rows.length===1&&!n.children.length&&!n.reviewRefs?.length&&!scopeRefs.length&&!windows.length&&!qualified&&!candidates.length;
+  if(compact)return <div key={id} data-review-node={id} data-review-kind={n.kind} data-institutional-type={n.type} data-review-layout="compact" tabIndex={-1} className="history-tree-node">{renderVersion(rows[0],n,true)}</div>;
   return <details key={id} data-review-layout="expanded" data-review-node={id} data-review-kind={n.kind} data-institutional-type={n.type} className="history-tree-node history-catalog-method"
    open={Boolean(term)||opened.has(id)} onToggle={e=>{if(e.target===e.currentTarget)toggle(id,e.currentTarget.open);}}>
    <summary title={n.id}><span>{groupTitle(n)}</span>{n.type&&<small> · {typeName(n.type,lang)}</small>}{n.kind==='source_group_scope'&&<small> · {lang==='ro'?'grup documentar':'documentary scope'}</small>}{n.kind==='documentary'&&<small> · DOC</small>}{qualified&&<small> · ✓</small>}{rows.length>0&&<small> · {rows.length}</small>}</summary>
    {n.record?.documentedWindows.map(w=><p className="history-documentary-label" key={w.start+w.end}>{w.start} — {w.end} · {lang==='ro'?'fereastră documentară':'documentary window'}</p>)}
    {n.kind!=='review_group'&&windows.length>0&&<ul className="history-documentary-label">{windows.map(w=><li key={w.id}>{relationshipName(w.parent)} · {w.start} — {w.end}</li>)}</ul>}
-   {n.kind==='source_group_scope'&&refIds.length>0&&<div><p className="history-documentary-label">{lang==='ro'?'Referințe către tipuri și versiuni, nu copii administrativi':'References to types and versions, not administrative children'}</p>{refIds.map(ref=><button type="button" className="history-tree-name" key={ref} onClick={()=>navigate(ref)}>{groupTitle(nodes.get(ref)!)} · {typeName(nodes.get(ref)?.type,lang)}</button>)}</div>}
+   {n.kind==='source_group_scope'&&refIds.length>0&&<div><p className="history-documentary-label">{lang==='ro'?'Referințe către tipuri și versiuni, nu copii administrativi':'References to types and versions, not administrative children'}</p>{refIds.map(ref=><button type="button" className="history-tree-name" data-history-reference-target={ref} key={ref} onClick={()=>navigate(ref)}>{groupTitle(nodes.get(ref)!)} · {typeName(nodes.get(ref)?.type,lang)}</button>)}</div>}
+   {scopeRefs.length>0&&<div className="history-review-backlinks"><p className="history-documentary-label">{lang==='ro'?'Grupuri documentare asociate (referințe)':'Associated documentary scopes (references)'}</p>{scopeRefs.map(ref=><button type="button" className="history-tree-name" data-history-reference-target={ref} key={ref} onClick={()=>navigate(ref)}>{groupTitle(nodes.get(ref)!)}</button>)}</div>}
    {rows.length>0&&<div className="history-review-versions">{rows.map(v=>renderVersion(v,n))}</div>}
    {candidates.length>0&&<ul className="history-documentary-label">{candidates.map(c=><li key={c.link?.id??c.childVersion}>{lang==='ro'?'Relație-sursă, necertificată':'Uncertified source relation'}: {reviewById.get(c.parentVersion??'')?name(reviewById.get(c.parentVersion!)!,lang):c.parentVersion}{c.topologyHold?' · HOLD':''}</li>)}</ul>}
    {n.children.length>0&&<div className="history-review-children">{order.nodes(n.children).map(child=>renderNode(child))}</div>}
