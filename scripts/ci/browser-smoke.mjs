@@ -2293,6 +2293,11 @@ async function institutionalNavigationSmoke(cdp){
   await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation]')","3d view restored");
   assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyCheckedCount"),'1');
   await p.snap('hist-ui-3d-'+width+'.png');
+  await p.eval("document.querySelector("+JSON.stringify(sel+' .history-rohgis-tree > .history-tree-node .history-tree-name')+").click()");
+  await p.wait("!!document.querySelector('[data-institutional-evidence-version]')","3e documentary locator in entity card");
+  assert.equal(await p.eval("document.querySelector('[data-institutional-evidence]').dataset.institutionalEvidence"),'OFFICIAL_NOMINAL_TEXT_ATTESTATION');
+  assert.match(await p.eval("document.querySelector('[data-institutional-evidence]').textContent"),/1929–1938/);
+  await p.snap('hist-ui-3e-evidence-'+width+'.png');
   await p.close();
  }
  console.log('HIST-UI.3d: default institutional navigation, typed review, 1930 map control and legacy fallback PASS');
