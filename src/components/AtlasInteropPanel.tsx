@@ -3,7 +3,6 @@ import type {Territory,Locale} from '../data/territories';
 import {lookupKeys,loadGeometryShard} from '../data/territories';
 import {loadGeodataSourceIndex,loadGeodataSharedAsset,type GeodataSourceEntry,type GeodataSourceFeature} from '../data/historicalGeodata.mjs';
 import {loadRohgis1930Catalog,toRohgisGeodataEntry,loadRohgis1930Feature} from '../data/historicalRohgis1930.mjs';
-import {loadSupplementalCatalog,loadSupplementalFeature} from '../data/historicalSupplemental.mjs';
 import {validateDocumentaryParents,type HistoricalDocumentaryParent,type HistoricalDocumentaryParentRegistry} from '../data/historicalOhmTree.mjs';
 import {validateHistoricalAdminBridge,navigationTargetForBridge,type HistoricalAdminLink} from '../data/historicalAdminBridge.mjs';
 import {historicalEntryNames} from '../data/historicalTerminology.mjs';
@@ -39,7 +38,6 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
   const tasks=[
    loadGeodataSourceIndex(base).then(index=>index.entries.map(e=>make(e,()=>loadGeodataSharedAsset(index,e,base)))),
    loadRohgis1930Catalog(base).then(c=>c.versions.map(v=>make(toRohgisGeodataEntry(v),()=>loadRohgis1930Feature(c,v,base),v.entityId))),
-   loadSupplementalCatalog(base).then(c=>c.entries.map(e=>make(e,()=>loadSupplementalFeature(c,e,base),e.entityId))),
    Promise.all([read('documentary-parents.json'),read('documentary-parents-extensions.json')]).then(([a,b])=>{
     const registry:HistoricalDocumentaryParentRegistry={...a,nodes:[...a.nodes,...b.nodes]};
     const gate=validateDocumentaryParents(registry);if(!gate.ok)throw Error(gate.errors.join('; '));
@@ -49,7 +47,7 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
   Promise.allSettled(tasks).then(results=>{
    if(!active)return;
    setHistory(results.flatMap(x=>x.status==='fulfilled'?x.value:[]));
-   setFailed(results.flatMap((x,i)=>x.status==='rejected'?[['OHM','RoHGIS','HistoGIS','Documentary'][i]]:[]));setLoading(false);
+   setFailed(results.flatMap((x,i)=>x.status==='rejected'?[['OHM','RoHGIS','Documentary'][i]]:[]));setLoading(false);
   });
   return ()=>{active=false};
  // callbacks select the current explicit source; they are supplied by stable App adapters.
@@ -97,7 +95,7 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
   <label>{ro?'Caută în toate cataloagele disponibile':'Search all available catalogues'}
    <input autoFocus type="search" value={query} onChange={e=>onQuery(e.target.value)} placeholder={ro?'Nume, alias, ID, an':'Name, alias, ID, year'}/></label>
   <label>{ro?'Sursă':'Source'} <select value={family} onChange={e=>setFamily(e.target.value)}>
-   {['all','ACTUAL','OHM','ROHGIS','HISTOGIS','DOCUMENTARY'].map(f=><option key={f} value={f}>{f==='all'?(ro?'Toate':'All'):f}</option>)}</select></label>
+   {['all','ACTUAL','OHM','ROHGIS','DOCUMENTARY'].map(f=><option key={f} value={f}>{f==='all'?(ro?'Toate':'All'):f}</option>)}</select></label>
   <p className="note">{ro?'Căutarea deschide identități distincte. Potrivirea numelui nu este o legătură istorică certificată.':'Search opens distinct identities. A name match is not a certified historical link.'}</p>
   {context&&<details className="atlas-interop-related"><summary>{ro?'Legături documentate':'Documented links'} · {related.length}</summary>
    {bridgeError?<p>{ro?'Registrul nu poate fi validat.':'Registry could not be validated.'}</p>:bridge===null?<p>{ro?'Registrul se încarcă…':'Loading registry…'}</p>:!related.length?<p>{ro?'Nicio legătură calificată disponibilă pentru acest identificator.':'No qualified link available for this identifier.'}</p>:related.map(({link,record})=><p key={link.id}><button type="button" disabled={busy} onClick={()=>void act(record)}>{record.names[lang]}</button> · {link.kind} · {link.sourceIds.join(', ')}</p>)}
