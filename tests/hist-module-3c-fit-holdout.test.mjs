@@ -10,7 +10,7 @@ import {validateHistoricalQualification} from '../src/data/historicalQualificati
 
 const dir=new URL('../public/data/historical/v1/',import.meta.url);
 const read=x=>JSON.parse(readFileSync(new URL(x,dir),'utf8'));
-const pilot=read('catalog.json'),quality=read('qualification.json');
+const pilot=JSON.parse(readFileSync(new URL('../docs/historical/archive/histogis-v9.0/pilot-catalog.json',import.meta.url),'utf8')),quality=read('qualification.json');
 const previous=read('boundary-parentage-review.json');
 const register=read('georeferencing-3c.json');
 const results=read('georeferencing-3c-results.json');
