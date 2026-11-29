@@ -21,10 +21,6 @@ import {
   toRohgisGeodataEntry,type Rohgis1930Catalog,type Rohgis1930Version
 } from '../data/historicalRohgis1930.mjs';
 
-import {
-  buildSupplementalTree,loadSupplementalCatalog,loadSupplementalFeature,
-  type SupplementalCatalog,type SupplementalNode,type SupplementalRelation
-} from '../data/historicalSupplemental.mjs';
 
 const HistoricalInstitutionalNavigation=lazy(()=>import('./HistoricalInstitutionalNavigation').then(m=>({default:m.HistoricalInstitutionalNavigation})));
 const HistoricalInstitutionalEvidence=lazy(()=>import('./HistoricalInstitutionalEvidence'));
@@ -50,7 +46,6 @@ export interface HistoricalGeodataSelection {
   evidenceTimeKey?:string;
   sourceReportedParent?:string;
   sourceReportedParentNames?:{ro:string;en:string};
-  supplementalRelation?:SupplementalRelation;
 }
 export interface HistoricalVisibilityChange {
   entry:GeodataSourceEntry;
@@ -115,8 +110,6 @@ export function HistoricalGeodataBrowser({
  const [parentage,setParentage]=useState<OhmParentageRegister|null>(null);
  const [documentaryParents,setDocumentaryParents]=useState<HistoricalDocumentaryParentRegistry|null>(null);
  const [rohgis,setRohgis]=useState<Rohgis1930Catalog|null>(null);
- const [supplemental,setSupplemental]=useState<SupplementalCatalog|null>(null);
- const [supplementalError,setSupplementalError]=useState<string|null>(null);
  const [error,setError]=useState<string|null>(null);
  const [busy,setBusy]=useState<string|null>(null);
  const [query,setQuery]=useState('');
@@ -173,9 +166,6 @@ export function HistoricalGeodataBrowser({
    mounted.current=true;
    let active=true;
    const base=import.meta.env.BASE_URL;
-   // Independent load: a supplemental failure must not block OHM / 1930.
-   loadSupplementalCatalog(base).then(data=>{if(active)setSupplemental(data);})
-     .catch(err=>{if(active)setSupplementalError(String(err));});
    Promise.all([
      loadGeodataSourceIndex(base),
      fetch(base+'data/historical/v1/ohm-parentage.json').then(async response=>{
@@ -258,8 +248,6 @@ export function HistoricalGeodataBrowser({
      comitates:tree.roots.comitates.map(node=>filterNode(node)).filter((n):n is FilteredOhmNode=>n!==null)
    };
  },[tree,term,yearOnly,hasRohgisMatch,groupEvidence]);
- const supplementalTree=useMemo(()=>buildSupplementalTree(supplemental,year,yearOnly,query,time),
-   [supplemental,year,yearOnly,query,time]);
  const matchedCount=useMemo(()=>{
    const ids=new Set<string>();
    const visit=(node:FilteredOhmNode)=>{
@@ -272,15 +260,10 @@ export function HistoricalGeodataBrowser({
      if(parentMatch)ids.add(group.county.versionId);
      for(const v of [...group.plasi,...group.urban])if(parentMatch||matchesRohgisVersion(v))ids.add(v.versionId);
    }
-   const visitSupplemental=(node:SupplementalNode)=>{
-     ids.add(node.entry.id);node.children.forEach(visitSupplemental);
-   };
-   for(const family of supplementalTree)for(const region of family.groups)
-     region.roots.forEach(visitSupplemental);
    return ids.size;
- },[filteredRoots,rohgisCounties,supplementalTree,term]);
- const clusters=useMemo(()=>projectHistoricalClusters(Object.values(filteredRoots).flat(),supplementalTree),[filteredRoots,supplementalTree]);
- const institutionalEntries=useMemo(()=>new Map<string,GeodataSourceEntry>([...(index?.entries??[]),...(supplemental?.entries??[])].map(e=>[e.id,e])),[index,supplemental]);
+ },[filteredRoots,rohgisCounties,term]);
+ const clusters=useMemo(()=>projectHistoricalClusters(Object.values(filteredRoots).flat(),[]),[filteredRoots]);
+ const institutionalEntries=useMemo(()=>new Map<string,GeodataSourceEntry>((index?.entries??[]).map(e=>[e.id,e])),[index]);
  async function selectEntry(entry:GeodataSourceEntry,parentEvidenceOverride?:OhmParentageLink|null){
    if(!index||busy)return;
    setBusy(entry.id);setError(null);
@@ -331,74 +314,14 @@ export function HistoricalGeodataBrowser({
    }catch(e){if(mounted.current)setError(String(e));}
    finally{if(mounted.current)setBusy(null);}
  }
- async function selectSupplemental(node:SupplementalNode){
-   if(!supplemental||busy)return;
-   const entry=node.entry;
-   setBusy(entry.id);setError(null);
-   try{
-     const feature=await loadSupplementalFeature(supplemental,entry,import.meta.env.BASE_URL);
-     const parent=node.parent&&supplemental.entries.find(e=>e.id===node.parent?.parentId);
-     if(mounted.current)onSelect({entry,feature,
-       supplementalRelation:node.parent??undefined,evidenceTimeKey:temporalKey(time),
-       sourceReportedParentNames:parent?historicalEntryNames(parent):undefined});
-   }catch(e){if(mounted.current)setError(String(e));}
-   finally{if(mounted.current)setBusy(null);}
- }
- async function toggleSupplemental(node:SupplementalNode,enable:boolean){
-   if(!supplemental||busy)return;
-   const entry=node.entry;
-   setBusy(entry.id);setError(null);
-   try{
-     const changes=enable?[{entry,feature:await loadSupplementalFeature(
-       supplemental,entry,import.meta.env.BASE_URL)}]:[{entry}];
-     if(mounted.current)onVisibilityChange(changes,enable);
-   }catch(e){if(mounted.current)setError(String(e));}
-   finally{if(mounted.current)setBusy(null);}
- }
- function institutionalSupplementalNode(id:string):SupplementalNode|null{
-   const entry=supplemental?.entries.find(e=>e.id===id);
-   if(!entry)return null;
-   const links=time.mode==='all'?[]:(supplemental?.relations??[]).filter(l=>l.childId===id&&!l.topologicalReviewRequired&&evidenceMatches(l,time));
-   return {entry,children:[],parent:links.length===1?links[0]:null};
- }
  function selectInstitutionalVersion(id:string,groupLinkId:string|null){
    const entry=institutionalEntries.get(id);if(!entry)return;
-   if(entry.sourceAdapter==='supplemental'){const node=institutionalSupplementalNode(id);if(node)void selectSupplemental(node);return;}
    const link=groupLinkId?parentage?.links.find(l=>l.id===groupLinkId)??null:null;
    void selectEntry(entry,link);
  }
  function toggleInstitutionalVersion(id:string,enable:boolean){
    const entry=institutionalEntries.get(id);if(!entry||!sourceMatches(entry,time))return;
-   if(entry.sourceAdapter==='supplemental'){const node=institutionalSupplementalNode(id);if(node)void toggleSupplemental(node,enable);return;}
    void changeVisibility([entry],enable);
- }
- function renderSupplemental(node:SupplementalNode,depth:number):React.ReactNode{
-   const entry=node.entry,checked=visibleSet.has(entry.id);
-   const hasChildren=node.children.length>0;
-   const open=expanded.has(entry.id)||Boolean(term);
-   const title=historicalEntryNames(entry)[lang];
-   return <div key={entry.id} className="history-supplemental-node" role="treeitem"
-       data-supplemental-version={entry.id} aria-level={depth+1}
-       aria-expanded={hasChildren?open:undefined}>
-     <div className="history-tree-row" style={{paddingLeft:Math.min(depth,10)*10}}>
-       {hasChildren?<button type="button" className="history-tree-expand" aria-expanded={open}
-         aria-label={(open?(lang==='ro'?'Restrânge ':'Collapse '):(lang==='ro'?'Extinde ':'Expand '))+title} onClick={()=>toggleExpansion(entry.id)}>
-         <span aria-hidden="true">{open?'▾':'▸'}</span>
-       </button>:<span className="history-tree-leaf" aria-hidden="true"/>}
-       <input type="checkbox" checked={checked} disabled={busy!==null}
-         aria-label={(checked?headings.hide:headings.show)+' · '+title+' · '+dateLabel(entry,lang)}
-         onChange={event=>void toggleSupplemental(node,event.target.checked)}/>
-       <button type="button" className={'history-tree-name'+(selectedId===entry.id?' is-selected':'')}
-         onClick={()=>void selectSupplemental(node)} title={entry.sourceType||title}>
-         <span>{title}</span><small> · {dateLabel(entry,lang)}</small>
-       </button>
-       {node.parent&&<span className="history-source-unqualified"
-         title={lang==='ro'?'Relație declarată de sursă, necertificată':'Source-reported relation, uncertified'}>~</span>}
-     </div>
-     {hasChildren&&open&&<div className="history-tree-children" role="group">
-       {node.children.map(child=>renderSupplemental(child,depth+1))}
-     </div>}
-   </div>;
  }
  function renderRohgisTree(){
    const groups=rohgisCounties.filter(group=>
@@ -650,9 +573,6 @@ export function HistoricalGeodataBrowser({
    {error&&<p className="history-catalog-error" role="alert">{error}</p>}
    {busy&&<p className="history-catalog-loading" role="status">{t.loadGeom}</p>}
    {navigationMode==='legacy'&&tree&&matchedCount===0&&<p className="history-catalog-empty">{t.empty}</p>}
-   {supplementalError&&<p className="history-catalog-error" role="status">
-      {lang==='ro'?'Sursele complementare nu au putut fi încărcate: ':'Supplementary sources could not load: '}{supplementalError}
-    </p>}
     {navigationMode==='institutional'&&tree&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} rohgisJump={rohgisJump} onRohgisJumpHandled={handleRohgisJump} rohgisTree={hasRohgisMatch?renderRohgisTree():null}/></Suspense>}
     {navigationMode==='legacy'&&clusters.length>0&&<div className="history-geodata-groups" role="group" aria-label={headings.title}>
       {clusters.map(cluster=><details key={cluster.id+(term?':search':':browse')}
@@ -678,29 +598,7 @@ export function HistoricalGeodataBrowser({
             {cluster.unattached.map(root=>renderNode(root,0))}
           </div>
         </div>}
-        {cluster.supplemental.map(({collection,group})=><details key={collection.id+':'+group.id+(term?':search':':browse')}
-          className="history-catalog-method history-supplemental-category"
-          data-supplemental-family={collection.sourceFamily} data-supplemental-region={group.id}
-          open={Boolean(term)||openCategories.has(collection.id+':'+group.id)}
-          onToggle={event=>{
-            if(term||event.target!==event.currentTarget)return;
-            const key=collection.id+':'+group.id;
-            const isOpen=event.currentTarget.open;
-            setOpenCategories(previous=>{
-              if(previous.has(key)===isOpen)return previous;
-              const next=new Set(previous);
-              if(isOpen)next.add(key);else next.delete(key);
-              return next;
-            });
-          }}>
-          <summary>{group.name[lang]} · {collection.sourceFamily}</summary>
-          <p className="history-documentary-label">{lang==='ro'?
-            'Relații declarate de sursă, necertificate; secțiune de revizuire.':
-            'Uncertified source-reported relationships; review section.'}</p>
-          <div className="history-tree-forest" role="tree" aria-label={group.name[lang]}>
-            {group.roots.map(root=>renderSupplemental(root,0))}
-          </div>
-        </details>)}
+      </details>)}
       </details>)}
     </div>}
    {tree&&<details className="history-catalog-method history-temporal-timeline">
@@ -726,7 +624,6 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
  const {entry}=selection,t=labels[lang];
  const sameTime=selection.evidenceTimeKey===temporalKey(time);
  const parentEvidence=sameTime?selection.parentEvidence:null;
- const supplementalRelation=sameTime?selection.supplementalRelation:undefined;
  const sourceReportedParent=entry.sourceFamily==='ROHGIS'||sameTime?(selection.sourceReportedParentNames?.[lang]??selection.sourceReportedParent):undefined;
  const eligible=sourceMatches(entry,time);
  const citation=entry.sourceCitation;
@@ -740,7 +637,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
      </header>
      <p className="source-caveat"><strong>{t.warning}</strong></p>
      {!eligible&&<p className="source-caveat" role="status">{lang==='ro'?'Geometria nu este afișată în perspectiva temporală selectată; fișa rămâne consultabilă.':'Geometry is not displayed in the selected temporal perspective; the record remains available.'}</p>}
-     {!sameTime&&(selection.parentEvidence||selection.supplementalRelation)&&<p className="source-caveat">{lang==='ro'?'Perspectiva temporală s-a schimbat. Reselectează entitatea pentru relațiile curente.':'Temporal perspective changed. Reselect the entity for current relationships.'}</p>}
+     {!sameTime&&selection.parentEvidence&&<p className="source-caveat">{lang==='ro'?'Perspectiva temporală s-a schimbat. Reselectează entitatea pentru relațiile curente.':'Temporal perspective changed. Reselect the entity for current relationships.'}</p>}
      <div className="entity-actions">
        <button type="button" onClick={onLocate} disabled={!eligible}>{t.recenter}</button>
        <button type="button" onClick={onRelated}>{lang==='ro'?'Caută în alte cataloage':'Search other catalogues'}</button>
@@ -751,17 +648,11 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
          <dt>{lang==='ro'?'Tip instituțional (editorial)':'Institutional type (editorial)'}</dt><dd>{historicalTypeLabel(historicalEntryType(entry),lang)}</dd>
          <dt>{t.kind}</dt><dd>{entry.sourceType||'—'}{entry.sourceRank&&<small> ({lang==='ro'?'rang-sursă':'source rank'} {entry.sourceRank})</small>}</dd>
          <dt>{lang==='ro'?'Denumiri originale de sursă':'Original source names'}</dt><dd>{entry.displayName.ro===entry.displayName.en?entry.displayName.ro:<>{entry.displayName.ro} <small>(RO)</small> / {entry.displayName.en} <small>(EN)</small></>}<small> · {lang==='ro'?'Eticheta editorială nu certifică identitatea sau tipul instituțional.':'Editorial label does not certify identity or institutional type.'}</small></dd>
-         <dt>{t.period}</dt><dd>{entry.sourceAdapter==='supplemental'&&entry.sourcePeriod.kind!=='undated'?
-           (entry.sourcePeriod.start??'?')+' — '+(entry.sourcePeriod.end??'?'):dateLabel(entry,lang)} ({t.uncertain})</dd>
+         <dt>{t.period}</dt><dd>{dateLabel(entry,lang)} ({t.uncertain})</dd>
          <dt>{t.geometry}</dt><dd>{entry.geometryId}</dd>
          {sourceReportedParent&&<>
-           <dt>{entry.sourceAdapter==='supplemental'?(lang==='ro'?'Relație-părinte candidată':'Candidate parent relation'):(lang==='ro'?'Părinte declarat de RoHGIS':'RoHGIS-reported parent')}</dt>
+           <dt>{lang==='ro'?'Părinte declarat de RoHGIS':'RoHGIS-reported parent'}</dt>
            <dd>{sourceReportedParent}<small> ({lang==='ro'?'din atributele sursei, fără certificarea juridică a hotarului':'source attribute only, without legal boundary certification'})</small></dd>
-         </>}
-         {supplementalRelation&&<>
-           <dt>{lang==='ro'?'Intervalul relației-sursă':'Source relation interval'}</dt>
-           <dd>{supplementalRelation.start} — {supplementalRelation.end}
-             <small> · {lang==='ro'?'necertificată juridic':'not legally certified'}</small></dd>
          </>}
          {parentEvidence&&<>
            <dt>{lang==='ro'?'Apartenență administrativă documentată (grup-sursă)':'Documented administrative membership (source group)'}</dt>
@@ -821,7 +712,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
              {i>0?' · ':''}<a href={url} target="_blank" rel="noopener noreferrer">{lang==='ro'?'Sursa':'Source'} {i+1}</a>
            </Fragment>)}</dd>
          </>}
-         <dt>{entry.sourceAdapter==='supplemental'?(lang==='ro'?'Fișier-sursă':'Source file'):t.original}</dt>
+         <dt>{t.original}</dt>
          <dd>{citation?<a href={citation.url} target="_blank" rel="noopener noreferrer">{entry.sourceFilename}</a>:entry.sourceDriveFileId ?
            <a href={'https://drive.google.com/file/d/'+entry.sourceDriveFileId+'/view'}
              target="_blank" rel="noopener noreferrer">{entry.sourceFilename}</a> :
@@ -830,7 +721,6 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
              <small> · {entry.sourcePath}</small></dd>
        </dl>
        {entry.sourcePeriod.notes&&<p className="source-caveat">{entry.sourcePeriod.notes}</p>}
-       {entry.id==='histogis-v9:version:9936'&&<p className="source-caveat">{lang==='ro'?'Conflict de tip în registrul HIST-MODULE.3: sursa indică Kingdom, iar atestarea documentară indică Duchy la data documentului. Identitatea pe întregul interval rămâne în revizuire.':'Type conflict in HIST-MODULE.3: source reports Kingdom, documentary attestation reports Duchy at the document date. Full-interval identity remains under review.'}</p> }
        {entry.sourceTagWarnings.length>0&&
          <details><summary>{t.notes}</summary><ul>{entry.sourceTagWarnings.map(x=><li key={x}>{x}</li>)}</ul></details>}
        {parentEvidence&&<details className="history-parentage-sources">
