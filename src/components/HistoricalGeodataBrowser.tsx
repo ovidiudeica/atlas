@@ -1,4 +1,4 @@
-import {Fragment,lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react';
+import {Fragment,lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {compareRohgisNames} from '../data/historicalDisplayOrder.mjs';
 import {historicalEntryNames,historicalEntryType,historicalTypeLabel,historicalContextLabel,historicalGroupName} from '../data/historicalTerminology.mjs';
@@ -126,6 +126,10 @@ export function HistoricalGeodataBrowser({
  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
  const [openCategories,setOpenCategories]=useState<Set<string>>(()=>new Set(['romania']));
  const mounted=useRef(true);
+ const paneRef=useRef<HTMLElement>(null);
+ const jumpSequence=useRef(0);
+ const [rohgisJump,setRohgisJump]=useState(0);
+ const handleRohgisJump=useCallback((request:number)=>setRohgisJump(current=>current===request?0:current),[]);
  const t=labels[lang];
  const term=foldedSearch(query.trim());
  const filtering=Boolean(term)||yearOnly;
@@ -399,7 +403,7 @@ export function HistoricalGeodataBrowser({
  function renderRohgisTree(){
    const groups=rohgisCounties.filter(group=>
      matchesRohgisVersion(group.county)||[...group.plasi,...group.urban].some(v=>matchesRohgisVersion(v)));
-   return <div className="history-tree-children history-rohgis-tree" role="group">
+   return <div className="history-tree-children history-rohgis-tree" role="group" tabIndex={-1} aria-label={lang==='ro'?'Configurația RoHGIS 1930':'RoHGIS 1930 configuration'}>
      <p className="history-documentary-label">
        {lang==='ro'?'Județe, plăși și unități urbane (1930) · RoHGIS · hotare-sursă necertificate':
          'Counties, plăși and urban units (1930) · RoHGIS · uncertified source boundaries'}
@@ -445,9 +449,18 @@ export function HistoricalGeodataBrowser({
      })}
    </div>;
  }
+ useEffect(()=>{
+   if(navigationMode!=='legacy'||!rohgisJump||time.mode!=='year'||year!==1930||term||!hasRohgisMatch)return;
+   const frame=requestAnimationFrame(()=>{
+     const target=paneRef.current?.querySelector<HTMLElement>('.history-rohgis-tree');
+     if(target&&target.getClientRects().length){target.scrollIntoView({block:'start',inline:'nearest'});target.focus({preventScroll:true});handleRohgisJump(rohgisJump);}
+   });
+   return ()=>cancelAnimationFrame(frame);
+ },[navigationMode,rohgisJump,time.mode,year,term,hasRohgisMatch,expanded,openCategories,handleRohgisJump]);
  function setYearFilter(active:boolean){onTime(temporalQuery(active?'year':'all',year));}
  function openRohgis1930(){
    setQuery('');setYearDraft('1930');onTime(temporalQuery('year',1930));
+   setRohgisJump(++jumpSequence.current);
    const kingdom=tree?.nodes.get('Regatul României');
    if(kingdom)setExpanded(old=>new Set([...old,kingdom.id]));
    setOpenCategories(old=>new Set([...old,'romania']));
@@ -570,7 +583,7 @@ export function HistoricalGeodataBrowser({
      </div>}
    </div>;
  }
- return <section className="tree-content history-geodata-pane" data-history-navigation-mode={navigationMode} aria-label={headings.title}>
+ return <section ref={paneRef} className="tree-content history-geodata-pane" data-history-navigation-mode={navigationMode} aria-label={headings.title}>
    <header className="history-catalog-heading">
      <div className="history-catalog-heading-row">
        <h3>{headings.title}</h3>
@@ -640,7 +653,7 @@ export function HistoricalGeodataBrowser({
    {supplementalError&&<p className="history-catalog-error" role="status">
       {lang==='ro'?'Sursele complementare nu au putut fi încărcate: ':'Supplementary sources could not load: '}{supplementalError}
     </p>}
-    {navigationMode==='institutional'&&tree&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} rohgisTree={hasRohgisMatch?renderRohgisTree():null}/></Suspense>}
+    {navigationMode==='institutional'&&tree&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} rohgisJump={rohgisJump} onRohgisJumpHandled={handleRohgisJump} rohgisTree={hasRohgisMatch?renderRohgisTree():null}/></Suspense>}
     {navigationMode==='legacy'&&clusters.length>0&&<div className="history-geodata-groups" role="group" aria-label={headings.title}>
       {clusters.map(cluster=><details key={cluster.id+(term?':search':':browse')}
         className="history-geodata-category history-institutional-cluster" data-history-cluster={cluster.id}
