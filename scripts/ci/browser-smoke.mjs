@@ -411,7 +411,7 @@ async function desktop(cdp){
   assert.equal(await p.eval("!!document.querySelector('#atlas-section-settings')"),true);
   assert.equal(await p.eval("!!document.querySelector('#atlas-section-settings .atlas-tools-fit-button')"),true,
     'Fit Visible is grouped with basemap and geometry simplification');
-  await p.eval("document.querySelector('.atlas-tools-about-link').click()");
+  await p.eval("document.querySelector('button[aria-controls=atlas-section-about]').click()");
   assert.equal(await p.eval("!!document.querySelector('#atlas-section-settings')"),false,
     'Opening About collapses Settings (one global section open)');
   assert.equal(await p.eval("!!document.querySelector('#atlas-section-about')"),true,
@@ -2052,9 +2052,14 @@ async function historicalOhmSmoke(cdp){
  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1865'",
    'Principatele Unite 1865 reference year');
  await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Principatele Unite'));if(!row)throw Error('Principatele Unite node missing');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
- await p.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===11",
+ // The 1860 exact-day test also expanded Austrian Empire. Its own valid
+ // 1865 membership edges must not be counted as Romanian counties.
+ const united='.tree-sidebar [data-history-group="Principatele Unite"] > .history-tree-children > .history-tree-node';
+ await p.wait("document.querySelectorAll("+JSON.stringify(united+" > .history-tree-row.has-qualified-parent")+").length===11",
    'Eleven verified 1865 counties nested under Principatele Unite');
- assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar .history-tree-row.has-qualified-parent input[type=checkbox]:disabled').length"),
+ const actualCounties=await p.eval("Array.from(document.querySelectorAll("+JSON.stringify(united)+")).map(n=>n.dataset.historyGroup).sort()");
+ assert.deepEqual(actualCounties,['Bacău','Botoșani','Covurlui','Dorohoi','Fălciu','Iași','Putna','Roman','Suceava','Tecuci','Tutova'].map(n=>'Județe istorice/Județul '+n).sort(),'Exact eleven registered county identities');
+ assert.equal(await p.eval("document.querySelectorAll("+JSON.stringify(united+" > .history-tree-row.has-qualified-parent input[type=checkbox]:disabled")+").length"),
    11,'No 1865 OHM source polygon is automatically qualified for date');
  await p.close();
 
