@@ -52,6 +52,11 @@ jobs:
           rohgis = [p for p in paths if p.startswith("rohgis/geom/")]
           assert len(ohm) == 29 and len(rohgis) == 16 and len(paths) == 45, paths
           print("Admitted historical polygon files: OHM 29, RoHGIS 16, other 0")
+          import json
+          for retired in ("catalog.json", "supplemental/index.json"):
+              assert not (root / retired).exists(), retired
+          assert json.loads((root / "admin-bridge.json").read_text()) == {"schema": "atlas-active-admin-historical-bridge-v1", "bridge": []}
+          print("Archived pilot and supplemental registers excluded; active bridge isolated")
           PY
       - name: WEB-AUDIT.5 image request regression
         env:
@@ -232,4 +237,48 @@ jobs:
               time.sleep(5)
           else:
               raise SystemExit("HistoGIS withdrawal not confirmed")
+          PY
+
+      - name: Verify archived HistoGIS catalogues are not published
+        timeout-minutes: 4
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib
+          import os
+          import pathlib
+          import time
+          import urllib.error
+          import urllib.request
+
+          root = pathlib.Path("dist")
+          base = os.environ["PAGE_URL"].rstrip("/") + "/"
+          prefix = "data/historical/v1/"
+          retired = [prefix + "catalog.json", prefix + "supplemental/index.json"]
+          active = prefix + "admin-bridge.json"
+          assert all(not (root / p).exists() for p in retired)
+          for attempt in range(12):
+              failures = []
+              for path in retired + [active]:
+                  url = base + path + "?build=" + os.environ["GITHUB_SHA"]
+                  req = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "User-Agent": "Atlas-catalogue-verification"})
+                  try:
+                      with urllib.request.urlopen(req, timeout=10) as response:
+                          if path in retired or hashlib.sha256(response.read()).digest() != hashlib.sha256((root / path).read_bytes()).digest():
+                              failures.append(path)
+                  except urllib.error.HTTPError as exc:
+                      if path not in retired or exc.code not in (404, 410):
+                          failures.append(f"{path}: {exc.code}")
+                  except Exception as exc:
+                      failures.append(f"{path}: {exc}")
+              if not failures:
+                  print("Archived public catalogue URLs absent (2/2); active bridge matches build")
+                  break
+              print(f"Attempt {attempt + 1}: {failures}")
+              time.sleep(5)
+          else:
+              raise SystemExit("Historical catalogue separation not confirmed")
           PY
