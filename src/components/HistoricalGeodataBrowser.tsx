@@ -580,8 +580,8 @@ export function HistoricalGeodataBrowser({
      </p>
    </header>
    <div className="history-filter-row" role="group" aria-label={lang==='ro'?'Perspectivă de navigare':'Navigation perspective'}>
-     <button type="button" className="history-all-periods" data-history-view="institutional" aria-pressed={navigationMode==='institutional'} onClick={()=>setNavigationMode('institutional')}>{lang==='ro'?'Arbore instituțional':'Institutional tree'}</button>
-     <button type="button" className="history-all-periods" data-history-view="legacy" aria-pressed={navigationMode==='legacy'} onClick={()=>setNavigationMode('legacy')}>{lang==='ro'?'Catalog anterior':'Previous catalogue'}</button>
+     <button type="button" className="history-navigation-view" data-history-view="institutional" aria-pressed={navigationMode==='institutional'} onClick={()=>setNavigationMode('institutional')}>{lang==='ro'?'Arbore instituțional':'Institutional tree'}</button>
+     <button type="button" className="history-navigation-view" data-history-view="legacy" aria-pressed={navigationMode==='legacy'} onClick={()=>setNavigationMode('legacy')}>{lang==='ro'?'Catalog anterior':'Previous catalogue'}</button>
    </div>
    <div className="history-catalog-filters">
      <label className="history-filter-label" htmlFor="history-catalog-search">{headings.search}</label>
