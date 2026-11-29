@@ -2311,11 +2311,19 @@ async function institutionalNavigationSmoke(cdp){
   await search('United Romanian Principalities');
   const principal=sel+' [data-review-version="ohm-r2692354"]';
   await p.wait("!!document.querySelector("+JSON.stringify(principal)+")","5: original name remains searchable");
+  const versionOrder=async()=>p.eval("(()=>{const root=document.querySelector("+JSON.stringify(sel)+");return [...root.querySelectorAll('[data-review-node]')].map(n=>({id:n.dataset.reviewNode,versions:[...n.querySelectorAll(':scope > .history-review-versions > [data-review-version],:scope > [data-review-version]')].map(v=>v.dataset.reviewVersion)}));})()");
+  const orderRO=await versionOrder();
+  const principalOrder=await p.eval("(()=>{const n=document.querySelector("+JSON.stringify(principal)+").closest('[data-review-node]');return [...n.querySelectorAll('[data-review-version]')].map(v=>v.querySelector('.history-version-period').textContent.split(' — ')[0]);})()");
+  assert.ok(principalOrder.length>=2&&principalOrder.every((x,i)=>i===0||principalOrder[i-1]<=x),'6c: Principatele Unite versions in chronological order '+width);
+  await p.snap('hist-ui-6c-order-ro-'+width+'.png');
+
   assert.match(await p.eval("document.querySelector("+JSON.stringify(principal)+").textContent"),/Principatele Unite/);
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
   await p.wait("document.documentElement.lang==='en'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('United Romanian Principalities')","5: English tree label");
   await p.snap('hist-ui-5-en-'+width+'.png');
   await p.snap('hist-ui-6b-search-en-'+width+'.png');
+  assert.deepEqual(await versionOrder(),orderRO,'6c: stable sibling and version order after locale change '+width);
+  await p.snap('hist-ui-6c-order-en-'+width+'.png');
   await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='RO').click()");
   await p.wait("document.documentElement.lang==='ro'&&document.querySelector("+JSON.stringify(principal)+")?.textContent.includes('Principatele Unite')","5: Romanian label restored");
   await p.snap('hist-ui-5-ro-'+width+'.png');
@@ -2330,6 +2338,12 @@ async function institutionalNavigationSmoke(cdp){
   await p.wait("!!document.querySelector("+JSON.stringify(sel+' [data-institutional-snapshot="1930"]')+")","1930 reference configuration");
   const count=await p.eval("document.querySelectorAll("+JSON.stringify(sel+' .history-rohgis-tree > .history-tree-node')+").length");
   assert.equal(count,71,"All 71 source counties remain navigable");
+  const configuration=await p.eval("(()=>{const n=document.querySelector("+JSON.stringify(sel+' [data-institutional-snapshot="1930"]')+");return {section:n.parentElement.dataset.reviewSection,sections:[...n.closest('[data-institutional-context]').querySelectorAll(':scope > [data-review-section]')].map(x=>x.dataset.reviewSection),counties:[...n.querySelectorAll('.history-rohgis-tree > .history-tree-node > .history-tree-row > .history-tree-name')].map(x=>x.textContent)};})()");
+  assert.equal(configuration.section,'configurations','6c: RoHGIS configuration has its own section');
+  const sectionRank=['formations','administrative','configurations','special','documentary','references','review'];
+  assert.deepEqual(configuration.sections,[...configuration.sections].sort((a,b)=>sectionRank.indexOf(a)-sectionRank.indexOf(b)),'6c: deterministic section order');
+  assert.deepEqual(configuration.counties,[...configuration.counties].sort((a,b)=>a.localeCompare(b,'ro')),'6c: alphabetical RoHGIS counties');
+  await p.snap('hist-ui-6c-1930-'+width+'.png');
   await p.eval("document.querySelector("+JSON.stringify(sel+' .history-rohgis-tree > .history-tree-node input[type=checkbox]')+").click()");
   await p.wait("document.querySelector('.map-area').dataset.historyCheckedCount==='1'","3d uses existing historical map selection");
   await p.eval("document.querySelector('"+panel+" [data-history-view=legacy]').click()");
