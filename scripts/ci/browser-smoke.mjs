@@ -2232,44 +2232,38 @@ async function rohgis1930Smoke(cdp){
  console.log('HIST-OHM-TREE.4 Chromium: 71 counties / 322 plasi / 172 urban units, Arad > Pecica and Arad urban unit, geometry checkbox, source card, CC BY 4.0, 1929 exclusion, desktop and mobile PASS');
 }
 
-/* HIST-OHM-TREE.12a — supplemental source catalog with unchanged OHM/RoHGIS. */
+/* HIST-GEO-CLEAN.1 — retired HistoGIS polygons, retained documentary inventory. */
 async function historicalSupplementalSmoke(cdp){
  for(const width of [1440,390]){
   const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang=ro&historyView=legacy');
   const panel=mobile?'.drawer-tree':'.tree-sidebar';
-  const category=panel+' [data-history-cluster=habsburg] [data-supplemental-family=HISTOGIS][data-supplemental-region=bukovina]';
-  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'","Supplemental map ready "+width);
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'","Withdrawal map ready "+width);
   await p.eval("document.querySelector('.module-rail button:nth-child(2)').click()");
-  await p.wait("!!document.querySelector('"+category+"')","Supplemental source loaded "+width);
+  await p.wait("!!document.querySelector('"+panel+" [data-history-cluster=romania]')","OHM legacy loaded "+width);
   await p.eval("(()=>{const el=document.querySelector('"+panel+" .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1869');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
   await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1869'","1869 reference year "+width);
-  await p.eval("(()=>{const d=document.querySelector('"+category+"');const cluster=d.closest('[data-history-cluster]');if(!cluster.open)cluster.querySelector(':scope > summary').click();if(!d.open)d.querySelector('summary').click();})()");
-  await p.wait("document.querySelector('"+category+"')?.open","Supplemental source expanded "+width);
-  const parent=category+' [data-supplemental-version="histogis-v9:version:9970"]';
-  await p.wait("!!document.querySelector("+JSON.stringify(parent)+")","Bukovina 1869 source version "+width);
-  await p.eval("document.querySelector("+JSON.stringify(parent+" > .history-tree-row .history-tree-expand") +").click()");
-  const child=parent+' [data-supplemental-version="histogis-v9:version:11361"]';
-  await p.wait("!!document.querySelector("+JSON.stringify(child)+")","Radautz candidate source child "+width);
-  await p.eval("document.querySelector("+JSON.stringify(child+" > .history-tree-row input[type=checkbox]") +").click()");
-  await p.wait("document.querySelector('.map-area')?.dataset.historyCheckedCount==='1'","Supplemental polygon checked "+width);
-  assert.equal(await p.eval("document.querySelector('.map-area')?.dataset.historyDistinctAssets"),'1');
-  if(!mobile){
-   await p.eval("document.querySelector("+JSON.stringify(child+" > .history-tree-row .history-tree-name") +").click()");
-   await p.wait("document.querySelector('.detail-sidebar .history-entity-detail .entity-title h3')?.textContent==='Rădăuți'","Rădăuți editorial card");
-   const card=await p.eval("document.querySelector('.detail-sidebar .history-entity-detail')?.textContent");
-   assert.match(card,/HistoGIS/);assert.match(card,/CC BY 4\.0/);assert.match(card,/Radautz/,'Original HistoGIS name preserved');
-   assert.match(card,/Relație-părinte candidată/);assert.match(card,/necertificată juridic/);
-  }
-  await p.snap((mobile?'mobile':'desktop')+'-histogis-bukovina-radautz.png');
-  await p.eval("document.querySelector("+JSON.stringify(child+" > .history-tree-row input[type=checkbox]") +").click()");
-  await p.wait("document.querySelector('.map-area')?.dataset.historyCheckedCount==='0'","Supplemental polygon unchecked "+width);
+  assert.equal(await p.eval("document.querySelectorAll('[data-supplemental-family=HISTOGIS],[data-supplemental-version]').length"),0);
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyCheckedCount"),'0');
+  await p.eval("document.querySelector('"+panel+" [data-history-view=institutional]').click()");
+  await p.wait("!!document.querySelector('"+panel+" [data-institutional-navigation]')","Documentary navigation loaded "+width);
+  const row=panel+' [data-review-version="histogis-v9:version:11361"]';
+  await p.wait("!!document.querySelector("+JSON.stringify(row)+")","Radautz archival reference retained "+width);
+  const check=await p.eval("(()=>{const n=document.querySelector("+JSON.stringify(row)+");return {withdrawn:n.dataset.geometryWithdrawn,text:n.textContent,controls:n.querySelectorAll('input,button').length};})()");
+  assert.equal(check.withdrawn,'true');
+  assert.match(check.text,/Rădăuți/);
+  assert.match(check.text,/geometrie retrasă/);
+  assert.equal(check.controls,0);
+  await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='EN').click()");
+  await p.wait("document.querySelector("+JSON.stringify(row)+")?.textContent.includes('geometry withdrawn')","English withdrawal label");
+  await p.eval("Array.from(document.querySelectorAll('.language button')).find(b=>b.textContent==='RO').click()");
   await p.eval("document.querySelector('"+panel+" .history-rohgis-jump').click()");
-  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1930'","Switch from supplemental to RoHGIS "+width);
-  await p.wait("!document.querySelector('"+category+"')","Supplemental interval not extrapolated into 1930 "+width);
+  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1930'","1930 retained "+width);
   await p.wait("document.querySelectorAll('"+panel+" .history-rohgis-tree > .history-tree-node').length===71","1930 county hierarchy retained "+width);
+  assert.equal(await p.eval("performance.getEntriesByType('resource').filter(e=>e.name.includes('/supplemental/')&&e.name.includes('.geojson')).length"),0);
+  await p.snap('hist-geo-clean-1-'+width+'.png');
   await p.close();
  }
- console.log('HIST-OHM-TREE.12a Chromium: attributed HistoGIS candidate parent/child, polygon selection, temporal exclusion and RoHGIS 1930 retained desktop/mobile PASS');
+ console.log('HIST-GEO-CLEAN.1 Chromium: HistoGIS source references retained, no polygon actions or requests, OHM/RoHGIS intact PASS');
 }
 
 /* ATLAS-CORE.1b — both locales and both layout modes share the five-module registry. */
@@ -2295,9 +2289,12 @@ async function institutionalNavigationSmoke(cdp){
   assert.match(await p.eval("document.querySelector("+JSON.stringify(sel)+").textContent"),/758 versiuni/);
   assert.equal(await p.eval("document.querySelectorAll("+JSON.stringify(sel+' [data-institutional-context] > summary input')+").length"),0);
   // HIST-UI.6b: all periods, presentation only, no loss of source versions.
-  const compactAudit=await p.eval("(()=>{const root=document.querySelector("+JSON.stringify(sel)+");const rows=[...root.querySelectorAll('[data-review-version]')];const scopes=[...root.querySelectorAll('[data-review-kind=source_group_scope]')];const compact=[...root.querySelectorAll('[data-review-layout=compact]')];return {rows:rows.length,unique:new Set(rows.map(r=>r.dataset.reviewVersion)).size,scopes:scopes.length,referenceRoots:scopes.filter(n=>n.parentElement.dataset.reviewSection==='references').length,scopeCheckboxes:scopes.filter(n=>n.querySelector(':scope > summary input')).length,compact:compact.length,compactValid:compact.every(n=>n.querySelectorAll('[data-review-version]').length===1&&!n.querySelector('summary')&&n.querySelector('input[type=checkbox]')&&n.querySelector('button')),indent:getComputedStyle(root).getPropertyValue('--history-review-indent').trim(),inlineMargins:[...root.querySelectorAll('[data-review-node]')].filter(n=>n.style.marginLeft).length,versionPadding:[...root.querySelectorAll('.history-review-versions')].every(n=>getComputedStyle(n).paddingInlineStart===getComputedStyle(root).getPropertyValue('--history-review-indent').trim())};})()");
+  const compactAudit=await p.eval("(()=>{const root=document.querySelector("+JSON.stringify(sel)+");const rows=[...root.querySelectorAll('[data-review-version]')];const scopes=[...root.querySelectorAll('[data-review-kind=source_group_scope]')];const compact=[...root.querySelectorAll('[data-review-layout=compact]')];return {rows:rows.length,unique:new Set(rows.map(r=>r.dataset.reviewVersion)).size,scopes:scopes.length,referenceRoots:scopes.filter(n=>n.parentElement.dataset.reviewSection==='references').length,scopeCheckboxes:scopes.filter(n=>n.querySelector(':scope > summary input')).length,compact:compact.length,withdrawn:rows.filter(r=>r.dataset.geometryWithdrawn==='true').length,withdrawnControls:rows.filter(r=>r.dataset.geometryWithdrawn==='true'&&r.querySelector('input,button')).length,active:rows.filter(r=>r.dataset.geometryWithdrawn!=='true'&&r.querySelector('input[type=checkbox]')&&r.querySelector('button')).length,compactValid:compact.every(n=>n.querySelectorAll('[data-review-version]').length===1&&!n.querySelector('summary')&&(n.querySelector('[data-geometry-withdrawn=true]')?!n.querySelector('input,button'):n.querySelector('input[type=checkbox]')&&n.querySelector('button'))),indent:getComputedStyle(root).getPropertyValue('--history-review-indent').trim(),inlineMargins:[...root.querySelectorAll('[data-review-node]')].filter(n=>n.style.marginLeft).length,versionPadding:[...root.querySelectorAll('.history-review-versions')].every(n=>getComputedStyle(n).paddingInlineStart===getComputedStyle(root).getPropertyValue('--history-review-indent').trim())};})()");
   assert.equal(compactAudit.rows,193,'6b: all non-RoHGIS source versions remain in the tree '+width);
   assert.equal(compactAudit.unique,193,'6b: no duplicate source versions '+width);
+  assert.equal(compactAudit.withdrawn,54,'HIST-GEO-CLEAN.1: all archived HistoGIS versions retained as references');
+  assert.equal(compactAudit.withdrawnControls,0,'No geometric actions on archived records');
+  assert.equal(compactAudit.active,139,'All OHM version controls retained');
   assert.equal(compactAudit.scopes,65,'6b: all documentary scopes retained '+width);
   assert.equal(compactAudit.referenceRoots,65,'6b: documentary scopes separated from review roots '+width);
   assert.equal(compactAudit.scopeCheckboxes,0,'6b: scope headings cannot select geometry '+width);
@@ -2494,6 +2491,9 @@ async function atlasInteropSmoke(cdp){
   const query=async value=>{
     await p.eval("(()=>{const el=document.querySelector('.atlas-interop input[type=search]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}));})()");
   };
+  await query('histogis-v9:version:11361');
+  await p.wait("document.querySelector('.atlas-interop [data-interop-count]')?.dataset.interopCount==='0'&&!Array.from(document.querySelectorAll('.atlas-interop [role=status]')).some(n=>n.textContent.includes('Se încarcă indexurile istorice'))",'Withdrawn HistoGIS version excluded from global geometry search');
+  assert.equal(await p.eval("document.querySelectorAll('.atlas-interop option[value=HISTOGIS],.atlas-interop-result[data-interop-family=HISTOGIS]').length"),0);
   await query('ohm-r2829529');
   await p.wait("!!document.querySelector('.atlas-interop-result[data-interop-id=ohm-r2829529]')",'Original OHM version searchable');
   await p.eval("document.querySelector('.atlas-interop-result[data-interop-id=ohm-r2829529] button[aria-label^=A]').click()");

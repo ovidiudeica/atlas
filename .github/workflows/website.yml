@@ -40,6 +40,19 @@ jobs:
         run: node scripts/audit/sim-close/verify-reproducibility.mjs
       - name: Type-check and build
         run: npm run build
+      - name: Verify admitted historical polygon payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib
+          root = pathlib.Path("dist/data/historical/v1")
+          paths = sorted(p.relative_to(root).as_posix() for p in root.rglob("*.geojson"))
+          ohm = [p for p in paths if p.startswith("geodata/ohm-source-")]
+          rohgis = [p for p in paths if p.startswith("rohgis/geom/")]
+          assert len(ohm) == 29 and len(rohgis) == 16 and len(paths) == 45, paths
+          print("Admitted historical polygon files: OHM 29, RoHGIS 16, other 0")
+          PY
       - name: WEB-AUDIT.5 image request regression
         env:
           AUDIT_LABEL: ci-after
@@ -184,4 +197,39 @@ jobs:
               time.sleep(10)
           else:
               raise SystemExit("Public asset verification failed")
+          PY
+
+      - name: Verify withdrawn HistoGIS polygon is not published
+        timeout-minutes: 4
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import pathlib
+          import time
+          import urllib.error
+          import urllib.request
+
+          relative = "data/historical/v1/supplemental/histogis-v9-regional.geojson"
+          if (pathlib.Path("dist") / relative).exists():
+              raise SystemExit("Retired HistoGIS polygon present in deployment artifact")
+          url = os.environ["PAGE_URL"].rstrip("/") + "/" + relative
+          for attempt in range(12):
+              try:
+                  req = urllib.request.Request(url + "?withdrawal=" + os.environ["GITHUB_SHA"], headers={"Cache-Control": "no-cache", "User-Agent": "Atlas-withdrawal-verification"})
+                  with urllib.request.urlopen(req, timeout=10) as response:
+                      print(f"Unexpected response: HTTP {response.status}")
+              except urllib.error.HTTPError as exc:
+                  if exc.code in (404, 410):
+                      print(f"HistoGIS polygon withdrawn from public URL: HTTP {exc.code}")
+                      break
+                  print(f"Unexpected response: HTTP {exc.code}")
+              except Exception as exc:
+                  print(f"Verification error: {exc}")
+              time.sleep(5)
+          else:
+              raise SystemExit("HistoGIS withdrawal not confirmed")
           PY

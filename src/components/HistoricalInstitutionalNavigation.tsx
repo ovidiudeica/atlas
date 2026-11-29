@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {createHistoricalSearchIndex,foldHistoricalSearch,matchesHistoricalContext,matchesNormativeBranch} from '../data/historicalSearch.mjs';
 import {historicalNavigationPath} from '../data/historicalNavigationPath.mjs';
+import {HISTORICAL_GEOMETRY_FAMILIES} from '../data/historicalSupplemental.mjs';
 import {createHistoricalDisplayOrder,HISTORICAL_SECTION_ORDER} from '../data/historicalDisplayOrder.mjs';
 import {projectInstitutionalContexts,type ProjectionNode,type ReviewInventory,type ReviewVersion} from '../data/historicalInstitutionalContexts.mjs';
 import {historicalNames,historicalGroupName,historicalTypeLabel,historicalContextLabel,historicalNormativeName} from '../data/historicalTerminology.mjs';
@@ -73,6 +74,10 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   const period=(r.sourceRecord.period.start??'?')+' — '+(r.sourceRecord.period.end??'?');
   const status=statusLabel(v.status,lang);
   const showType=compact||!n.type||n.type!==r.sourceRecord.proposedType;
+  // Retain the source version as a documentary record, never an actionable polygon.
+  if(!HISTORICAL_GEOMETRY_FAMILIES.includes(r.family))return <div key={v.id} className={'history-tree-version-row'+(compact?' history-compact-version':'')} data-review-version={v.id} data-temporal-status={v.status} data-geometry-withdrawn="true" aria-selected={false}>
+   <div className="history-version-details" title={originalNames(r).join(' / ')}><span>{versionName}</span><span className="history-version-period">{period}</span><small>{r.family} · {lang==='ro'?'Referință-sursă; geometrie retrasă':'Source reference; geometry withdrawn'}{status?' · '+status:''}{showType?' · '+typeName(r.sourceRecord.proposedType,lang):''}</small><a href="https://doi.org/10.5281/zenodo.4432081" target="_blank" rel="noopener noreferrer">HistoGIS v9.0 · CC BY 4.0</a></div>
+  </div>;
   return <div key={v.id} className={'history-tree-version-row'+(compact?' history-compact-version':'')} data-review-version={v.id} data-temporal-status={v.status} data-version-name-repeated={repeatsName?'true':'false'} aria-selected={selectedId===v.id}>
    <input type="checkbox" checked={visibleSet.has(v.id)} disabled={busy||!enabled}
     aria-label={(lang==='ro'?'Afișează geometria ':'Show geometry ')+versionName+' · '+period+' · '+r.family} onChange={e=>onToggle(v.id,e.target.checked)}/>
@@ -126,7 +131,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   })}
   <details className="history-inventory-information">
    <summary>{lang==='ro'?'Despre inventar · 758 versiuni · 697 grupuri':'Inventory · 758 versions · 697 review groups'}</summary>
-   <p className="history-documentary-label">{lang==='ro'?'Inventar politico-instituțional. Grupurile sunt de revizuire. Relațiile și geometriile păstrează statutul probatoriu.':'Politico-institutional inventory. Groups are review groups. Relations and geometries retain their evidence status.'}</p>
+   <p className="history-documentary-label">{lang==='ro'?'Inventar politico-instituțional: 704 versiuni geometrice OHM/RoHGIS și 54 referințe HistoGIS fără geometrie publicată. Grupurile și relațiile păstrează statutul probatoriu.':'Politico-institutional inventory: 704 OHM/RoHGIS geometry versions and 54 HistoGIS source references without published geometry. Groups and relations retain their evidence status.'}</p>
   </details>
  </div>;
 }
