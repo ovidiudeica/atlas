@@ -4,6 +4,7 @@
  * This loader adds independently identified, attributed source views;
  * it never asserts legal boundaries or cross-family identity.
  */
+import {sourceMatches,evidenceMatches} from './atlasTemporal.mjs';
 export const SUPPLEMENTAL_SCHEMA='atlas-historical-supplemental-v1';
 const BASE='data/historical/v1/supplemental/';
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -155,14 +156,14 @@ export async function loadSupplementalFeature(catalog,entry,base='/'){
  * parents, cyclic edges and conflicts stay in the register, not the tree.
  * No folder name, parent overlap or ancestor list establishes legal membership.
  */
-export function buildSupplementalTree(catalog,year,yearOnly=false,query=''){
+export function buildSupplementalTree(catalog,year,yearOnly=false,query='',time=null){
   if(!catalog||!Number.isInteger(year)||year<1||year>9999)return [];
   const [a,b]=yearRange(year);
   const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();
   const term=fold(query.trim());
-  const selected=catalog.entries.filter(e=>!yearOnly||supplementalEntryAtYear(e,year));
+  const selected=catalog.entries.filter(e=>time?sourceMatches(e,time):!yearOnly||supplementalEntryAtYear(e,year));
   const nodes=new Map(selected.map(entry=>[entry.id,{entry,children:[],parent:null}]));
-  const annual=catalog.relations.filter(r=>overlap(r.start,r.end,a,b));
+  const annual=time?(time.mode==='all'?[]:catalog.relations.filter(r=>evidenceMatches(r,time))):catalog.relations.filter(r=>overlap(r.start,r.end,a,b));
   const byChild=new Map();
   for(const r of annual){
     const list=byChild.get(r.childId)||[];list.push(r);byChild.set(r.childId,list);

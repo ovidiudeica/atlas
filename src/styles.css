@@ -762,13 +762,13 @@
   flex:0 0 17px;width:17px;height:17px;accent-color:#216b4a;margin:0;
 }
 .history-filter-checkbox span{min-width:0}
-.history-rohgis-jump{
+.history-rohgis-jump,.history-all-periods{
   width:100%;min-width:0;min-height:40px;padding:7px 10px;
   border:1px solid #9bb8a5;border-radius:7px;background:#fff;color:#173d2d;
   font-family:inherit;line-height:1.3;font-size:12.5px;font-weight:650;cursor:pointer;
 }
-.history-rohgis-jump:hover{background:#e6f0e8}
-.history-rohgis-jump:focus-visible{outline:2px solid #276b4d;outline-offset:2px}
+.history-rohgis-jump:hover,.history-all-periods:hover{background:#e6f0e8}
+.history-rohgis-jump:focus-visible,.history-all-periods:focus-visible{outline:2px solid #276b4d;outline-offset:2px}
 .history-filter-count{
   border-top:1px solid #dbe8df;margin:0;padding-top:8px;
   font-size:11.5px;font-weight:700;color:#2a6044;font-variant-numeric:tabular-nums;
@@ -1009,3 +1009,11 @@
 .history-documentary-details a:focus-visible{
   outline:3px solid #946217;outline-offset:2px;
 }
+
+/* ATLAS-TIME.1 — temporal controls are contained within the historical panel. */
+.history-exact-date{display:grid;gap:6px;min-width:0}
+.history-exact-date label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#3e5d4c}
+.history-exact-date input{box-sizing:border-box;min-width:0;max-width:100%;min-height:40px;flex:1;border:1px solid #9bb8a5;background:#fff;color:#173d2d;border-radius:7px;padding:6px;font:inherit}
+.history-exact-date input:focus-visible{outline:2px solid #276b4d;outline-offset:2px}
+.history-exact-date button[aria-pressed=true]{background:#e6f0e8}
+.history-temporal-timeline li{overflow-wrap:anywhere;font-size:11.5px;line-height:1.5}

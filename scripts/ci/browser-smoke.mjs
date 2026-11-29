@@ -2033,13 +2033,33 @@ async function historicalOhmSmoke(cdp){
  assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar [data-history-group=Transilvania] [data-parent-evidence=documented_window]').length"),3,'Three Partium group evidence references remain accessible');
  await p.eval("document.querySelector('.tree-sidebar [data-history-group=Transilvania] [data-parent-evidence=documented_window] .history-tree-expand').click()");
  assert.ok(await p.eval("document.querySelector('.tree-sidebar [data-history-group=Transilvania] .history-group-evidence')?.textContent.includes('1860-12-26')"),'Original documentary window retained');
+ for(const date of ['1860-12-26','1860-12-27']){
+  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-exact-date input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'"+date+"');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyDate==='"+date+"'",'Exact documentary day '+date);
+  // After 1851 Transylvania is nested beneath the documentary Austrian Empire.
+  // Expand that ancestor before testing the real rendered descendant edge.
+  const empire='.tree-sidebar [data-history-group="doc:austrian-empire"]';
+  await p.wait("!!document.querySelector("+JSON.stringify(empire)+")",'Documentary Austrian Empire in exact-date forest');
+  await p.eval("(()=>{const n=document.querySelector("+JSON.stringify(empire)+");const folder=n.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();const b=n.querySelector(':scope > .history-tree-row .history-tree-expand');if(b&&b.getAttribute('aria-expanded')==='false')b.click();})()");
+  const trans=empire+' [data-history-group=Transilvania]';
+  await p.wait("!!document.querySelector("+JSON.stringify(trans)+")",'Transylvania under Austrian Empire');
+  await p.eval("(()=>{const b=document.querySelector("+JSON.stringify(trans+" > .history-tree-row .history-tree-expand")+");if(b&&b.getAttribute('aria-expanded')==='false')b.click();})()");
+  const selector=trans+' [data-history-group="Țara Chioarului"]';
+  if(date==='1860-12-26')await p.wait("!!document.querySelector("+JSON.stringify(selector)+")",'Last documented day retains Partium membership');
+  else assert.equal(await p.eval("!!document.querySelector("+JSON.stringify(selector)+")"),false,'Following day does not extrapolate Partium membership');
+ }
  await p.eval("(()=>{const el=document.querySelector('.tree-sidebar .history-filter-year input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1865');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
  await p.wait("document.querySelector('.map-area')?.dataset.historyYear==='1865'",
    'Principatele Unite 1865 reference year');
  await p.eval("(()=>{const rows=[...document.querySelectorAll('.tree-sidebar .history-tree-row')];const row=rows.find(el=>el.querySelector('.history-tree-name')?.textContent?.includes('Principatele Unite'));if(!row)throw Error('Principatele Unite node missing');const folder=row.closest('[data-history-cluster]');if(folder&&!folder.open)folder.querySelector(':scope > summary').click();row.querySelector('.history-tree-expand').click();})()");
- await p.wait("document.querySelectorAll('.tree-sidebar .history-qualified-link').length===11",
+ // The 1860 exact-day test also expanded Austrian Empire. Its own valid
+ // 1865 membership edges must not be counted as Romanian counties.
+ const united='.tree-sidebar [data-history-group="Principatele Unite"] > .history-tree-children > .history-tree-node';
+ await p.wait("document.querySelectorAll("+JSON.stringify(united+" > .history-tree-row.has-qualified-parent")+").length===11",
    'Eleven verified 1865 counties nested under Principatele Unite');
- assert.equal(await p.eval("document.querySelectorAll('.tree-sidebar .history-tree-row.has-qualified-parent input[type=checkbox]:disabled').length"),
+ const actualCounties=await p.eval("Array.from(document.querySelectorAll("+JSON.stringify(united)+")).map(n=>n.dataset.historyGroup).sort()");
+ assert.deepEqual(actualCounties,['Bacău','Botoșani','Covurlui','Dorohoi','Fălciu','Iași','Putna','Roman','Suceava','Tecuci','Tutova'].map(n=>'Județe istorice/Județul '+n).sort(),'Exact eleven registered county identities');
+ assert.equal(await p.eval("document.querySelectorAll("+JSON.stringify(united+" > .history-tree-row.has-qualified-parent input[type=checkbox]:disabled")+").length"),
    11,'No 1865 OHM source polygon is automatically qualified for date');
  await p.close();
 
@@ -2180,6 +2200,24 @@ async function rohgis1930Smoke(cdp){
     'RoHGIS 1930 restored '+width);
   await p.wait("!!document.querySelector('"+panel+" .history-rohgis-tree')",
     'RoHGIS 1930 restored without source identity loss '+width);
+  // An annual snapshot is available as a review record on an exact day,
+  // but its geometry is suppressed even when checked or selected.
+  if(!mobile){
+    await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row .history-tree-name').click()");
+    await p.wait("document.querySelector('.detail-sidebar .history-entity-detail .entity-title h3')?.textContent===document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row .history-tree-name')?.textContent",'Annual snapshot county card');
+  }
+  await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row input').click()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyActiveAssets==='1'",'Annual snapshot displayed '+width);
+  await p.eval("(()=>{const el=document.querySelector('"+panel+" .history-exact-date input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(el,'1930-07-01');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyMode==='date'&&document.querySelector('.map-area')?.dataset.historyDate==='1930-07-01'",'Exact day committed '+width);
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyActiveAssets"),'0','No annual-only snapshot on exact day');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyCheckedCount"),'1','Checked intent retained');
+  assert.ok(await p.eval("document.querySelector('"+panel+" .history-rohgis-tree > .history-tree-node > .history-tree-row input').disabled"),'Snapshot checkbox is disabled for exact day');
+  if(!mobile)assert.ok(await p.eval("document.querySelector('.detail-sidebar .history-entity-detail .entity-actions button').disabled"),'Off-date card cannot locate a hidden geometry');
+  await p.eval("document.querySelector('"+panel+" .history-exact-date button').click()");
+  await p.wait("document.querySelector('.map-area')?.dataset.historyMode==='all'&&document.querySelector('.map-area')?.dataset.historyActiveAssets==='1'",'All periods restores checked geometry '+width);
+  assert.equal(await p.eval("document.querySelectorAll('"+panel+" .history-qualified-link').length"),0,'All periods has no projected qualified parent');
+  await p.snap('atlas-time-1-'+width+'.png');
   await p.close();
  }
  console.log('HIST-OHM-TREE.4 Chromium: 71 counties / 322 plasi / 172 urban units, Arad > Pecica and Arad urban unit, geometry checkbox, source card, CC BY 4.0, 1929 exclusion, desktop and mobile PASS');

@@ -1,14 +1,15 @@
 import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
-import {annualGroupEvidence,groupEvidenceStatus,hasInstitutionalSlices,institutionalSlices} from '../data/historicalInstitutionalView.mjs';
+import {groupEvidenceStatus,hasInstitutionalSlices,institutionalSlices} from '../data/historicalInstitutionalView.mjs';
+import {dateBounds,temporalQuery,temporalKey,sourceMatches,uniqueSourceVersion,groupEvidenceForQuery,evidenceTimeline,type TemporalQuery} from '../data/atlasTemporal.mjs';
 import {projectHistoricalClusters,ohmClusterHints} from '../data/historicalClusters.mjs';
 import {
-  buildHistoricalOhmTree,validateOhmParentage,uniqueSourceVersionAtYear,
+  buildHistoricalOhmTree,validateOhmParentage,
   groupShortName,type OhmParentageLink,type OhmParentageRegister,type OhmTreeNode,
   type HistoricalDocumentaryParentRegistry
 } from '../data/historicalOhmTree.mjs';
 import {
-  geodataSourceAtDate,loadGeodataSharedAsset,loadGeodataSourceIndex,
+  loadGeodataSharedAsset,loadGeodataSourceIndex,
   type GeodataSourceEntry,type GeodataSourceFeature,type GeodataSourceIndex
 } from '../data/historicalGeodata.mjs';
 
@@ -41,6 +42,7 @@ export interface HistoricalGeodataSelection {
   entry:GeodataSourceEntry;
   feature:GeodataSourceFeature;
   parentEvidence?:OhmParentageLink|null;
+  evidenceTimeKey?:string;
   sourceReportedParent?:string;
   supplementalRelation?:SupplementalRelation;
 }
@@ -94,13 +96,12 @@ const searchWords=(entry:GeodataSourceEntry)=>[
 ];
 
 export function HistoricalGeodataBrowser({
-  year,onYear,lang,onSelect,selectedId,onFiltersActiveChange,
-  onYearFilterChange,visibleIds,onVisibilityChange
+  time,onTime,lang,onSelect,selectedId,onFiltersActiveChange,
+  visibleIds,onVisibilityChange
 }:{
- year:number;onYear:(year:number)=>void;lang:Locale;
+ time:TemporalQuery;onTime:(time:TemporalQuery)=>void;lang:Locale;
  onSelect:(selection:HistoricalGeodataSelection)=>void;
  selectedId:string|null;onFiltersActiveChange:(active:boolean)=>void;
- onYearFilterChange:(active:boolean)=>void;
  visibleIds:string[];
  onVisibilityChange:(changes:HistoricalVisibilityChange[],visible:boolean)=>void;
 }){
@@ -113,7 +114,7 @@ export function HistoricalGeodataBrowser({
  const [error,setError]=useState<string|null>(null);
  const [busy,setBusy]=useState<string|null>(null);
  const [query,setQuery]=useState('');
- const [yearOnly,setYearOnly]=useState(false);
+ const year=time.year,yearOnly=time.mode!=='all';
  const [yearDraft,setYearDraft]=useState(String(year));
  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
  const [openCategories,setOpenCategories]=useState<Set<string>>(()=>new Set(['romania']));
@@ -132,10 +133,10 @@ export function HistoricalGeodataBrowser({
    methodologicalBody:'Clusterele sunt containere editoriale, nu entități sau părinți administrativi. Relațiile OHM documentate sunt limitate la ferestrele probatorii. Relațiile declarate de RoHGIS și HistoGIS rămân distincte de apartenența calificată. Geometriile-sursă nu sunt hotare juridice certificate.',
    independent:'Legături documentate pentru anul ales',
    version:'Versiune OHM',versionsPlural:'Versiuni geometrice',
-   notDated:'Apartenența administrativă este documentată, dar valabilitatea geometriei OHM în acest an nu este verificată. Dezactivează filtrul temporal pentru a examina versiunea-sursă.',
+   notDated:'Geometria-sursă nu are o datare suficientă pentru perspectiva selectată. Alege toate perioadele pentru a examina versiunea-sursă.',
    show:'Afișează geometria',hide:'Ascunde geometria',
    sourceParent:'Părinte documentat, fără certificarea geometriei',
-   pending:'Fără părinte administrativ calificat în anul ales',
+   pending:'Fără părinte administrativ proiectat în perspectiva selectată',
    visible:'bife active'
  }:{
    title:'Historical entities',search:'Search tree',searchHint:'Name, period or source ID',
@@ -147,17 +148,15 @@ export function HistoricalGeodataBrowser({
    methodologicalBody:'Clusters are editorial navigation folders, not entities or administrative parents. Documented OHM relationships are limited to their evidence windows. RoHGIS and HistoGIS source-reported relations remain distinct from qualified membership. Source geometries are not certified legal boundaries.',
    independent:'Documented links for reference year',
    version:'OHM version',versionsPlural:'Geometry versions',
-   notDated:'Administrative membership is documented, but the OHM geometry is not dated reliably for this year. Turn off the temporal filter to inspect the source version.',
+   notDated:'The source geometry is not sufficiently dated for this temporal perspective. Choose all periods to inspect the source version.',
    show:'Show geometry',hide:'Hide geometry',
    sourceParent:'Documented parent, without boundary certification',
-   pending:'No qualified administrative parent for reference year',
+   pending:'No projected administrative parent in the selected perspective',
    visible:'checked geometries'
  };
  useEffect(()=>{setYearDraft(String(year));},[year]);
  useEffect(()=>{onFiltersActiveChange(filtering);},
    [filtering,onFiltersActiveChange]);
- useEffect(()=>{onYearFilterChange(yearOnly);},
-   [yearOnly,onYearFilterChange]);
  useEffect(()=>{
    mounted.current=true;
    let active=true;
@@ -194,11 +193,12 @@ export function HistoricalGeodataBrowser({
    return ()=>{active=false;mounted.current=false;};
  },[]);
  const tree=useMemo(()=>index&&parentage&&documentaryParents?
-   buildHistoricalOhmTree(index,parentage,year,documentaryParents):
-   null,[index,parentage,documentaryParents,year]);
- const groupEvidence=useMemo(()=>annualGroupEvidence(parentage?.links??[],year),[parentage,year]);
+   buildHistoricalOhmTree(index,parentage,year,documentaryParents,time):
+   null,[index,parentage,documentaryParents,year,time]);
+ const groupEvidence=useMemo(()=>groupEvidenceForQuery(parentage?.links??[],time),[parentage,time]);
+ const timeline=useMemo(()=>evidenceTimeline(parentage?.links??[],time),[parentage,time]);
  const rohgisCounties=useMemo(()=>{
-   if(year!==1930||!rohgis)return [] as {county:Rohgis1930Version;plasi:Rohgis1930Version[];urban:Rohgis1930Version[]}[];
+   if((time.mode!=='all'&&year!==1930)||!rohgis)return [] as {county:Rohgis1930Version;plasi:Rohgis1930Version[];urban:Rohgis1930Version[]}[];
    const map=new Map<string,{county:Rohgis1930Version;plasi:Rohgis1930Version[];urban:Rohgis1930Version[]}>();
    for(const version of rohgis.versions.filter(v=>v.kind==='judet'))
      map.set(version.entityId,{county:version,plasi:[],urban:[]});
@@ -211,7 +211,7 @@ export function HistoricalGeodataBrowser({
      group.urban.sort((a,b)=>a.nameRo.localeCompare(b.nameRo,'ro'));
    }
    return [...map.values()].sort((a,b)=>a.county.nameRo.localeCompare(b.county.nameRo,'ro'));
- },[rohgis,year]);
+ },[rohgis,year,time.mode]);
  const matchesRohgis=(x:string)=>!term||foldedSearch(x).includes(term);
  const matchesRohgisVersion=(v:Rohgis1930Version)=>[v.nameRo,v.entityId,v.versionId,v.start,v.end].some(matchesRohgis)||Boolean(v.urbanClassification&&[v.urbanClassification.pointAlias??'',v.urbanClassification.subtype,urbanSubtypeLabel(v.urbanClassification.subtype,'en'),v.urbanClassification.subtype==='municipiu'?'municipii municipalities':'orașe towns'].some(matchesRohgis));
  const hasRohgisMatch=rohgisCounties.some(group=>
@@ -247,8 +247,8 @@ export function HistoricalGeodataBrowser({
      comitates:tree.roots.comitates.map(node=>filterNode(node)).filter((n):n is FilteredOhmNode=>n!==null)
    };
  },[tree,term,yearOnly,hasRohgisMatch,groupEvidence]);
- const supplementalTree=useMemo(()=>buildSupplementalTree(supplemental,year,yearOnly,query),
-   [supplemental,year,yearOnly,query]);
+ const supplementalTree=useMemo(()=>buildSupplementalTree(supplemental,year,yearOnly,query,time),
+   [supplemental,year,yearOnly,query,time]);
  const matchedCount=useMemo(()=>{
    const ids=new Set<string>();
    const visit=(node:FilteredOhmNode)=>{
@@ -276,7 +276,7 @@ export function HistoricalGeodataBrowser({
      const feature=await loadGeodataSharedAsset(index,entry,import.meta.env.BASE_URL);
      if(!mounted.current)return;
      const parentEvidence=tree?.nodes.get(entry.sourceGroup)?.parentEvidence||null;
-     onSelect({entry,feature,parentEvidence});
+     onSelect({entry,feature,parentEvidence,evidenceTimeKey:temporalKey(time)});
    }catch(e){if(mounted.current)setError(String(e));}
    finally{if(mounted.current)setBusy(null);}
  }
@@ -329,7 +329,7 @@ export function HistoricalGeodataBrowser({
      const feature=await loadSupplementalFeature(supplemental,entry,import.meta.env.BASE_URL);
      const parent=node.parent&&supplemental.entries.find(e=>e.id===node.parent?.parentId);
      if(mounted.current)onSelect({entry,feature,
-       supplementalRelation:node.parent??undefined,
+       supplementalRelation:node.parent??undefined,evidenceTimeKey:temporalKey(time),
        sourceReportedParent:parent?parent.displayName[lang]:undefined});
    }catch(e){if(mounted.current)setError(String(e));}
    finally{if(mounted.current)setBusy(null);}
@@ -382,6 +382,7 @@ export function HistoricalGeodataBrowser({
          'Counties, plăși and urban units (1930) · RoHGIS · uncertified source boundaries'}
        {' · '}{groups.length} / 71
      </p>
+     {time.mode==='date'&&<p className="history-documentary-label">{lang==='ro'?'Snapshot anual: geometria nu este calificată pentru o zi exactă.':'Annual snapshot: geometry is not qualified for an exact day.'}</p>}
      {groups.map(({county,plasi,urban})=>{
        const parentMatch=matchesRohgisVersion(county);
        const shownPlasi=parentMatch?plasi:plasi.filter(v=>matchesRohgisVersion(v));
@@ -397,7 +398,7 @@ export function HistoricalGeodataBrowser({
              onClick={()=>toggleExpansion(county.entityId)}>
              <span aria-hidden="true">{open?'▾':'▸'}</span>
            </button>
-           <input type="checkbox" checked={visibleSet.has(county.versionId)} disabled={busy!==null}
+           <input type="checkbox" checked={visibleSet.has(county.versionId)} disabled={busy!==null||!sourceMatches(toRohgisGeodataEntry(county),time)}
              aria-label={(lang==='ro'?'Afișează județul ':'Show county ')+county.nameRo}
              onChange={e=>void toggleRohgisVersion(county,e.target.checked)}/>
            <button type="button" className={'history-tree-name'+(isSelected?' is-selected':'')}
@@ -409,7 +410,7 @@ export function HistoricalGeodataBrowser({
              <p className="history-documentary-label" role="presentation">{kind==='plasa'?'Plăși':kind==='municipiu'?(lang==='ro'?'Municipii (clasificare documentară)':'Municipalities (documentary classification)'):(lang==='ro'?'Orașe (clasificare documentară)':'Towns (documentary classification)')} · {units.length}</p>
              {units.map(unit=><div key={unit.entityId} data-rohgis-kind={unit.kind} data-urban-subtype={unit.urbanClassification?.subtype} className="history-tree-row" role="treeitem" aria-level={3} style={{paddingLeft:25}}>
                <span className="history-tree-leaf" aria-hidden="true"/>
-               <input type="checkbox" checked={visibleSet.has(unit.versionId)} disabled={busy!==null}
+               <input type="checkbox" checked={visibleSet.has(unit.versionId)} disabled={busy!==null||!sourceMatches(toRohgisGeodataEntry(unit),time)}
                  aria-label={(kind==='plasa'?(lang==='ro'?'Afișează plasa ':'Show plasa '):(lang==='ro'?'Afișează '+kind+' ':'Show '+(kind==='municipiu'?'municipality':'town')+' '))+unit.nameRo}
                  onChange={e=>void toggleRohgisVersion(unit,e.target.checked)}/>
                <button type="button" className={'history-tree-name'+(selectedId===unit.versionId?' is-selected':'')}
@@ -421,9 +422,9 @@ export function HistoricalGeodataBrowser({
      })}
    </div>;
  }
- function setYearFilter(active:boolean){setYearOnly(active);}
+ function setYearFilter(active:boolean){onTime(temporalQuery(active?'year':'all',year));}
  function openRohgis1930(){
-   setQuery('');setYearDraft('1930');onYear(1930);setYearFilter(true);
+   setQuery('');setYearDraft('1930');onTime(temporalQuery('year',1930));
    const kingdom=tree?.nodes.get('Regatul României');
    if(kingdom)setExpanded(old=>new Set([...old,kingdom.id]));
    setOpenCategories(old=>new Set([...old,'romania']));
@@ -437,7 +438,7 @@ export function HistoricalGeodataBrowser({
  }
  function renderVersion(entry:GeodataSourceEntry){
    const checked=visibleSet.has(entry.id);
-   const isSourceDated=geodataSourceAtDate(entry,String(year).padStart(4,'0')+'-07-01');
+   const isSourceDated=sourceMatches(entry,time);
    const blockedByUnqualifiedGeometry=yearOnly&&!isSourceDated;
    return <div key={entry.id} className="history-tree-version-row" role="treeitem"
      aria-selected={selectedId===entry.id}>
@@ -461,8 +462,8 @@ export function HistoricalGeodataBrowser({
    const split=hasInstitutionalSlices(node.group);
    const slices=institutionalSlices(node.group,node.shownVersions);
    const windows=groupEvidence.get(node.group)??[];
-   const evidenceStatus=groupEvidenceStatus(windows);
-   const active=uniqueSourceVersionAtYear(node,year);
+   const evidenceStatus=time.mode==='all'&&windows.length?'historical_windows':groupEvidenceStatus(windows);
+   const active=uniqueSourceVersion(node.shownVersions,time);
    const temporallyUnqualified=yearOnly&&!active&&node.shownVersions.length>0;
    const hasRohgisChildren=node.group==='Regatul României'&&hasRohgisMatch;
    const hasDetails=split||windows.length>0||Boolean(node.documentaryOnly)||node.shownVersions.length>1||
@@ -523,8 +524,8 @@ export function HistoricalGeodataBrowser({
          </li>)}</ul>
        </div>}
        {windows.length>0&&<details className="history-parentage-sources history-group-evidence" data-group-evidence={evidenceStatus}>
-         <summary>{lang==='ro'?'Apartenența documentară a grupului':'Documented group membership'} · {year}</summary>
-         <p>{lang==='ro'?'Ferestre probatorii, nu valabilitate pentru întregul an sau pentru o versiune geometrică.':'Evidence windows, not validity for the whole year or a geometry version.'}</p>
+         <summary>{lang==='ro'?'Apartenența documentară a grupului':'Documented group membership'} · {time.mode==='all'?(lang==='ro'?'toate perioadele':'all periods'):time.date??year}</summary>
+         <p>{lang==='ro'?'Ferestre probatorii, nu certificarea unei versiuni geometrice sau a unei identități instituționale.':'Evidence windows, not certification of a geometry version or institutional identity.'}</p>
          {evidenceStatus==='ambiguous_annual'&&<p>{lang==='ro'?'Părinte anual nedeterminat; relațiile sunt afișate separat.':'Annual parent unresolved; relationships are listed separately.'}</p>}
          <ul>{windows.map(link=><li key={link.id}>{tree?.nodes.get(link.parentSourceGroup)?.name[lang]??link.parentSourceGroup} · {link.start} — {link.end}
            <ul>{link.evidence.map((item,i)=><li key={i}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.type.replaceAll('_',' ')}</a> — {item.detail}</li>)}</ul>
@@ -576,16 +577,25 @@ export function HistoricalGeodataBrowser({
              setYearDraft(raw);
              const value=Number(raw);
              if(/^\d{4}$/.test(raw)&&Number.isInteger(value)&&value>=1000&&value<=2100){
-               onYear(value);setYearFilter(true);
+               onTime(temporalQuery('year',value));
              }
            }} onBlur={()=>setYearDraft(String(year))}/>
        </label>
        <label className="history-filter-checkbox">
          <input type="checkbox" checked={yearOnly}
            onChange={event=>setYearFilter(event.target.checked)}/>
-         <span>{headings.yearFilter}</span>
+         <span>{lang==='ro'?'Filtru temporal':'Temporal filter'}</span>
        </label>
      </div>
+     <div className="history-exact-date">
+       <label>{lang==='ro'?'Dată exactă':'Exact date'} <input type="date" min="1000-01-01" max="2100-12-31" value={time.date??''} onChange={event=>{
+         const iso=event.target.value,b=dateBounds(iso),y=Number(iso.slice(0,4));
+         if(!iso){onTime(temporalQuery('year',year));return;}
+         if(b?.precision==='day'&&y>=1000&&y<=2100)onTime(temporalQuery('date',y,iso));
+       }}/></label>
+       <button type="button" className="history-all-periods" aria-pressed={time.mode==='all'} onClick={()=>onTime(temporalQuery('all',year))}>{lang==='ro'?'Toate perioadele':'All periods'}</button>
+     </div>
+     <p className="history-documentary-label" role="status" data-temporal-context={time.mode}>{time.mode==='all'?(lang==='ro'?'Toate versiunile; relații istorice în fișe, fără părinte temporal proiectat.':'All versions; historical relationships in records, no projected temporal parent.'):time.mode==='date'?(lang==='ro'?'Data selectată: ':'Selected date: ')+time.date:(lang==='ro'?'Suprapunere cu anul calendaristic: ':'Calendar-year overlap: ')+year}</p>
      {rohgis&&tree&&<button type="button" className="history-rohgis-jump" onClick={openRohgis1930}>
        {lang==='ro'?'1930 — Județe și plăși':'1930 — Counties and plăși'}
      </button>}
@@ -648,20 +658,31 @@ export function HistoricalGeodataBrowser({
         </details>)}
       </details>)}
     </div>}
+   {tree&&<details className="history-catalog-method history-temporal-timeline">
+     <summary>{lang==='ro'?'Cronologia ferestrelor documentare':'Documentary-window timeline'} · {timeline.length}</summary>
+     <p>{lang==='ro'?'Începutul și sfârșitul dovezii, nu evenimente de înființare, desființare sau transfer certificate.':'Evidence starts and ends, not certified establishment, dissolution or transfer events.'}</p>
+     <ul>{timeline.map(marker=><li key={marker.id}>{marker.date} · {marker.kind==='evidence_window_start'?(lang==='ro'?'început':'start'):(lang==='ro'?'sfârșit':'end')} · {marker.relationship.childSourceGroup} → {marker.relationship.parentSourceGroup}</li>)}</ul>
+   </details>}
    {tree&&<details className="history-catalog-method">
      <summary>{headings.methodological}</summary>
      <p>{headings.methodologicalBody}</p>
-     <p>{headings.independent}: {tree.activeLinks.length} ({year}).</p>
+     <p>{lang==='ro'?'Relații proiectate':'Projected relationships'}: {tree.activeLinks.length} ({time.mode==='all'?(lang==='ro'?'toate perioadele':'all periods'):time.date??year}).</p>
    </details>}
  </section>;
 }
 
-export function HistoricalGeodataEntityCard({selection,lang,onLocate}:{
+export function HistoricalGeodataEntityCard({selection,lang,time,onLocate}:{
  selection:HistoricalGeodataSelection;
  lang:Locale;
+ time:TemporalQuery;
  onLocate:()=>void;
 }){
- const {entry,parentEvidence,sourceReportedParent,supplementalRelation}=selection,t=labels[lang];
+ const {entry}=selection,t=labels[lang];
+ const sameTime=selection.evidenceTimeKey===temporalKey(time);
+ const parentEvidence=sameTime?selection.parentEvidence:null;
+ const supplementalRelation=sameTime?selection.supplementalRelation:undefined;
+ const sourceReportedParent=entry.sourceFamily==='ROHGIS'||sameTime?selection.sourceReportedParent:undefined;
+ const eligible=sourceMatches(entry,time);
  const citation=entry.sourceCitation;
  const urban=entry.urbanClassification;
  const institutionalLabel=entry.sourceFamily==='OHM'?institutionalSlices(entry.sourceGroup,[entry])[0]?.label[lang]:undefined;
@@ -672,8 +693,10 @@ export function HistoricalGeodataEntityCard({selection,lang,onLocate}:{
        <div><h3>{institutionalLabel??entry.displayName[lang]}</h3><small>{dateLabel(entry,lang)}</small></div>
      </header>
      <p className="source-caveat"><strong>{t.warning}</strong></p>
+     {!eligible&&<p className="source-caveat" role="status">{lang==='ro'?'Geometria nu este afișată în perspectiva temporală selectată; fișa rămâne consultabilă.':'Geometry is not displayed in the selected temporal perspective; the record remains available.'}</p>}
+     {!sameTime&&(selection.parentEvidence||selection.supplementalRelation)&&<p className="source-caveat">{lang==='ro'?'Perspectiva temporală s-a schimbat. Reselectează entitatea pentru relațiile curente.':'Temporal perspective changed. Reselect the entity for current relationships.'}</p>}
      <div className="entity-actions">
-       <button type="button" onClick={onLocate}>{t.recenter}</button>
+       <button type="button" onClick={onLocate} disabled={!eligible}>{t.recenter}</button>
      </div>
      <EntityCardSection title={t.identity} kind="identity">
        <dl className="metadata">
