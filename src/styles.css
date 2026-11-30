@@ -715,10 +715,6 @@
   letter-spacing:-.25px;
 }
 .history-catalog-mark{flex:0 0 auto;font-size:10px;font-weight:750;letter-spacing:.6px;color:#486858}
-.history-catalog-stat{
-  margin:6px 0 0;font-size:11.5px;line-height:1.4;font-weight:600;color:#516a5a;
-  font-variant-numeric:tabular-nums;
-}
 .history-catalog-filters{
   display:grid;gap:8px;margin:0 0 11px;padding:12px 11px;
   background:#f6f9f7;border:1px solid #d8e5dc;border-radius:10px;
@@ -744,9 +740,6 @@
   border:0;border-radius:5px;background:transparent;color:#466e55;font-size:23px;
 }
 .history-search-clear:hover{background:#e6f0e8}
-.history-navigation-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 9px;min-width:0}
-.history-navigation-view{min-width:0;min-height:44px;padding:6px;border:1px solid #9bb8a5;border-radius:7px;background:#fff;color:#173d2d;font:inherit;font-size:12px;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
-.history-navigation-view[aria-pressed=true]{background:#e4f1e8;border-color:#58896b;font-weight:700}
 .history-filter-row{display:flex;align-items:center;gap:12px;min-width:0;padding-top:2px}
 .history-filter-year{
   display:flex;align-items:center;gap:7px;flex:0 0 auto;
@@ -772,10 +765,6 @@
 }
 .history-rohgis-jump:hover,.history-all-periods:hover{background:#e6f0e8}
 .history-rohgis-jump:focus-visible,.history-all-periods:focus-visible{outline:2px solid #276b4d;outline-offset:2px}
-.history-filter-count{
-  border-top:1px solid #dbe8df;margin:0;padding-top:8px;
-  font-size:11.5px;font-weight:700;color:#2a6044;font-variant-numeric:tabular-nums;
-}
 .history-geodata-groups{display:grid;gap:7px;min-width:0}
 .history-geodata-pane .history-geodata-category{
   border:1px solid #d5e4d9;border-radius:9px;background:#fff;
@@ -806,11 +795,15 @@
 .history-category-name,.history-source-entity-name{
   flex:1;min-width:0;overflow-wrap:anywhere;
 }
-.history-group-count,.history-source-version-count{
+.history-source-version-count{
   flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
   min-width:24px;min-height:22px;padding:2px 6px;border-radius:6px;
   color:#3e634b;background:#e8f0e9;font-size:11px;
   font-weight:700;font-variant-numeric:tabular-nums;
+}
+.history-source-version-count{color:#58725e;background:#f2f6f2}
+.history-tree-row .history-source-version-count{
+  min-width:20px;min-height:20px;font-size:10px;padding:1px 5px;
 }
 .history-geodata-category-entries{padding:4px 8px 7px;background:#fff}
 .history-geodata-entity{min-width:0;border-bottom:1px solid #e8eee9}
@@ -818,13 +811,8 @@
 .history-geodata-entity>summary{
   min-height:44px;padding:8px 5px;font-size:12px;font-weight:650;line-height:1.35;
 }
-.history-source-version-count{color:#58725e;background:#f2f6f2}
 .history-entity-single{padding:1px 0;border-bottom:1px solid #e8eee9}
 .history-entity-single:last-child{border-bottom:0}
-.history-source-versions{
-  margin:1px 0 7px 12px;padding:2px 0 2px 8px;
-  border-left:2px solid #c6ddcd;
-}
 .history-version-button{
   display:flex;flex-direction:column;align-items:stretch;justify-content:center;
   width:100%;max-width:100%;min-width:0;min-height:44px;
@@ -847,7 +835,6 @@
 }
 .history-entity-single .history-version-details{margin-top:4px}
 .history-version-period{color:#425d4b;font-weight:600}
-.history-version-id{color:#5d7564;font-weight:550;white-space:nowrap;font-size:10px}
 .history-geodata-pane summary:focus-visible,
 .history-geodata-pane button:focus-visible,
 .history-geodata-pane input:focus-visible{
@@ -918,14 +905,6 @@
 }
 .history-tree-name:hover{color:#0f6440;text-decoration:underline;text-underline-offset:2px}
 .history-tree-name>span:first-child{min-width:0}
-.history-qualified-link{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:15px;height:15px;margin-left:5px;border-radius:50%;
-  background:#e5f2e8;color:#1a6947;font-size:11px;font-weight:800;
-}
-.history-tree-row .history-source-version-count{
-  min-width:20px;min-height:20px;font-size:10px;padding:1px 5px;
-}
 .history-tree-children{
   min-width:0;margin-left:15px;padding-left:6px;
   border-left:2px solid #d9e9de;
@@ -939,10 +918,6 @@
 .history-tree-version-row .history-version-button{flex:1;min-width:0;min-height:43px}
 .history-tree-version-row .history-version-details{gap:6px;flex-wrap:wrap}
 .history-tree-version-row .history-version-id{white-space:normal}
-.history-source-versions{
-  margin:3px 0 7px 6px;padding:1px 0 1px 8px;
-  border-left:2px solid #c6ddcd;
-}
 .history-parentage-sources{padding:10px 0;font-size:11px;line-height:1.5;color:#355b43}
 .history-parentage-sources>summary{cursor:pointer;min-height:40px;font-weight:700}
 .history-parentage-sources a{color:#185d45;text-decoration:underline}
@@ -954,11 +929,6 @@
 }
 
 /* HIST-OHM-TREE.2 — a documentary parent does not certify the OHM polygon. */
-.history-source-unqualified{
-  flex:0 0 18px;display:inline-flex;align-items:center;justify-content:center;
-  width:18px;height:18px;line-height:1;border-radius:50%;
-  font-size:11px;font-weight:750;color:#77502b;background:#fff2d9;
-}
 .history-tree-version-row:has(input:disabled) .history-version-period{
   color:#715b44;
 }
@@ -971,47 +941,6 @@
 
 /* HIST-OHM-TREE.3: geometry-free historical institutions are documentary
  * ancestors, never virtual/fabricated polygon features or active checkboxes. */
-.history-documentary-no-checkbox{
-  display:flex;align-items:center;justify-content:center;flex:0 0 18px;
-  width:18px;height:18px;color:#607365;font-size:15px;line-height:1;
-}
-.history-documentary-mark{
-  display:inline-flex;justify-content:center;align-items:center;
-  flex:0 0 auto;min-height:22px;padding:3px 5px;border-radius:5px;
-  font-size:9px;font-weight:800;letter-spacing:.4px;line-height:1;
-  background:#ebf0ec;border:1px solid #c9d9d0;color:#3e614a;
-}
-.history-tree-row:has(.history-documentary-mark){
-  background:#f5f8f5;
-}
-.history-tree-row:has(.history-documentary-mark) .history-tree-name{
-  color:#194631;font-weight:760;
-}
-.history-documentary-details{
-  padding:8px 9px 12px;margin:4px 4px 10px;
-  background:#f7faf8;border:1px solid #d5e4d9;border-radius:7px;
-  color:#355746;min-width:0;font-size:11px;line-height:1.48;
-}
-.history-documentary-details p{margin:4px 0 7px}
-.history-documentary-details .history-documentary-label{
-  margin:8px 0 3px;font-size:10.5px;color:#496554;font-weight:750;
-}
-.history-documentary-period{
-  font-weight:700;font-variant-numeric:tabular-nums;
-  color:#254e36;
-}
-.history-documentary-details ul{
-  padding-left:18px;margin:2px 0 0;
-}
-.history-documentary-details li{
-  margin:6px 0;overflow-wrap:anywhere;
-}
-.history-documentary-details a{
-  color:#155a43;text-decoration:underline;text-underline-offset:2px;
-}
-.history-documentary-details a:focus-visible{
-  outline:3px solid #946217;outline-offset:2px;
-}
 
 /* ATLAS-TIME.1 — temporal controls are contained within the historical panel. */
 .history-exact-date{display:grid;gap:6px;min-width:0}
@@ -1039,22 +968,17 @@
 
 /* HIST-UI.4 — presentation-only refinements; no change to source identity,
    hierarchy, temporal predicates or map selection. */
-.history-geodata-pane[data-history-navigation-mode=institutional]{padding:10px 11px 20px}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-catalog-heading{margin:0 0 7px}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-catalog-heading h3{font-size:14px;letter-spacing:0}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-catalog-mark{letter-spacing:0;text-transform:none;font-size:11px;font-weight:650;color:#526d5a}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-navigation-switch{gap:0;border:1px solid #cadacf;border-radius:8px;margin:0 0 7px;overflow:hidden}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-navigation-view{border:0;border-radius:0;font-size:11.5px}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-navigation-view + .history-navigation-view{border-left:1px solid #cadacf}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-navigation-view:focus-visible{outline-offset:-3px}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-catalog-filters{gap:5px;margin-bottom:8px;padding:8px;border-radius:8px}
+.history-geodata-pane{padding:10px 11px 20px}
+.history-geodata-pane .history-catalog-heading{margin:0 0 7px}
+.history-geodata-pane .history-catalog-heading h3{font-size:14px;letter-spacing:0}
+.history-geodata-pane .history-catalog-mark{letter-spacing:0;text-transform:none;font-size:11px;font-weight:650;color:#526d5a}
+.history-geodata-pane .history-catalog-filters{gap:5px;margin-bottom:8px;padding:8px;border-radius:8px}
 .history-advanced-controls{min-width:0}
 .history-advanced-controls>summary{cursor:pointer;min-height:44px;padding:12px 3px 8px;color:#365947;font-size:11.5px;font-weight:650;overflow-wrap:anywhere}
 .history-advanced-controls>summary small{font-weight:500}
 .history-advanced-controls[open] .history-exact-date{margin:0 0 6px}
 .history-advanced-controls .history-documentary-label{margin:5px 2px 7px;font-size:11px;line-height:1.35}
-.history-geodata-pane[data-history-navigation-mode=legacy] .history-advanced-controls>summary{display:none}
-.history-geodata-pane[data-history-navigation-mode=institutional] .history-rohgis-jump{min-height:44px}
+.history-geodata-pane .history-rohgis-jump{min-height:44px}
 [data-institutional-navigation] .history-tree-forest{padding:3px 7px 6px}
 [data-institutional-navigation] .history-tree-forest>.history-documentary-label{font-size:11px;line-height:1.35;font-weight:650;margin:5px 4px;color:#567061}
 [data-institutional-navigation] [data-review-node]{width:auto;min-width:0;margin-top:0;border-top:0;border-bottom:1px solid #e8eee9;overflow-wrap:anywhere}
@@ -1075,7 +999,7 @@
 .history-entity-detail .entity-card-section .metadata dt{grid-column:1;min-width:0;padding-inline-end:3px;overflow-wrap:anywhere}
 .history-entity-detail .entity-card-section .metadata dd{grid-column:2;min-width:0;overflow-wrap:anywhere}
 @media(max-width:700px){
- .history-geodata-pane[data-history-navigation-mode=institutional]{padding:10px 12px 20px}
+ .history-geodata-pane{padding:10px 12px 20px}
  .history-entity-detail .entity-card-section .metadata{grid-template-columns:minmax(0,1fr);gap:0}
  .history-entity-detail .entity-card-section .metadata dt{grid-column:1;min-height:0;padding:9px 0 2px;border-bottom:0;font-size:11px}
  .history-entity-detail .entity-card-section .metadata dd{grid-column:1;min-height:0;padding:0 0 9px;line-height:1.4}

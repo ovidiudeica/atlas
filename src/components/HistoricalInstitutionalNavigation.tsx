@@ -1,3 +1,4 @@
+import type {HistoricalDocumentaryParent,OhmParentageLink} from '../data/historicalOhmTree.mjs';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {foldHistoricalSearch} from '../data/historicalSearch.mjs';
@@ -34,8 +35,9 @@ function documentaryEntry(id:string,family:string,group:string,names:{ro:string;
  };
 }
 
-export function HistoricalInstitutionalNavigation({time,lang,query,entries,selectedId,visibleIds,busy,onSelect,onToggle,rohgisTree,showRohgis,rohgisJump,onRohgisJumpHandled,onInstitutionQuery,sourceAlias,onTime,onSelectDocumentary}:{
+export function HistoricalInstitutionalNavigation({time,lang,query,entries,selectedId,visibleIds,busy,onSelect,onToggle,rohgisTree,showRohgis,rohgisJump,onRohgisJumpHandled,onInstitutionQuery,sourceAlias,onTime,onSelectDocumentary,documentaryRecords,qualifiedEvidence}:{
  time:TemporalQuery;lang:Lang;query:string;entries:ReadonlyMap<string,GeodataSourceEntry>;selectedId:string|null;visibleIds:string[];busy:boolean;
+ documentaryRecords:ReadonlyMap<string,HistoricalDocumentaryParent>;qualifiedEvidence:ReadonlyMap<string,OhmParentageLink[]>;
  sourceAlias?:string;onTime:(time:TemporalQuery)=>void;onSelectDocumentary:(selection:HistoricalGeodataSelection)=>void;
  onSelect:(id:string,groupLinkId:string|null)=>void;onToggle:(id:string,value:boolean)=>void;rohgisTree:(navigate:(institutionId:string)=>void)=>ReactNode;showRohgis:boolean;rohgisJump:number;onRohgisJumpHandled:(request:number)=>void;onInstitutionQuery:(id:string)=>void;
 }){
@@ -130,6 +132,16 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
     onSelectDocumentary({entry:documentaryEntry(id,'DOCUMENTARY',record.names[lang],record.names,record.kind,{start:null,end:null}),
      documentaryType:record.kind,documentaryWindows:record.documentedWindows});
    }}>{lang==='ro'?'Deschide fișa documentară':'Open documentary record'}</button>}
+   {n.kind==='documentary'&&Boolean(documentaryRecords.get(id)?.evidence.length)&&<details className="history-catalog-method">
+    <summary>{lang==='ro'?'Dovezi istorice':'Historical sources'}</summary>
+    <ul>{documentaryRecords.get(id)?.evidence.map((item,i)=><li key={i}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.type.replaceAll('_',' ')}</a> · {item.detail}</li>)}</ul>
+   </details>}
+   {n.kind==='source_group_scope'&&Boolean(qualifiedEvidence.get(n.sourceKey??'')?.length)&&<details className="history-catalog-method" data-group-evidence={n.sourceKey}>
+    <summary>{lang==='ro'?'Apartenență documentată a grupului':'Documented group membership'}</summary>
+    <ul>{qualifiedEvidence.get(n.sourceKey??'')?.map(link=><li key={link.id}>{relationshipName(link.parentSourceGroup)} · {link.start} — {link.end}
+     <ul>{link.evidence.map((item,i)=><li key={i}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.type.replaceAll('_',' ')}</a> · {item.detail}</li>)}</ul>
+    </li>)}</ul>
+   </details>}
    {n.kind!=='review_group'&&windows.length>0&&<ul className="history-documentary-label">{windows.map(w=><li key={w.id}>{relationshipName(w.parent)} · {w.start} — {w.end}</li>)}</ul>}
    {n.kind==='source_group_scope'&&refIds.length>0&&<div className="history-review-reference-list"><p className="history-documentary-label">{lang==='ro'?'Referințe (nu copii administrativi)':'References (not administrative children)'}</p>{refIds.map(ref=><button type="button" className="history-tree-name history-review-reference" data-history-reference-target={ref} key={ref} onClick={()=>navigate(ref)}><span aria-hidden="true">↗</span><span>{groupTitle(nodes.get(ref)!)} · {typeName(nodes.get(ref)?.type,lang)}</span></button>)}</div>}
    {scopeRefs.length>0&&<div className="history-review-backlinks"><p className="history-documentary-label">{lang==='ro'?'Grupuri documentare asociate (referințe)':'Associated documentary scopes (references)'}</p>{scopeRefs.map(ref=><button type="button" className="history-tree-name history-review-reference" data-history-reference-target={ref} key={ref} onClick={()=>navigate(ref)}><span aria-hidden="true">↗</span><span>{groupTitle(nodes.get(ref)!)}</span></button>)}</div>}
