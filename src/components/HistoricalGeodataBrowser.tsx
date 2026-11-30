@@ -364,11 +364,12 @@ export function HistoricalGeodataBrowser({
              onClick={()=>toggleExpansion(county.entityId)}>
              <span aria-hidden="true">{open?'▾':'▸'}</span>
            </button>
-           {institution?<button type="button" className="history-tree-name history-review-reference"
-             data-institution-reference={institution.id} onClick={()=>navigateInstitution?.(institution.id)}>
-             <span aria-hidden="true">↗ </span>{institution.names[lang]}
-             <small>{lang==='ro'?' · Referință instituțională':' · Institutional reference'}</small>
-           </button>:<>
+           {institution?<>
+             <span aria-hidden="true" title={lang==='ro'?'Referință instituțională':'Institutional reference'}>↗</span>
+             <button type="button" className="history-tree-name history-review-reference"
+               aria-label={institution.names[lang]+(lang==='ro'?' · Referință instituțională':' · Institutional reference')}
+               data-institution-reference={institution.id} onClick={()=>navigateInstitution?.(institution.id)}>{county.nameRo}</button>
+           </>:<>
            <input type="checkbox" checked={visibleSet.has(county.versionId)} disabled={busy!==null||!sourceMatches(toRohgisGeodataEntry(county),time)}
              aria-label={(lang==='ro'?'Afișează județul ':'Show county ')+county.nameRo}
              onChange={e=>void toggleRohgisVersion(county,e.target.checked)}/>
