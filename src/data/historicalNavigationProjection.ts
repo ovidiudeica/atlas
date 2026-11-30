@@ -12,6 +12,7 @@ export function createHistoricalNavigationProjection(inventory:ReviewInventory,t
  const nodes=new Map(forest.nodes.map(node=>[node.id,node]));
  const order=createHistoricalDisplayOrder(projection,inventory);
  const search=createHistoricalSearchIndex(projection,inventory);
+ const versionsById=new Map(inventory.versions.map(version=>[foldHistoricalSearch(version.sourceRecord.id),version]));
  const qualifiedEdges=new Map(forest.edges.map(edge=>[edge.child,edge]));
  const edgeParents=new Set(forest.edges.map(edge=>edge.parent));
  const normativeIds=new Set(forest.normativeNodes.map(node=>node.id));
@@ -37,14 +38,16 @@ export function createHistoricalNavigationProjection(inventory:ReviewInventory,t
   }[node.kind];
   return [node.id,{versions,windows,candidates,qualified,dated,institution,rohgisVersion}];
  }));
- function filter(term:string){
+ function filter(term:string,sourceAlias?:string){
   const exact=resolveInstitutionalIdentityQuery(term);
-  const permitsVersion=(id:string)=>!exact?.versionId||id===exact.versionId;
+  const exactVersion=versionsById.get(foldHistoricalSearch(exact?.versionId??sourceAlias??term));
+  const wanted=exactVersion?.sourceRecord.id;
+  const permitsVersion=(id:string)=>!wanted||wanted===id;
   const ownMatch=(id:string)=>{
    const branch=branches.get(id);
    if(!branch?.dated)return false;
-   if(exact)return branch.institution?.id===exact.institution.id&&
-    (!exact.versionId||branch.versions.some(v=>permitsVersion(v.id))||Boolean(branch.rohgisVersion&&permitsVersion(branch.rohgisVersion.id)));
+   if(wanted)return branch.versions.some(v=>v.id===wanted)||branch.rohgisVersion?.id===wanted;
+   if(exact)return branch.institution?.id===exact.institution.id;
    return search.matches(id,term)||Boolean(branch.institution&&
     Object.values(branch.institution.names).some(name=>foldHistoricalSearch(name).includes(term)));
   };
@@ -69,9 +72,9 @@ export function createHistoricalNavigationProjection(inventory:ReviewInventory,t
    return {context,sections};
   });
   const transylvania=contexts.find(context=>context.id==='transylvania');
-  const normativeBranches=exact?[]:[...normativeChildren].filter(([root,children])=>
+  const normativeBranches=exact||wanted?[]:[...normativeChildren].filter(([root,children])=>
    Boolean(transylvania&&matchesHistoricalContext(transylvania,term))||matchesNormativeBranch(root,children,term));
-  return {shown,visibleContexts,normativeBranches,permitsVersion};
+  return {shown,visibleContexts,normativeBranches,permitsVersion,exactVersion};
  }
  function parentLink(node:ProjectionNode){
   return node.family==='OHM'?qualifiedEdges.get('scope:OHM:'+node.sourceKey)?.link.id??null:null;

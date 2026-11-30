@@ -935,7 +935,7 @@
   border-bottom:1px solid #edf1ed;padding:1px 2px;
 }
 .history-tree-version-row:hover{background:#f5faf6}
-.history-tree-version-row[aria-selected=true]{background:#edf6ee}
+.history-tree-version-row[data-version-current=true]{background:#edf6ee}
 .history-tree-version-row .history-version-button{flex:1;min-width:0;min-height:43px}
 .history-tree-version-row .history-version-details{gap:6px;flex-wrap:wrap}
 .history-tree-version-row .history-version-id{white-space:normal}
@@ -1202,3 +1202,21 @@
   font-size:11px;
   font-weight:700;
 }
+
+/* Historical disclosures and selection feedback. */
+.history-context-kind{font-size:10px;color:#567061;font-weight:550;margin-inline-start:auto;text-align:end}
+.history-context-evidence{margin:3px 7px 7px;border-top:1px solid #e1ebe4}
+.history-context-evidence>summary{padding:8px 5px;font-size:11px;font-weight:650;color:#315c48}
+.history-context-evidence>.history-tree-forest{padding-inline:0}
+.history-documentary-card-link{min-height:44px}
+.history-version-unavailable,.history-geometry-error{margin:8px 0;padding:9px 10px;background:#f9f3e5;border-radius:6px;color:#603f16;font-size:12px;overflow-wrap:anywhere}
+.history-version-unavailable p,.history-geometry-error p{margin:0 0 5px}
+.history-version-unavailable button,.history-geometry-error button{min-height:44px;background:#fff;border:1px solid #8d7958;border-radius:5px;color:#4e3618;padding:5px 8px}
+.history-rohgis-tree,[data-institutional-snapshot="1930"]>summary{scroll-margin-block-start:78px}
+.history-shared-choices{position:absolute;z-index:5;inset-block-start:18px;inset-inline-start:12px;width:min(320px,calc(100% - 68px));max-height:75%;overflow:auto;background:white;border:1px solid #d9e6dc;border-radius:9px;padding:8px 10px;box-shadow:0 5px 20px #173f3230}
+.history-choice-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.history-shared-choices ul{list-style:none;padding:0;margin:4px 0}
+.history-choice-heading button,.history-choice-version{min-height:44px;background:#f4f8f5;border:1px solid #d9e6dc;border-radius:5px;color:#164634}
+.history-choice-heading button{min-width:44px}
+.history-choice-version{width:100%;margin-block:3px;padding:8px;text-align:start;overflow-wrap:anywhere}
+.history-choice-version small{display:block;font-size:11px;color:#456654}

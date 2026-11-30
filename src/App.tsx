@@ -11,6 +11,7 @@ import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
+import {historicalMapGroups,historicalPeriodLabel} from './data/historicalPresentation';
 import {DEFAULT_TEMPORAL_QUERY,sourceMatches,type TemporalQuery} from './data/atlasTemporal.mjs';
 import {historicalEntryNames} from './data/historicalTerminology.mjs';
 import { TerritorialSymbolImage } from './components/TerritorialSymbolImage';
@@ -368,6 +369,7 @@ export default function App() {
   const [lang,setLang] = useState<Locale>(() => SHARED_STATE.lang || (localStorage.getItem('atlas-lang') === 'ro'?'ro':'en'));
   const [module,setModule] = useState<ModuleId>('administrative');
   const [modulePanelOpen,setModulePanelOpen] = useState(false);
+  const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:700px)').matches);
   const [detailPanelOpen,setDetailPanelOpen] = useState(Boolean(SHARED_STATE.entity));
   const [catalog,setCatalog] = useState<Territory[]>([]);
   const [catalogError,setCatalogError] = useState<string | null>(null);
@@ -381,7 +383,11 @@ export default function App() {
   const historyYear=historyTime.year;
   const historyYearOnly=historyTime.mode!=='all';
   const [historyVisible,setHistoryVisible] = useState<Record<string,HistoricalGeodataSelection>>({});
-  const historicalMapSelectionsRef=useRef<Record<string,HistoricalGeodataSelection>>({});
+  const historicalMapSelectionsRef=useRef(new Map<string,HistoricalGeodataSelection[]>());
+  const [historicalChoice,setHistoricalChoice]=useState<string|null>(null);
+  const [historyQuery,setHistoryQuery]=useState('');
+  const [historyGeometryError,setHistoryGeometryError]=useState<{id:string;detail:string}|null>(null);
+  const [historyGeometryRetry,setHistoryGeometryRetry]=useState(0);
   const [historyFilterActive,setHistoryFilterActive] = useState(false);
   const [historyResetEpoch,setHistoryResetEpoch] = useState(0);
   const [historicalGeodataSelection,setHistoricalGeodataSelection] = useState<HistoricalGeodataSelection|null>(null);
@@ -471,6 +477,19 @@ export default function App() {
   const expandedSet = useMemo(()=>new Set(expanded),[expanded]);
   const currentNode=selected?nodes.get(selected) || null:null;
   const historyVisibleIds=useMemo(()=>Object.keys(historyVisible),[historyVisible]);
+  const historicalGroups=useMemo(()=>historicalMapGroups(Object.values(historyVisible),
+    selectedModule==='historical'?historicalGeodataSelection:null,historyTime),
+    [historyVisible,selectedModule,historicalGeodataSelection,historyTime]);
+  const historicalOptions=historicalChoice?historicalGroups.get(historicalChoice):undefined;
+  useEffect(()=>{
+    const media=window.matchMedia('(max-width:700px)');
+    const resize=()=>{
+      setMobile(media.matches);
+      setDrawer(media.matches?(modulePanelOpen?'tree':detailPanelOpen?'detail':null):null);
+    };
+    media.addEventListener('change',resize);
+    return ()=>media.removeEventListener('change',resize);
+  },[modulePanelOpen,detailPanelOpen]);
   const historicalSourceCardActive = Boolean(historicalGeodataSelection && selectedModule==='historical');
   const historicalCardActive = historicalSourceCardActive;
   const shownCardName = historicalSourceCardActive&&historicalGeodataSelection ?
@@ -540,6 +559,9 @@ export default function App() {
       if(toolsOpen){
         setToolsOpen(false);
         setToolSection(null);
+      }else if(historicalOptions&&historicalOptions.length>1){
+        setHistoricalChoice(null);
+        mapRef.current?.getCanvas().focus();
       }else if(drawer){
         setDrawer(null);
         if(drawer==='tree')setModulePanelOpen(false);
@@ -557,7 +579,7 @@ export default function App() {
     };
     window.addEventListener('keydown',onEscape);
     return ()=>window.removeEventListener('keydown',onEscape);
-  },[toolsOpen,drawer,detailPanelOpen,modulePanelOpen]);
+  },[toolsOpen,drawer,detailPanelOpen,modulePanelOpen,historicalOptions]);
 
   // The mobile drawer is a modal dialog: focus its Close control on entry,
   // contain keyboard Tab navigation, and return focus to the correct opener.
@@ -569,7 +591,7 @@ export default function App() {
       if(previous==='detail')
         document.querySelector<HTMLButtonElement>('.header-entity-action')?.focus();
       else if(previous==='tree')
-        document.querySelector<HTMLButtonElement>('.module-rail button:first-child')?.focus();
+        document.querySelector<HTMLButtonElement>('.module-rail button[data-module-id="'+module+'"]')?.focus();
       return;
     }
     const dialog=document.querySelector<HTMLElement>('.drawer-screen .drawer');
@@ -704,11 +726,13 @@ export default function App() {
       // assets are drawn once and are never inserted in the ACTUAL source.
       for(const layer of ['historical-geodata-fill','historical-geodata-outline']){
         instance.on('click',layer,event=>{
-          const id=event.features?.[0]?.properties?.atlasHistoricalSourceId;
+          const id=event.features?.[0]?.properties?.atlasHistoricalGeometryId;
           if(typeof id!=='string')return;
-          const record=historicalMapSelectionsRef.current[id];
-          if(!record)return;
-          setHistoricalGeodataSelection(record);
+          const options=historicalMapSelectionsRef.current.get(id);
+          if(!options?.length)return;
+          if(options.length>1){setHistoricalChoice(id);return;}
+          setHistoricalChoice(null);
+          setModule('historical');setHistoricalGeodataSelection(options[0]);
           setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);
           if(window.innerWidth<=700){setModulePanelOpen(false);setDrawer('detail');}
           else if(window.innerWidth<1100)setModulePanelOpen(false);
@@ -854,26 +878,41 @@ export default function App() {
     if(!ready||!mapRef.current)return;
     const source=mapRef.current.getSource('historical-geodata') as GeoJSONSource|undefined;
     if(!source)return;
-    const chosen=Object.values(historyVisible).filter(record=>sourceMatches(record.entry,historyTime));
-    if(selectedModule==='historical'&&historicalGeodataSelection&&sourceMatches(historicalGeodataSelection.entry,historyTime))
-      chosen.push(historicalGeodataSelection);
-    // One map feature per exact shared geometry, regardless of source period.
-    // The last entry is the selected Entity-card version when selected.
-    const unique=new Map<string,HistoricalGeodataSelection>();
-    for(const record of chosen)unique.set(record.entry.geometryId,record);
-    const mapSelections:Record<string,HistoricalGeodataSelection>={};
-    const features=[...unique.values()].map(record=>{
-      mapSelections[record.entry.id]=record;
-      return {...record.feature,id:record.entry.id,properties:{
-        ...record.feature.properties,
+    historicalMapSelectionsRef.current=historicalGroups;
+    const features=[...historicalGroups].map(([geometryId,options])=>{
+      const selected=options.find(record=>record.entry.id===historicalGeodataSelection?.entry.id);
+      const record=options[0];
+      return {...record.feature!,id:record.entry.id,properties:{
+        ...record.feature!.properties,
         atlasHistoricalSourceId:record.entry.id,
-        atlasHistoricalGeometryId:record.entry.geometryId,
-        atlasHistoricalSelected:record.entry.id===historicalGeodataSelection?.entry.id
+        atlasHistoricalGeometryId:geometryId,
+        atlasHistoricalSelected:Boolean(selected)
       }};
     });
-    historicalMapSelectionsRef.current=mapSelections;
     source.setData({type:'FeatureCollection',features});
-  },[ready,historyVisible,historyTime,selectedModule,historicalGeodataSelection]);
+  },[ready,historicalGroups,historicalGeodataSelection?.entry.id]);
+
+  useEffect(()=>{
+    const selection=historicalGeodataSelection;
+    if(module!=='historical'||selectedModule!=='historical'||!selection?.loadFeature||selection.feature||!sourceMatches(selection.entry,historyTime))return;
+    let current=true;
+    setHistoryGeometryError(null);
+    void selection.loadFeature().then(feature=>{
+      if(!current)return;
+      setHistoricalGeodataSelection(value=>value===selection?{...selection,feature}:value);
+      mapRef.current?.fitBounds(bboxOfGeometry(feature.geometry),{
+        padding:window.innerWidth<=700?36:85,duration:650,maxZoom:9
+      });
+    }).catch(error=>{
+      if(current)setHistoryGeometryError({id:selection.entry.id,detail:String(error)});
+    });
+    return ()=>{current=false;};
+  },[historicalGeodataSelection,historyTime,historyGeometryRetry,module,selectedModule]);
+
+  useEffect(()=>{
+    if(historicalOptions&&historicalOptions.length>1)
+      document.querySelector<HTMLButtonElement>('.history-shared-choices .history-choice-version')?.focus();
+  },[historicalOptions]);
 
   useEffect(()=>{
     const map=mapRef.current;if(!ready||!map)return;
@@ -907,17 +946,20 @@ export default function App() {
     });
   }
   const chooseHistoricalGeodata=useCallback((selection:HistoricalGeodataSelection)=>{
-    setHistoricalGeodataSelection(selection);
+    setHistoricalChoice(null);
+    setHistoryGeometryError(null);
+    const feature=selection.feature??historyVisible[selection.entry.id]?.feature;
+    setHistoricalGeodataSelection({...selection,feature});
     setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);
     setToolsOpen(false);setToolSection(null);
-    if(mapRef.current&&sourceMatches(selection.entry,historyTime)){
-      mapRef.current.fitBounds(bboxOfGeometry(selection.feature.geometry),{
+    if(mapRef.current&&feature&&sourceMatches(selection.entry,historyTime)){
+      mapRef.current.fitBounds(bboxOfGeometry(feature.geometry),{
         padding:window.innerWidth<=700?36:85,duration:650,maxZoom:9
       });
     }
     if(window.innerWidth<=700){setModulePanelOpen(false);setDrawer('detail');}
     else if(window.innerWidth<1100)setModulePanelOpen(false);
-  },[historyTime]);
+  },[historyTime,historyVisible]);
   const openInteropActual=useCallback((id:string)=>{setModule('administrative');choose(id);},[choose]);
   const openInteropHistorical=useCallback((selection:HistoricalGeodataSelection)=>{setModule('historical');chooseHistoricalGeodata(selection);},[chooseHistoricalGeodata]);
   function openInterop(query=''){
@@ -931,7 +973,7 @@ export default function App() {
     setCompareShown(true);closeTools();mapRef.current.fitBounds([[minX,minY],[maxX,maxY]],{padding:50,maxZoom:9,duration:650});
   }
   function locateHistoricalGeodata(){
-    if(!historicalGeodataSelection||!mapRef.current||!sourceMatches(historicalGeodataSelection.entry,historyTime))return;
+    if(!historicalGeodataSelection?.feature||!mapRef.current||!sourceMatches(historicalGeodataSelection.entry,historyTime))return;
     mapRef.current.fitBounds(bboxOfGeometry(historicalGeodataSelection.feature.geometry),{
       padding:window.innerWidth<=700?36:85,duration:650,maxZoom:9
     });
@@ -963,6 +1005,7 @@ export default function App() {
     first.focus();
   },[cardChildrenPage,selected,drawer,detailPanelOpen]);
   function toggleModulePanel(id:ModuleId){
+    setHistoricalChoice(null);
     setToolsOpen(false);
     setToolSection(null);
     const shouldOpen=id!==module||!modulePanelOpen;
@@ -1036,8 +1079,11 @@ export default function App() {
       adminFilters,statFilters,selected,selectedModule);
   function resetLocalModule(id:ModuleId){
     if(id==='historical'){
-      if(!historicalGeodataSelection&&!historyVisibleIds.length&&
-          !historyFilterActive&&!historyYearOnly&&historyYear===1835)return;
+      if(!localSelectionActive)return;
+      document.querySelector<HTMLButtonElement>((mobile?'.drawer-tree':'.tree-sidebar')+' .module-pane-close')?.focus();
+      setHistoryQuery('');
+      setHistoryGeometryError(null);
+      setHistoricalChoice(null);
       if(historicalGeodataSelection && selectedModule==='historical'){
         setSelectedModule(selected?'administrative':null);
         setDetailPanelOpen(false);
@@ -1074,6 +1120,9 @@ export default function App() {
     }
   }
   const resetAllSelections=()=>{
+    setHistoryQuery('');
+    setHistoryGeometryError(null);
+    setHistoricalChoice(null);
     setCompareSlots([null,null]);setCompareShown(true);setCompareOpacity(0.25);setInteropQuery('');
     setHistoricalGeodataSelection(null);
     setHistoryVisible({});
@@ -1329,6 +1378,7 @@ export default function App() {
 
   const historicalPanel=<HistoricalGeodataBrowser key={historyResetEpoch}
     time={historyTime} onTime={setHistoryTime} onFiltersActiveChange={setHistoryFilterActive}
+    query={historyQuery} onQuery={setHistoryQuery} displayedGeometryCount={ready?historicalGroups.size:0}
     visibleIds={historyVisibleIds}
     onVisibilityChange={changeHistoricalVisibility}
     lang={lang} selectedId={historicalGeodataSelection?.entry.id||null}
@@ -1343,7 +1393,10 @@ export default function App() {
   const headerCoatSrc=currentNode?coatImageForEntity(currentNode,import.meta.env.BASE_URL):null;
   const historicalDetails=historicalSourceCardActive&&historicalGeodataSelection?
     <HistoricalGeodataEntityCard selection={historicalGeodataSelection}
-      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata} onRelated={()=>openInterop(historicalEntryNames(historicalGeodataSelection.entry)[lang])}/> : null;
+      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata}
+      geometryError={historyGeometryError?.id===historicalGeodataSelection.entry.id?historyGeometryError.detail:null}
+      onRetryGeometry={()=>setHistoryGeometryRetry(previous=>previous+1)}
+      onRelated={()=>openInterop(historicalEntryNames(historicalGeodataSelection.entry)[lang])}/> : null;
   const details=<section className="detail-content">
     {currentNode?<div className="entity-card" key={currentNode.id}>
       <header className="entity-title">
@@ -1782,7 +1835,7 @@ export default function App() {
           <span className="module-symbol" aria-hidden="true">{item.symbol}</span>
           <span className="module-short">{lang==='ro'?item.shortRo:item.shortEn}</span>
         </button>)}</nav>
-      {modulePanelOpen&&<aside id="atlas-module-panel" className="tree-sidebar" aria-label={MODULES.find(x=>x.id===module)?.[lang]}>
+      {!mobile&&modulePanelOpen&&<aside id="atlas-module-panel" className="tree-sidebar" aria-label={MODULES.find(x=>x.id===module)?.[lang]}>
         <h2 className="sr-only">{MODULES.find(x=>x.id===module)?.[lang]}</h2>
         <div className="pane-toolbar">
           <span aria-hidden="true">{MODULES.find(x=>x.id===module)?.[lang]}</span>
@@ -1804,7 +1857,7 @@ export default function App() {
         data-history-checked-count={historyVisibleIds.length}
         data-history-distinct-assets={new Set(Object.values(historyVisible).map(r=>r.entry.geometryId)).size}
         data-comparison-assets={compareShown?comparisonOverlay(...compareSlots).filter(Boolean).length:0} data-history-year={historyYear} data-history-mode={historyTime.mode} data-history-date={historyTime.date??''}
-        data-history-active-assets={new Set([...Object.values(historyVisible),...(selectedModule==='historical'&&historicalGeodataSelection?[historicalGeodataSelection]:[])].filter(r=>sourceMatches(r.entry,historyTime)).map(r=>r.entry.geometryId)).size}
+        data-history-active-assets={ready?historicalGroups.size:0}
         data-ro-style={rootStyles.get(ROOT_IDS[0])?.key}
         data-md-style={rootStyles.get(ROOT_IDS[1])?.key} onPointerDown={event=>{
         if(event.target instanceof Element && event.target.closest('.maplibregl-canvas-container'))closeModulePanel();
@@ -1832,8 +1885,20 @@ export default function App() {
           <span>{geometryRetryBusy?t.retryGeometryBusy:geomError||rootGeomError?t.dataError:t.mapLoading}</span>
           {(geomError||rootGeomError||geometryRetryBusy)&&<button type="button" className="geometry-retry" disabled={geometryRetryBusy} onClick={retryGeometry}>{t.retryGeometry}</button>}
         </div>}
+        {historicalOptions&&historicalOptions.length>1&&<section className="history-shared-choices"
+          aria-label={lang==='ro'?'Versiuni pentru geometria partajată':'Versions for the shared geometry'}>
+          <div className="history-choice-heading"><strong>{lang==='ro'?'Alege versiunea istorică':'Choose the historical version'}</strong>
+            <button type="button" aria-label={t.close} onClick={()=>{setHistoricalChoice(null);mapRef.current?.getCanvas().focus();}}>×</button>
+          </div>
+          <ul>{historicalOptions.map(record=><li key={record.entry.id}><button type="button"
+            className="history-choice-version" data-choice-version={record.entry.id}
+            onClick={()=>{setModule('historical');chooseHistoricalGeodata(record);}}>
+            <strong>{historicalEntryNames(record.entry)[lang]}</strong>
+            <small>{historicalPeriodLabel(record.entry.sourcePeriod,lang)} · {record.entry.sourceFamily} · {record.entry.id}</small>
+          </button></li>)}</ul>
+        </section>}
       </main>
-      {currentNode&&detailPanelOpen&&<aside className="detail-sidebar"
+      {!mobile&&currentNode&&detailPanelOpen&&<aside className="detail-sidebar"
         aria-label={t.details+': '+cardNameOf(currentNode,lang)}>
         <h2 className="sr-only">{t.details}</h2>
         <div className="pane-toolbar">
@@ -1843,7 +1908,7 @@ export default function App() {
         </div>
         {details}
       </aside>}
-      {historicalCardActive&&detailPanelOpen&&<aside className="detail-sidebar"
+      {!mobile&&historicalCardActive&&detailPanelOpen&&<aside className="detail-sidebar"
         aria-label={t.details+': '+(shownCardName||'')}>
         <h2 className="sr-only">{t.details}</h2>
         <div className="pane-toolbar">
@@ -1854,10 +1919,10 @@ export default function App() {
         {historicalDetails}
       </aside>}
     </div>
-    {drawer&&<div className="drawer-screen" role="presentation" onClick={()=>{
+    {mobile&&drawer&&<div className="drawer-screen" role="presentation" onClick={()=>{
       if(drawer==='tree')closeModulePanel();else closeDetailPanel();
     }}>
-      <div className={'drawer drawer-'+drawer} role="dialog" aria-modal="true"
+      <div id={drawer==='tree'?'atlas-module-panel':undefined} className={'drawer drawer-'+drawer} role="dialog" aria-modal="true"
         aria-label={drawer==='tree'?(MODULES.find(x=>x.id===module)?.[lang]||t.tree):
           historicalCardActive?t.details+': '+(shownCardName||''):
           t.details+(currentNode?': '+cardNameOf(currentNode,lang):'')}
