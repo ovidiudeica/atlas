@@ -1,6 +1,7 @@
 import {Fragment,lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {foldHistoricalSearch,matchesRohgisSearch} from '../data/historicalSearch.mjs';
+import {institutionForVersion,resolveInstitutionalIdentityQuery} from '../data/historicalConsolidatedInstitutions.mjs';
 import {compareRohgisNames} from '../data/historicalDisplayOrder.mjs';
 import {historicalEntryNames,historicalEntryType,historicalTypeLabel,historicalContextLabel,historicalGroupName} from '../data/historicalTerminology.mjs';
 import {groupEvidenceStatus,hasInstitutionalSlices,institutionalSlices} from '../data/historicalInstitutionalView.mjs';
@@ -214,7 +215,11 @@ export function HistoricalGeodataBrowser({
    }
    return [...map.values()].sort((a,b)=>compareRohgisNames(a.county,b.county));
  },[rohgis,year,time.mode]);
- const matchesRohgisVersion=(v:Rohgis1930Version)=>matchesRohgisSearch(v,term);
+ const exactInstitutionalQuery=navigationMode==='institutional'?resolveInstitutionalIdentityQuery(term):undefined;
+ const matchesRohgisVersion=(v:Rohgis1930Version)=>exactInstitutionalQuery?
+   v.versionId===exactInstitutionalQuery.institution.rohgisVersionId&&
+   (!exactInstitutionalQuery.versionId||exactInstitutionalQuery.versionId===v.versionId):
+   matchesRohgisSearch(v,term);
  const hasRohgisMatch=rohgisCounties.some(group=>
    matchesRohgisVersion(group.county)||[...group.plasi,...group.urban].some(v=>matchesRohgisVersion(v)));
  const filteredRoots=useMemo(()=>{
@@ -263,7 +268,13 @@ export function HistoricalGeodataBrowser({
    return ids.size;
  },[filteredRoots,rohgisCounties,term]);
  const clusters=useMemo(()=>projectHistoricalClusters(Object.values(filteredRoots).flat(),[]),[filteredRoots]);
- const institutionalEntries=useMemo(()=>new Map<string,GeodataSourceEntry>((index?.entries??[]).map(e=>[e.id,e])),[index]);
+ const institutionalRohgisVersions=useMemo(()=>new Map(
+   (rohgis?.versions??[]).filter(v=>institutionForVersion(v.versionId)).map(v=>[v.versionId,v])
+ ),[rohgis]);
+ const institutionalEntries=useMemo(()=>new Map<string,GeodataSourceEntry>([
+   ...(index?.entries??[]).map(e=>[e.id,e] as const),
+   ...[...institutionalRohgisVersions].map(([id,version])=>[id,toRohgisGeodataEntry(version)] as const)
+ ]),[index,institutionalRohgisVersions]);
  async function selectEntry(entry:GeodataSourceEntry,parentEvidenceOverride?:OhmParentageLink|null){
    if(!index||busy)return;
    setBusy(entry.id);setError(null);
@@ -315,15 +326,19 @@ export function HistoricalGeodataBrowser({
    finally{if(mounted.current)setBusy(null);}
  }
  function selectInstitutionalVersion(id:string,groupLinkId:string|null){
+   const rohgisVersion=institutionalRohgisVersions.get(id);
+   if(rohgisVersion){void selectRohgisVersion(rohgisVersion);return;}
    const entry=institutionalEntries.get(id);if(!entry)return;
    const link=groupLinkId?parentage?.links.find(l=>l.id===groupLinkId)??null:null;
    void selectEntry(entry,link);
  }
  function toggleInstitutionalVersion(id:string,enable:boolean){
    const entry=institutionalEntries.get(id);if(!entry||!sourceMatches(entry,time))return;
+   const rohgisVersion=institutionalRohgisVersions.get(id);
+   if(rohgisVersion){void toggleRohgisVersion(rohgisVersion,enable);return;}
    void changeVisibility([entry],enable);
  }
- function renderRohgisTree(){
+ function renderRohgisTree(navigateInstitution?:(id:string)=>void){
    const groups=rohgisCounties.filter(group=>
      matchesRohgisVersion(group.county)||[...group.plasi,...group.urban].some(v=>matchesRohgisVersion(v)));
    return <div className="history-tree-children history-rohgis-tree" role="group" tabIndex={-1} aria-label={lang==='ro'?'Configurația RoHGIS 1930':'RoHGIS 1930 configuration'}>
@@ -335,8 +350,9 @@ export function HistoricalGeodataBrowser({
      {time.mode==='date'&&<p className="history-documentary-label">{lang==='ro'?'Configurație anuală de referință: geometria nu este calificată pentru o zi exactă.':'Annual snapshot: geometry is not qualified for an exact day.'}</p>}
      {groups.map(({county,plasi,urban})=>{
        const parentMatch=matchesRohgisVersion(county);
-       const shownPlasi=parentMatch?plasi:plasi.filter(v=>matchesRohgisVersion(v));
-       const shownUrban=parentMatch?urban:urban.filter(v=>matchesRohgisVersion(v));
+       const shownPlasi=exactInstitutionalQuery?[]:parentMatch?plasi:plasi.filter(v=>matchesRohgisVersion(v));
+       const shownUrban=exactInstitutionalQuery?[]:parentMatch?urban:urban.filter(v=>matchesRohgisVersion(v));
+       const institution=navigateInstitution?institutionForVersion(county.versionId):undefined;
        const shownMunicipii=shownUrban.filter(v=>v.urbanClassification?.subtype==='municipiu');
        const shownOrase=shownUrban.filter(v=>v.urbanClassification?.subtype==='oraș');
        const open=expanded.has(county.entityId)||Boolean(term);
@@ -348,11 +364,18 @@ export function HistoricalGeodataBrowser({
              onClick={()=>toggleExpansion(county.entityId)}>
              <span aria-hidden="true">{open?'▾':'▸'}</span>
            </button>
+           {institution?<>
+             <span aria-hidden="true" title={lang==='ro'?'Referință instituțională':'Institutional reference'}>↗</span>
+             <button type="button" className="history-tree-name history-review-reference"
+               aria-label={institution.names[lang]+(lang==='ro'?' · Referință instituțională':' · Institutional reference')}
+               data-institution-reference={institution.id} onClick={()=>navigateInstitution?.(institution.id)}>{county.nameRo}</button>
+           </>:<>
            <input type="checkbox" checked={visibleSet.has(county.versionId)} disabled={busy!==null||!sourceMatches(toRohgisGeodataEntry(county),time)}
              aria-label={(lang==='ro'?'Afișează județul ':'Show county ')+county.nameRo}
              onChange={e=>void toggleRohgisVersion(county,e.target.checked)}/>
            <button type="button" className={'history-tree-name'+(isSelected?' is-selected':'')}
              onClick={()=>void selectRohgisVersion(county)}>{county.nameRo}</button>
+           </>}
            <span className="history-source-version-count" title={lang==='ro'?'Plăși / unități urbane':'Plăși / urban units'}>{plasi.length} / {urban.length}</span>
          </div>
          {open&&<div className="history-tree-children" role="group">
@@ -573,7 +596,7 @@ export function HistoricalGeodataBrowser({
    {error&&<p className="history-catalog-error" role="alert">{error}</p>}
    {busy&&<p className="history-catalog-loading" role="status">{t.loadGeom}</p>}
    {navigationMode==='legacy'&&tree&&matchedCount===0&&<p className="history-catalog-empty">{t.empty}</p>}
-    {navigationMode==='institutional'&&tree&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} rohgisJump={rohgisJump} onRohgisJumpHandled={handleRohgisJump} rohgisTree={hasRohgisMatch?renderRohgisTree():null}/></Suspense>}
+    {navigationMode==='institutional'&&tree&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} rohgisJump={rohgisJump} onRohgisJumpHandled={handleRohgisJump} onInstitutionQuery={setQuery} rohgisTree={renderRohgisTree}/></Suspense>}
     {navigationMode==='legacy'&&clusters.length>0&&<div className="history-geodata-groups" role="group" aria-label={headings.title}>
       {clusters.map(cluster=><details key={cluster.id+(term?':search':':browse')}
         className="history-geodata-category history-institutional-cluster" data-history-cluster={cluster.id}
@@ -628,6 +651,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
  const citation=entry.sourceCitation;
  const urban=entry.urbanClassification;
  const institutionalLabel=historicalEntryNames(entry)[lang];
+ const institution=institutionForVersion(entry.id);
  return <section className="detail-content history-entity-detail">
    <div className="entity-card" key={entry.id}>
      <header className="entity-title">
@@ -644,6 +668,13 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
      <EntityCardSection title={t.identity} kind="identity">
        <dl className="metadata">
          <dt>{t.sourceId}</dt><dd>{entry.sourceFamily==='OHM'? (lang==='ro'?'Relație OHM ':'OHM relation ')+entry.sourceRelationId : entry.sourceExternalId??entry.id}</dd>
+         {institution&&<>
+           <dt>{lang==='ro'?'Identitate instituțională consolidată':'Consolidated institutional identity'}</dt>
+           <dd data-card-institution={institution.id}>{institution.names[lang]} <small>· {institution.id}</small></dd>
+           <dt>{lang==='ro'?'Identificatorul versiunii-sursă':'Source version identifier'}</dt><dd data-card-source-version={entry.id}>{entry.id}</dd>
+           <dt>{lang==='ro'?'Dovadă documentară':'Documentary evidence'}</dt>
+           <dd><a href={institution.evidence.documentarySource} target="_blank" rel="noopener noreferrer">{institution.evidence.locator}</a></dd>
+         </>}
          <dt>{lang==='ro'?'Tip instituțional (editorial)':'Institutional type (editorial)'}</dt><dd>{historicalTypeLabel(historicalEntryType(entry),lang)}</dd>
          <dt>{t.kind}</dt><dd>{entry.sourceType||'—'}{entry.sourceRank&&<small> ({lang==='ro'?'rang-sursă':'source rank'} {entry.sourceRank})</small>}</dd>
          <dt>{lang==='ro'?'Denumiri originale de sursă':'Original source names'}</dt><dd>{entry.displayName.ro===entry.displayName.en?entry.displayName.ro:<>{entry.displayName.ro} <small>(RO)</small> / {entry.displayName.en} <small>(EN)</small></>}<small> · {lang==='ro'?'Eticheta editorială nu certifică identitatea sau tipul instituțional.':'Editorial label does not certify identity or institutional type.'}</small></dd>

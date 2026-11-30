@@ -1,9 +1,12 @@
-import {evidenceMatches,type TemporalQuery} from './atlasTemporal.mjs';
+import {evidenceMatches,sourceTemporalStatus,type TemporalQuery} from './atlasTemporal.mjs';
 import {createHistoricalDisplayOrder,HISTORICAL_SECTION_ORDER} from './historicalDisplayOrder.mjs';
-import {createHistoricalSearchIndex,matchesHistoricalContext,matchesNormativeBranch} from './historicalSearch.mjs';
+import {createHistoricalSearchIndex,foldHistoricalSearch,matchesHistoricalContext,matchesNormativeBranch} from './historicalSearch.mjs';
 import {projectInstitutionalContexts,type ProjectionNode,type ReviewInventory} from './historicalInstitutionalContexts.mjs';
 
-export function createHistoricalNavigationProjection(inventory:ReviewInventory,time:TemporalQuery){
+import {institutionForVersion,resolveInstitutionalIdentityQuery} from './historicalConsolidatedInstitutions.mjs';
+import type {GeodataSourceEntry} from './historicalGeodata.mjs';
+
+export function createHistoricalNavigationProjection(inventory:ReviewInventory,time:TemporalQuery,entries:ReadonlyMap<string,GeodataSourceEntry>){
  const projection=projectInstitutionalContexts(inventory,time);
  const {forest,contexts}=projection;
  const nodes=new Map(forest.nodes.map(node=>[node.id,node]));
@@ -20,27 +23,39 @@ export function createHistoricalNavigationProjection(inventory:ReviewInventory,t
    forest.documentaryWindows.filter(window=>window.child===key);
   const versions=order.versions(node.versions.filter(version=>
    time.mode==='all'||version.status==='match'||(version.status==='uncertain'&&windows.length>0)));
+  const institution=node.family==='OHM'&&node.versions.length===1?institutionForVersion(node.versions[0].id):undefined;
+  const rohgisEntry=institution&&(time.mode==='all'||time.year===1930)?entries.get(institution.rohgisVersionId):undefined;
+  const rohgisVersion=rohgisEntry?{id:rohgisEntry.id,status:sourceTemporalStatus(rohgisEntry,time)}:undefined;
   const versionIds=new Set(versions.map(version=>version.id));
   const candidates=forest.candidates.filter(candidate=>candidate.childVersion&&versionIds.has(candidate.childVersion));
   const qualified=qualifiedEdges.get(node.id);
   const dated={
-   review_group:versions.length>0,
+   review_group:versions.length>0||Boolean(rohgisVersion),
    source_group_scope:time.mode==='all'||windows.length>0||edgeParents.has(node.id),
    documentary:time.mode==='all'||Boolean(node.record?.documentedWindows.some(window=>evidenceMatches(window,time)))||
     edgeParents.has(node.id)||Boolean(qualified)
   }[node.kind];
-  return [node.id,{versions,windows,candidates,qualified,dated}];
+  return [node.id,{versions,windows,candidates,qualified,dated,institution,rohgisVersion}];
  }));
  function filter(term:string){
+  const exact=resolveInstitutionalIdentityQuery(term);
+  const permitsVersion=(id:string)=>!exact?.versionId||id===exact.versionId;
+  const ownMatch=(id:string)=>{
+   const branch=branches.get(id);
+   if(!branch?.dated)return false;
+   if(exact)return branch.institution?.id===exact.institution.id&&
+    (!exact.versionId||branch.versions.some(v=>permitsVersion(v.id))||Boolean(branch.rohgisVersion&&permitsVersion(branch.rohgisVersion.id)));
+   return search.matches(id,term)||Boolean(branch.institution&&
+    Object.values(branch.institution.names).some(name=>foldHistoricalSearch(name).includes(term)));
+  };
   const visibility=new Map<string,boolean>();
   function shown(id:string):boolean{
    const cached=visibility.get(id);
    if(cached!==undefined)return cached;
    const node=nodes.get(id),branch=branches.get(id);
    if(!node||!branch||node.family==='ROHGIS')return false;
-   const result=(branch.dated&&search.matches(id,term))||node.children.some(shown)||
-    (node.reviewRefs??[]).some(ref=>nodes.get(ref)?.kind==='review_group'&&
-     Boolean(branches.get(ref)?.versions.length)&&search.matches(ref,term));
+   const result=ownMatch(id)||node.children.some(shown)||
+    (node.reviewRefs??[]).some(ref=>nodes.get(ref)?.kind==='review_group'&&ownMatch(ref));
    visibility.set(id,result);
    return result;
   }
@@ -54,9 +69,9 @@ export function createHistoricalNavigationProjection(inventory:ReviewInventory,t
    return {context,sections};
   });
   const transylvania=contexts.find(context=>context.id==='transylvania');
-  const normativeBranches=[...normativeChildren].filter(([root,children])=>
+  const normativeBranches=exact?[]:[...normativeChildren].filter(([root,children])=>
    Boolean(transylvania&&matchesHistoricalContext(transylvania,term))||matchesNormativeBranch(root,children,term));
-  return {shown,visibleContexts,normativeBranches};
+  return {shown,visibleContexts,normativeBranches,permitsVersion};
  }
  function parentLink(node:ProjectionNode){
   return node.family==='OHM'?qualifiedEdges.get('scope:OHM:'+node.sourceKey)?.link.id??null:null;
