@@ -2229,7 +2229,7 @@ async function institutionalNavigationSmoke(cdp){
   assert.equal(densityRO.repeated,2,'6e: exact duplicate names compressed');
   assert.equal(densityRO.hiddenNames,2,'6e: accessible names visually suppressed only');
   assert.ok(densityRO.accessible&&densityRO.targets.every(h=>h>=(mobile?46:44)),'6e: version controls retain dates and minimum target heights');
-  assert.ok(await p.eval("document.querySelector("+JSON.stringify(principal)+").closest('[data-review-node]').querySelector('.history-branch-label')?.textContent.includes('Versiuni temporale')"),"7b: versions have a separate heading");
+  assert.ok(await p.eval("document.querySelector("+JSON.stringify(principal)+").closest('[data-review-node]').querySelector('.history-branch-label')?.textContent.trim()==='Versiuni'"),"7b: versions have a separate heading");
   await p.snap('hist-ui-6e-density-ro-'+width+'.png');
 
 
@@ -2330,6 +2330,175 @@ async function institutionalNavigationSmoke(cdp){
  }
  console.log('HIST-UI.3d: default institutional navigation, typed review, 1930 map control and sole navigation PASS');
 }
+
+
+async function historicalRefinementSmoke(cdp) {
+  const documentaryNodes=(await Promise.all(['documentary-parents.json','documentary-parents-extensions.json'].map(async name=>{
+    const response=await fetch(new URL('data/historical/v1/'+name,site));
+    assert.ok(response.ok,name);
+    return (await response.json()).nodes;
+  }))).flat();
+  assert.equal(documentaryNodes.length,12);
+  const order=['romania','moldavia','wallachia','transylvania','hungary','habsburg','russian_empire','czechoslovakia','soviet','special_jurisdictions','review'];
+  const proof=[];
+  for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
+    const mobile=width<700;
+    const p=await cdp.page(width,900,mobile,site+'?lang='+lang+'&historyView=legacy');
+    const panel=mobile?'.drawer-tree':'.tree-sidebar';
+    const card=(mobile?'.drawer-detail':'.detail-sidebar')+' .history-entity-detail';
+    const nav=panel+' [data-institutional-navigation]';
+    const historic='.module-rail [data-module-id=historical]';
+    const q=s=>'document.querySelector('+JSON.stringify(s)+')';
+    const ready=async()=>p.wait('!!'+q(nav),'institutional tree');
+    const get=(s,js)=>p.eval('(()=>{const el='+q(s)+';return el?('+js+'):null;})()');
+    const click=async s=>{
+      await p.wait('!!'+q(s),s);
+      await p.eval(q(s)+'.click()');
+    };
+    const set=async (s,value)=>{
+      await p.wait('!!'+q(s),s);
+      await p.eval('(()=>{const el='+q(s)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,'+JSON.stringify(value)+');el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));})()');
+    };
+    const cluster=id=>nav+' [data-institutional-context="'+id+'"]';
+    const search=panel+' #history-catalog-search';
+    const reset=async()=>{
+      if(await get(panel+' .module-reset','!el.disabled'))await click(panel+' .module-reset');
+      await ready();
+      await p.wait(q('.map-area')+'?.dataset.historyMode==="all"','all periods reset');
+    };
+    const closeCard=()=>click(mobile?'.drawer-detail .drawer-close':'.detail-sidebar .pane-close');
+    const waitCard=id=>p.wait(q(card)+'?.dataset.historicalCardId==='+JSON.stringify(id),id+' card');
+    const advanced=panel+' .history-advanced-controls';
+    const expandPerspective=async()=>{if(!await get(advanced,'el.open'))await click(advanced+' > summary');};
+    const metric={width,lang,documentaries:[]};
+    try{
+      await p.wait(q('.map-area')+'?.dataset.mapReady==="true"','atlas map');
+      await click(historic);
+      await ready();
+      const list=await p.eval('[...'+q(nav)+'.querySelectorAll("[data-institutional-context]")].map(el=>{const box=el.querySelector("summary").getBoundingClientRect();return {id:el.dataset.institutionalContext,open:el.open,y:Math.round(box.top),bottom:Math.round(box.bottom),height:Math.round(box.height)};})');
+      assert.deepEqual(list.map(x=>x.id),order);
+      assert.ok(list.every(x=>!x.open&&x.height>=44));
+      assert.ok(list[1].y<500&&list.at(-1).bottom<=900);
+      const panelOverflow=()=>get(panel,'el.scrollWidth-el.clientWidth');
+      const firstWidthDiff=await panelOverflow();
+      await p.eval('document.fonts.ready.then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))');
+      const finalWidthDiff=await panelOverflow();
+      const documentOverflow=await p.eval('document.documentElement.scrollWidth-innerWidth');
+      const filterHeight=await get(panel+' .history-catalog-filters','Math.round(el.getBoundingClientRect().height)');
+      const drawerBottom=await get(panel,'Math.round(el.getBoundingClientRect().bottom)');
+      metric.layout={firstWidthDiff,finalWidthDiff,documentOverflow,filterHeight,drawerBottom,
+        fullyVisible:list.filter(row=>row.bottom<=drawerBottom).length};
+      assert.equal(finalWidthDiff,0,'Settled panel has no horizontal overflow');
+      assert.equal(documentOverflow,0,'Document has no horizontal overflow');
+      assert.equal(await get(advanced,'el.open'),false);
+      assert.equal(await get(advanced+' .history-time-status','el.dataset.timeMode'),'all');
+      assert.equal(await get(panel+' .history-filter-year input','el.checkVisibility()'),false);
+      metric.contexts=list;
+      await p.snap('hist-ui-11-entry-'+width+'-'+lang+'.png');
+      const one=cluster('romania'),two=cluster('moldavia');
+      await p.eval(q(one+' > summary')+'.focus()');
+      for(const type of ['keyDown','keyUp'])await p.call('Input.dispatchKeyEvent',{type,key:' ',code:'Space',text:type==='keyDown'?' ':undefined,windowsVirtualKeyCode:32});
+      await p.wait(q(one)+'?.open===true','native keyboard expansion');
+      await p.snap('hist-ui-11-romania-'+width+'-'+lang+'.png');
+      await click(two+' > summary');
+      assert.equal(await get(one,'el.open'),true);
+      assert.equal(await get(two,'el.open'),true);
+      await click(one+' > summary');
+      assert.equal(await get(two,'el.open'),true);
+      await click('.module-rail [data-module-id=administrative]');
+      await click(historic);
+      await ready();
+      assert.equal(await get(one,'el.open'),false);
+      assert.equal(await get(two,'el.open'),true);
+      await reset();
+      assert.equal(await get(two,'el.open'),false);
+
+      await set(search,'Imperiul Otoman');
+      assert.match(await get(nav+' .history-catalog-empty','el.textContent'),lang==='ro'?/în inventar/:/in the catalogue/);
+      await expandPerspective();
+      await set(panel+' .history-filter-year input','1800');
+      await p.wait(q('.map-area')+'?.dataset.historyYear==="1800"','annual perspective');
+      assert.match(await get(nav+' .history-catalog-empty','el.textContent'),lang==='ro'?/perioada selectată/:/selected period/);
+      await reset();
+      await set(search,'ohm-r2943485');
+      await p.wait(q(nav+' [data-review-version="ohm-r2943485"]')+'?.getClientRects().length','exact result opens a closed branch');
+      assert.equal(await get(one,'el.open'),true);
+      await reset();
+
+      await click(panel+' .history-normative-jump');
+      const norm=nav+' [data-normative-snapshot="1851-05-16"]';
+      assert.equal(await get('.map-area','el.dataset.historyDate'),'1851-05-16');
+      await p.wait('document.activeElement==='+q(norm+' > summary'),'1851 focus');
+      assert.equal(await get(norm,'el.open'),true);
+      assert.equal(await get(norm,'el.querySelectorAll("li").length+el.querySelectorAll(":scope > details").length'),41);
+      await p.snap('hist-ui-11-1851-'+width+'-'+lang+'.png');
+      if(width===1440){
+        await expandPerspective();
+        for(const day of ['1851-05-15','1851-05-17']) {
+          await set(panel+' .history-exact-date input',day);
+          await p.wait(q('.map-area')+'?.dataset.historyDate==='+JSON.stringify(day),'neighboring date');
+          assert.equal(await get(norm,'!!el'),null);
+        }
+        await click(panel+' .history-current-year');
+        await p.wait(q('.map-area')+'?.dataset.historyMode==="year"','switch from exact date to the same year');
+        await p.wait('!!'+q(norm),'annual 1851 review');
+      }
+
+      await click(panel+' .history-rohgis-jump');
+      const configuration=nav+' [data-institutional-snapshot="1930"]';
+      await p.wait('document.activeElement==='+q(configuration+' > summary'),'1930 focus');
+      assert.equal(await get(configuration,'el.querySelectorAll(".history-rohgis-tree > .history-tree-node").length'),71);
+      assert.match(await get(configuration+' .history-source-version-count','el.textContent'),lang==='ro'?/Plăși: 7 · Unități urbane: 4/:/county subdivisions\): 7 · Urban units: 4/);
+      await p.snap('hist-ui-11-1930-'+width+'-'+lang+'.png');
+      await set(search,'Pecica');
+      const pecica=nav+' [data-rohgis-version="rohgis:plasa:1930:427:version:1930"] .history-tree-name';
+      await click(pecica);
+      await waitCard('rohgis:plasa:1930:427:version:1930');
+      const sourceRelation=card+' [data-history-relation-status=source]';
+      assert.match(await get(sourceRelation,'el.innerText'),lang==='ro'?/Relație declarată de sursă[\s\S]*Județul Arad/:/Source-reported relation[\s\S]*Arad County/);
+      assert.equal(await get(card+' [data-history-relation-status=qualified]','!!el'),null);
+      await p.eval(q(sourceRelation)+'.scrollIntoView({block:"center"})');
+      await p.snap('hist-ui-11-pecica-'+width+'-'+lang+'.png');
+      await closeCard();
+      if(!await get(nav,'!!el'))await click(historic);
+      await ready();
+      await reset();
+
+      for(const record of width===320?documentaryNodes:documentaryNodes.filter(x=>x.id==='doc:kingdom-hungary')){
+        await set(search,record.id);
+        const documentary=nav+' [data-review-node="'+record.id+'"] .history-documentary-card-link';
+        await click(documentary);
+        await waitCard(record.id);
+        const found=await get(card,'({header:el.querySelector(".entity-title").innerText,attestation:el.querySelector("[data-documentary-attestation]").innerText,links:[...el.querySelectorAll("[data-documentary-source]")].map(a=>a.href),fit:[...el.querySelectorAll(".entity-actions button")].some(b=>/Încadrează pe hartă|Zoom to boundary/.test(b.textContent)),metadata:el.querySelector(".history-source-metadata").open})');
+        assert.doesNotMatch(found.header,/DOCUMENTARY|\?–\?/);
+        assert.match(found.header,lang==='ro'?/Instituție documentară/:/Documentary institution/);
+        assert.deepEqual(found.links,record.evidence.map(e=>new URL(e.url).href));
+        for(const window of record.documentedWindows)assert.ok(found.attestation.includes(window.start)&&found.attestation.includes(window.end));
+        assert.equal(found.fit,false);
+        assert.equal(found.metadata,false);
+        metric.documentaries.push({id:record.id,urls:found.links});
+        if(record.id==='doc:kingdom-hungary')await p.snap('hist-ui-11-documentary-'+width+'-'+lang+'.png');
+        await closeCard();
+        if(!await get(nav,'!!el'))await click(historic);
+        await ready();
+      }
+      await click('.map-reset-global');
+      if(!await get(nav,'!!el'))await click(historic);
+      await ready();
+      assert.equal(await get(search,'el.value'),'');
+      assert.equal(await get(nav,'el.querySelectorAll("[data-institutional-context][open]").length'),0);
+      proof.push(metric);
+    }catch(error){
+      proof.push({...metric,error:String(error)});
+      throw error;
+    }finally{
+      await writeFile(join(screenshots,'hist-ui-11-refinement.json'),JSON.stringify(proof,null,2)+'\n');
+      await p.close();
+    }
+  }
+  console.log('HIST-UI.11: six layouts, closed contexts, native keyboard, perspective shortcuts, Pecica and documentary citations PASS');
+}
+
 
 async function fiveModuleNavigation(cdp){
   const ids=['administrative','historical','regions','reform','communities'];
@@ -2451,6 +2620,7 @@ try{
   await rohgis1930Smoke(client);
   await historicalSupplementalSmoke(client);
   await institutionalNavigationSmoke(client);
+  await historicalRefinementSmoke(client);
   await atlasInteropSmoke(client);
   assert.deepEqual(runtimeErrors,[],'Uncaught browser exceptions');
   console.log('Browser smoke: WEB-R3.3 acceptance 1440/900/390/360, map controls, Escape/focus, modal Tab, exports, filters, geometry reset and permalink OK.');

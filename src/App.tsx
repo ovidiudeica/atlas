@@ -386,6 +386,7 @@ export default function App() {
   const historicalMapSelectionsRef=useRef(new Map<string,HistoricalGeodataSelection[]>());
   const [historicalChoice,setHistoricalChoice]=useState<string|null>(null);
   const [historyQuery,setHistoryQuery]=useState('');
+  const [historyOpened,setHistoryOpened]=useState<Set<string>>(()=>new Set());
   const [historyGeometryError,setHistoryGeometryError]=useState<{id:string;detail:string}|null>(null);
   const [historyGeometryRetry,setHistoryGeometryRetry]=useState(0);
   const [historyFilterActive,setHistoryFilterActive] = useState(false);
@@ -961,7 +962,11 @@ export default function App() {
     else if(window.innerWidth<1100)setModulePanelOpen(false);
   },[historyTime,historyVisible]);
   const openInteropActual=useCallback((id:string)=>{setModule('administrative');choose(id);},[choose]);
-  const openInteropHistorical=useCallback((selection:HistoricalGeodataSelection)=>{setModule('historical');chooseHistoricalGeodata(selection);},[chooseHistoricalGeodata]);
+  const openInteropHistorical=useCallback((selection:HistoricalGeodataSelection)=>{
+    setModule('historical');
+    setHistoryQuery(selection.entry.id);
+    chooseHistoricalGeodata(selection);
+  },[chooseHistoricalGeodata]);
   function openInterop(query=''){
     setInteropQuery(query);setModulePanelOpen(false);setDetailPanelOpen(false);setDrawer(null);setToolsOpen(true);setToolSection('interop');
   }
@@ -1074,7 +1079,7 @@ export default function App() {
   const reset=()=>mapRef.current?.fitBounds(BOUNDS,{padding:45,duration:650});
   const localSelectionActive=module==='historical'?
     (historicalGeodataSelection!==null||historyVisibleIds.length>0||
-     historyFilterActive||historyYearOnly||historyYear!==1835):
+     historyFilterActive||historyYearOnly||historyYear!==1835||historyOpened.size>0):
     moduleHasSelections(moduleVisible,module,DEFAULT_VISIBLE,
       adminFilters,statFilters,selected,selectedModule);
   function resetLocalModule(id:ModuleId){
@@ -1082,6 +1087,7 @@ export default function App() {
       if(!localSelectionActive)return;
       document.querySelector<HTMLButtonElement>((mobile?'.drawer-tree':'.tree-sidebar')+' .module-pane-close')?.focus();
       setHistoryQuery('');
+      setHistoryOpened(new Set());
       setHistoryGeometryError(null);
       setHistoricalChoice(null);
       if(historicalGeodataSelection && selectedModule==='historical'){
@@ -1121,6 +1127,7 @@ export default function App() {
   }
   const resetAllSelections=()=>{
     setHistoryQuery('');
+    setHistoryOpened(new Set());
     setHistoryGeometryError(null);
     setHistoricalChoice(null);
     setCompareSlots([null,null]);setCompareShown(true);setCompareOpacity(0.25);setInteropQuery('');
@@ -1378,7 +1385,8 @@ export default function App() {
 
   const historicalPanel=<HistoricalGeodataBrowser key={historyResetEpoch}
     time={historyTime} onTime={setHistoryTime} onFiltersActiveChange={setHistoryFilterActive}
-    query={historyQuery} onQuery={setHistoryQuery} displayedGeometryCount={ready?historicalGroups.size:0}
+    query={historyQuery} onQuery={setHistoryQuery} opened={historyOpened} setOpened={setHistoryOpened}
+    displayedGeometryCount={ready?historicalGroups.size:0}
     visibleIds={historyVisibleIds}
     onVisibilityChange={changeHistoricalVisibility}
     lang={lang} selectedId={historicalGeodataSelection?.entry.id||null}
