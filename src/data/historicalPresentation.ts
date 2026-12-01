@@ -15,6 +15,14 @@ export function historicalPeriodLabel(period:{start:string|null;end:string|null}
  return (period.start??unknown)+' — '+(period.end??unknown);
 }
 
+export function historicalCardPeriodLabel(entry:GeodataSourceEntry,lang:'ro'|'en'){
+ const {kind,start,end}=entry.sourcePeriod;
+ if(entry.sourceFamily==='DOCUMENTARY')return undefined;
+ if(kind==='undated'||!start&&!end)return lang==='ro'?'Datare necunoscută':'Dates unknown';
+ if(kind==='snapshot')return (lang==='ro'?'Instantaneu cartografic · ':'Cartographic snapshot · ')+start?.slice(0,4);
+ return (lang==='ro'?'Interval declarat · ':'Source-reported interval · ')+historicalPeriodLabel(entry.sourcePeriod,lang);
+}
+
 export function historicalTypeInTitle(title:string,type:string|undefined,lang:'ro'|'en'){
  const value=foldHistoricalSearch(title);
  switch(type){

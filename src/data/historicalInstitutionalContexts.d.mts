@@ -16,7 +16,7 @@ export interface ProjectionNode {
 export interface Projection {
  contexts:{id:string;ro:string;en:string;kind:'editorial_context';geometryId:null;sections:Record<string,string[]>;normativeRefs:string[]}[];
  forest:{nodes:ProjectionNode[];roots:string[];edges:{child:string;parent:string;kind:string;link:Window}[];
- candidates:{child?:string;parent?:string|null;childVersion?:string;parentVersion?:string;kind:string;status?:string;topologyHold?:boolean;qualifiedDirectParent:false;link?:{id:string}}[];
+ candidates:{child?:string;parent?:string|null;childVersion?:string;parentVersion?:string;kind:string;status?:string;topologyHold?:boolean;qualifiedDirectParent:false;link?:{id:string;start:string;end:string}}[];
  ambiguous:{child:string;links:Window[];reason?:string}[];documentaryWindows:Window[];
  normativeNodes:NormativeNode[];normativeAttestation:unknown;histogisDocumentary:unknown[]};
  placement:Record<string,{contextId:string;section:string}>;
