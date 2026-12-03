@@ -1,3 +1,4 @@
+import {institutionForVersion} from './historicalConsolidatedInstitutions.mjs';
 import {dateBounds,sourceMatches,temporalQuery,type TemporalQuery} from './atlasTemporal.mjs';
 import {foldHistoricalSearch} from './historicalSearch.mjs';
 import type {GeodataSourceEntry,GeodataSourceFeature} from './historicalGeodata.mjs';
@@ -52,4 +53,17 @@ export function historicalMapGroups<T extends Mappable>(visible:readonly T[],sel
  }
  for(const candidates of groups.values())candidates.sort((a,b)=>a.entry.id<b.entry.id?-1:a.entry.id>b.entry.id?1:0);
  return groups;
+}
+
+export function countDisplayedHistoricalEntities(groups: ReadonlyMap<string, readonly Mappable[]>) {
+ const identities = new Set<string>();
+ for (const records of groups.values()) {
+  for (const {entry} of records) {
+   const institution = institutionForVersion(entry.id);
+   const identity = institution?.id ?? (entry.sourceFamily === 'OHM'
+    ? 'OHM:' + entry.sourceGroup : entry.id.replace(/:version:1930$/, ''));
+   identities.add(identity);
+  }
+ }
+ return identities.size;
 }

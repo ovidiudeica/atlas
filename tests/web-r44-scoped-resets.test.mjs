@@ -67,7 +67,7 @@ test('WEB-R4.4: global and local controls are in the requested locations',()=>{
   assert.match(app,/className="module-reset" aria-label=\{t\.resetModule\}/);
   assert.match(app,/disabled=\{!localSelectionActive\}/);
   assert.match(app,/onClick=\{\(\)=>resetLocalModule\(module\)\}/);
-  assert.match(app,/className=\{drawer==='tree'\?'module-pane-actions':'detail-pane-actions'\}/);
+  assert.match(app,/className=\{kind==='tree'\?'module-pane-actions':'detail-pane-actions'\}/);
   assert(!app.includes('atlas-admin-reset'),'Old footer control has been removed');
   assert(!app.includes('Restore initial geometry display'));
   assert(!app.includes('Restabilește afișarea inițială'));

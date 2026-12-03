@@ -116,14 +116,14 @@ function historicalCatalogue(base:string){
 
 export function HistoricalGeodataBrowser({
   time,onTime,lang,onSelect,selectedId,onFiltersActiveChange,
-  visibleIds,onVisibilityChange,query,onQuery:setQuery,displayedGeometryCount,opened,setOpened,exploratoryBorders
+  visibleIds,onVisibilityChange,query,onQuery:setQuery,territorialEntityCount,exploratoryBorderCount,opened,setOpened,exploratoryBorders
 }:{
  time:TemporalQuery;onTime:(time:TemporalQuery)=>void;lang:Locale;
  onSelect:(selection:HistoricalGeodataSelection)=>void;
  selectedId:string|null;onFiltersActiveChange:(active:boolean)=>void;
  visibleIds:string[];
  opened:ReadonlySet<string>;setOpened:Dispatch<SetStateAction<Set<string>>>;
- query:string;onQuery:(query:string)=>void;displayedGeometryCount:number;
+ query:string;onQuery:(query:string)=>void;territorialEntityCount:number;exploratoryBorderCount?:number;
  exploratoryBorders:import('react').ReactNode;
  onVisibilityChange:(changes:HistoricalVisibilityChange[],visible:boolean)=>void;
 }){
@@ -372,8 +372,14 @@ export function HistoricalGeodataBrowser({
    <div className="history-catalog-filters">
      <div className="history-search-heading">
        <label className="history-filter-label" htmlFor="history-catalog-search">{headings.search}</label>
-       {catalogueReady&&<span className="history-catalog-mark" role="status"
-         title={lang==='ro'?'Geometrii distincte afișate':'Distinct geometries displayed'}>{displayedGeometryCount} {lang==='ro'?'pe hartă':'on map'}</span>}
+       {catalogueReady&&<span className="history-catalog-mark history-map-counts" role="status">
+         <span data-history-entity-count={territorialEntityCount}>{territorialEntityCount} {lang==='ro'
+           ?territorialEntityCount===1?'entitate pe hartă':'entități pe hartă'
+           :territorialEntityCount===1?'entity on map':'entities on map'}</span>
+         {exploratoryBorderCount!==undefined&&<span data-history-segment-count={exploratoryBorderCount}>{exploratoryBorderCount} {lang==='ro'
+           ?exploratoryBorderCount===1?'segment exploratoriu':'segmente exploratorii'
+           :exploratoryBorderCount===1?'exploratory segment':'exploratory segments'}</span>}
+       </span>}
      </div>
      <div className="history-filter-search">
        <span className="history-search-symbol" aria-hidden="true">⌕</span>
