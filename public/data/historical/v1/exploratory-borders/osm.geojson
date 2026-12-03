@@ -1,0 +1,1674 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "e1-HU-A-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.38106303372259,
+            46.1579152697663
+          ],
+          [
+            20.3811406,
+            46.1579184
+          ],
+          [
+            20.3865967,
+            46.1553637
+          ],
+          [
+            20.3866254,
+            46.1552977
+          ],
+          [
+            20.3942908,
+            46.1525596
+          ],
+          [
+            20.397457,
+            46.1574227
+          ],
+          [
+            20.4026637,
+            46.1555302
+          ],
+          [
+            20.4042025,
+            46.1537136
+          ],
+          [
+            20.404209463593133,
+            46.15371024522282
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "e1-HU-A-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "reconciliation": "PENDING_3.4d",
+        "epoch": "configurația demarcării din 1925; reutilizare pentru instantaneul de referință 1930",
+        "country_pair": "RO–HU",
+        "begin_marker": "A2",
+        "end_marker": "A10",
+        "primary_sheet": "MK_09_040_013 PDF p. 2",
+        "donor": "OSM relation 21335 version 597, OSM data © contributors, ODbL",
+        "osm_ways": [
+          "772981519"
+        ],
+        "source_node_range": [
+          "718222146",
+          "718051533"
+        ],
+        "endpoint_segment_fractions": [
+          0.9782471598496142,
+          0.0012213401733958602
+        ],
+        "independently_unverified_catalog_link": true,
+        "max_sample_deviation_m": 4.678728330201785,
+        "length_km": 2.4697932165205767
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "e1-HU-A-02",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.40742902956556,
+            46.152159188710066
+          ],
+          [
+            20.4099041,
+            46.1509668
+          ],
+          [
+            20.4131386,
+            46.1498711
+          ],
+          [
+            20.417069,
+            46.1484387
+          ],
+          [
+            20.4172647,
+            46.1483812
+          ],
+          [
+            20.4263052,
+            46.1452405
+          ],
+          [
+            20.4292479,
+            46.1446902
+          ],
+          [
+            20.442835091585824,
+            46.142282797202384
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "e1-HU-A-02",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "reconciliation": "PENDING_3.4d",
+        "epoch": "configurația demarcării din 1925; reutilizare pentru instantaneul de referință 1930",
+        "country_pair": "RO–HU",
+        "begin_marker": "A11",
+        "end_marker": "A21",
+        "primary_sheet": "MK_09_040_013 PDF p. 3",
+        "donor": "OSM relation 21335 version 597, OSM data © contributors, ODbL",
+        "osm_ways": [
+          "772981519",
+          "772981517"
+        ],
+        "source_node_range": [
+          "718224442",
+          "717914370"
+        ],
+        "endpoint_segment_fractions": [
+          0.5658989696859026,
+          0.8398405015250499
+        ],
+        "independently_unverified_catalog_link": true,
+        "max_sample_deviation_m": 15.111737003713595,
+        "length_km": 2.9695241707391022
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "e1-HU-A-03",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.44559383117045,
+            46.141836959856136
+          ],
+          [
+            20.4589936,
+            46.1428969
+          ],
+          [
+            20.45911,
+            46.1428791
+          ],
+          [
+            20.467546384612376,
+            46.14872637881712
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "e1-HU-A-03",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "reconciliation": "PENDING_3.4d",
+        "epoch": "configurația demarcării din 1925; reutilizare pentru instantaneul de referință 1930",
+        "country_pair": "RO–HU",
+        "begin_marker": "A22",
+        "end_marker": "A29",
+        "primary_sheet": "MK_09_040_013 PDF p. 4",
+        "donor": "OSM relation 21335 version 597, OSM data © contributors, ODbL",
+        "osm_ways": [
+          "772981517"
+        ],
+        "source_node_range": [
+          "717914370",
+          "718046505"
+        ],
+        "endpoint_segment_fractions": [
+          0.012355438068234918,
+          0.6125306478165916
+        ],
+        "independently_unverified_catalog_link": true,
+        "max_sample_deviation_m": 10.646867881860903,
+        "length_km": 1.9716862687973724
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-A-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.476747490170983,
+            46.156428085522926
+          ],
+          [
+            20.4767709,
+            46.1564523
+          ],
+          [
+            20.484541031910055,
+            46.16250290548354
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-A-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 5, planșa 4, 1:5000",
+        "hard_limits": [
+          "A33",
+          "A36"
+        ],
+        "context": "Terestru, dincolo de A31",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57880891"
+        ],
+        "source_way_versions": {
+          "57880891": "13"
+        },
+        "clip_start": [
+          "31016818",
+          "718132630",
+          0.9938995598535474
+        ],
+        "clip_end": [
+          "718132630",
+          "717955742",
+          0.4665653036258479
+        ],
+        "max_bidirectional_m": 5.202593777965078,
+        "length_km": 0.904645862567869,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-A-02",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.487128381699705,
+            46.1645176760185
+          ],
+          [
+            20.4934248,
+            46.1694207
+          ],
+          [
+            20.4939846,
+            46.170057
+          ],
+          [
+            20.4951662,
+            46.17091
+          ],
+          [
+            20.4953685,
+            46.1716438
+          ],
+          [
+            20.4945981,
+            46.1721047
+          ],
+          [
+            20.4931871,
+            46.1737562
+          ],
+          [
+            20.4944294,
+            46.1754924
+          ],
+          [
+            20.4964382,
+            46.1774922
+          ],
+          [
+            20.4963088,
+            46.178015
+          ],
+          [
+            20.4936933,
+            46.1797159
+          ],
+          [
+            20.4936895,
+            46.1802664
+          ],
+          [
+            20.4918491,
+            46.1807961
+          ],
+          [
+            20.491872987248243,
+            46.18081195873256
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-A-02",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 6, planșa 5, 1:5000",
+        "hard_limits": [
+          "A37",
+          "A51"
+        ],
+        "context": "Terestru, ramura vestică; Mureșul din colțul NE exclus",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57880891"
+        ],
+        "source_way_versions": {
+          "57880891": "13"
+        },
+        "clip_start": [
+          "718132630",
+          "717955742",
+          0.6219252967595562
+        ],
+        "clip_end": [
+          "718110737",
+          "717890347",
+          0.008621687809395524
+        ],
+        "max_bidirectional_m": 13.7261972093598,
+        "length_km": 2.359645070779879,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-B-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.753481740796037,
+            46.23483251799708
+          ],
+          [
+            20.749047,
+            46.250849
+          ],
+          [
+            20.756912104404297,
+            46.258271949047916
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-B-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 19, planșa 16, 1:5000",
+        "hard_limits": [
+          "B40",
+          "B47"
+        ],
+        "context": "Terestru, Nădlac–Csanádpalota",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57876321"
+        ],
+        "source_way_versions": {
+          "57876321": "11"
+        },
+        "clip_start": [
+          "1017023185",
+          "717943122",
+          0.2591478790451319
+        ],
+        "clip_end": [
+          "717943122",
+          "7217118276",
+          0.5911167866144319
+        ],
+        "max_bidirectional_m": 15.122007535241618,
+        "length_km": 2.836892921694097,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-B-04",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.95721005290676,
+            46.26344776267017
+          ],
+          [
+            20.9608171,
+            46.262304
+          ],
+          [
+            20.970656,
+            46.26099
+          ],
+          [
+            20.9809051,
+            46.2601585
+          ],
+          [
+            20.990290202013203,
+            46.2595437071767
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-B-04",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 25, planșa 22, 1:5000",
+        "hard_limits": [
+          "B99",
+          "B106"
+        ],
+        "context": "Terestru, Peregu Mic–Pecica",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "759031399"
+        ],
+        "source_way_versions": {
+          "759031399": "1"
+        },
+        "clip_start": [
+          "718197942",
+          "718121308",
+          0.050976875068632146
+        ],
+        "clip_end": [
+          "717894025",
+          "717955079",
+          0.993363747454374
+        ],
+        "max_bidirectional_m": 10.384096031921121,
+        "length_km": 2.600650149012209,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-A-03a",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.4945888427504,
+            46.18261501388692
+          ],
+          [
+            20.4946197,
+            46.1826355
+          ],
+          [
+            20.4977471,
+            46.1840928
+          ],
+          [
+            20.4980002,
+            46.1843414
+          ],
+          [
+            20.497951695842048,
+            46.18518588192515
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-A-03a",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 7, planșa 6, 1:5000",
+        "hard_limits": [
+          "A52",
+          "A54"
+        ],
+        "context": "Terestru; oprire înainte de tranziția documentată spre Mureș",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57880891"
+        ],
+        "source_way_versions": {
+          "57880891": "13"
+        },
+        "clip_start": [
+          "718110737",
+          "717890347",
+          0.9888626111305495
+        ],
+        "clip_end": [
+          "718173872",
+          "718169656",
+          0.9436606605780745
+        ],
+        "max_bidirectional_m": 8.16774943034565,
+        "length_km": 0.42184233408488175,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-A-03b",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.49547353062833,
+            46.18589610509346
+          ],
+          [
+            20.4954305,
+            46.1859214
+          ],
+          [
+            20.4955843,
+            46.1873401
+          ],
+          [
+            20.4964546,
+            46.1884235
+          ],
+          [
+            20.4967855,
+            46.1885364
+          ],
+          [
+            20.49664053660852,
+            46.18870393812812
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-A-03b",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 7, planșa 6, 1:5000",
+        "hard_limits": [
+          "A56",
+          "A58"
+        ],
+        "context": "Terestru; oprire înainte de tranziția documentată spre Mureș",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57880891"
+        ],
+        "source_way_versions": {
+          "57880891": "13"
+        },
+        "clip_start": [
+          "717890007",
+          "717896233",
+          0.969171350959193
+        ],
+        "clip_end": [
+          "4398054354",
+          "718142615",
+          0.932840357008076
+        ],
+        "max_bidirectional_m": 18.48272824268201,
+        "length_km": 0.35058242619204133,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-B-02a",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.878522694037834,
+            46.28294005996044
+          ],
+          [
+            20.887649,
+            46.274571
+          ],
+          [
+            20.890544,
+            46.2713931
+          ],
+          [
+            20.890606748762785,
+            46.27137493510326
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-B-02a",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 23, planșa 20, 1:5000",
+        "hard_limits": [
+          "B75",
+          "B79"
+        ],
+        "context": "Terestru, Nădlac–Peregu German",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57880941",
+          "772982967"
+        ],
+        "source_way_versions": {
+          "57880941": "8",
+          "772982967": "1"
+        },
+        "clip_start": [
+          "717891773",
+          "717995358",
+          0.3652590094474872
+        ],
+        "clip_end": [
+          "718080701",
+          "717950064",
+          0.0051181698846392
+        ],
+        "max_bidirectional_m": 15.4325908306041,
+        "length_km": 1.5893350241675626,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-C-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.179263382961512,
+            46.30666572440257
+          ],
+          [
+            21.1731193,
+            46.318443
+          ],
+          [
+            21.176197,
+            46.320911
+          ],
+          [
+            21.1774415,
+            46.3234401
+          ],
+          [
+            21.1758854,
+            46.3296206
+          ],
+          [
+            21.1789067,
+            46.3304223
+          ],
+          [
+            21.177616342324292,
+            46.3329955519049
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-C-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 32, planșa 29, 1:5000",
+        "hard_limits": [
+          "C54",
+          "C64"
+        ],
+        "context": "Terestru, Iratoșu–Dombegyház",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57879492"
+        ],
+        "source_way_versions": {
+          "57879492": "7"
+        },
+        "clip_start": [
+          "718218187",
+          "718138095",
+          0.17797212293979192
+        ],
+        "clip_end": [
+          "717927537",
+          "718145915",
+          0.4815126784491009
+        ],
+        "max_bidirectional_m": 12.999431686213564,
+        "length_km": 3.300929731911705,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-D-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.27429817073894,
+            46.47650067296876
+          ],
+          [
+            21.2727956,
+            46.4834085
+          ],
+          [
+            21.2699045,
+            46.486778
+          ],
+          [
+            21.2662495259853,
+            46.49212844837469
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-D-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 41, planșa 38, 1:5000",
+        "hard_limits": [
+          "D46",
+          "D51"
+        ],
+        "context": "Terestru Elek–Otlaca, separat de Crișul Negru",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57881941"
+        ],
+        "source_way_versions": {
+          "57881941": "9"
+        },
+        "clip_start": [
+          "717857930",
+          "717871369",
+          0.005381122035472665
+        ],
+        "clip_end": [
+          "718051787",
+          "718087577",
+          0.5046355021120446
+        ],
+        "max_bidirectional_m": 9.04698543784674,
+        "length_km": 1.869535250139941,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-B-03a",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.917457730636027,
+            46.26329415986355
+          ],
+          [
+            20.9221563,
+            46.2618353
+          ],
+          [
+            20.925002721802738,
+            46.27627674639393
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-B-03a",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 24, planșa 21, 1:5000",
+        "hard_limits": [
+          "B85",
+          "B90"
+        ],
+        "context": "Terestru, Peregu Mic–Mezőhegyes–Battonya",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "772982967"
+        ],
+        "source_way_versions": {
+          "772982967": "1"
+        },
+        "clip_start": [
+          "717950064",
+          "717901141",
+          0.7572087367406958
+        ],
+        "clip_end": [
+          "717901141",
+          "717966864",
+          0.9768426516817974
+        ],
+        "max_bidirectional_m": 12.200583342720927,
+        "length_km": 2.017070393281666,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-G-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.85923521517386,
+            47.21012099908696
+          ],
+          [
+            21.8592399,
+            47.2103956
+          ],
+          [
+            21.858132,
+            47.2201824
+          ],
+          [
+            21.8542291,
+            47.2203555
+          ],
+          [
+            21.85421973543182,
+            47.220366460869656
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-G-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 80, planșa 77, 1:5000",
+        "hard_limits": [
+          "G38",
+          "G43"
+        ],
+        "context": "Terestru Nagykereki–Parhida; exclude vecinătatea G44",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "827597486"
+        ],
+        "source_way_versions": {
+          "827597486": "2"
+        },
+        "clip_start": [
+          "3113346867",
+          "3113346868",
+          0.9145104719541371
+        ],
+        "clip_end": [
+          "3113346869",
+          "3113346870",
+          0.015016947055095946
+        ],
+        "max_bidirectional_m": 10.20516753398058,
+        "length_km": 1.41946300139642,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "f-HU-K-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            22.4103266,
+            47.7466393
+          ],
+          [
+            22.4114164,
+            47.742387
+          ],
+          [
+            22.42482793135896,
+            47.741365209801685
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "f-HU-K-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 110, planșa 107, 1:5000",
+        "hard_limits": [
+          "K104",
+          "K109"
+        ],
+        "context": "Terestru Vállaj–Urziceni; exclude partea cu adnotări din apropierea K110–K115",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "102143833"
+        ],
+        "source_way_versions": {
+          "102143833": "6"
+        },
+        "clip_start": [
+          "7235789050",
+          "38349304",
+          1.0
+        ],
+        "clip_end": [
+          "38349293",
+          "38349285",
+          0.713341383913454
+        ],
+        "max_bidirectional_m": 17.632800408806748,
+        "length_km": 1.4920234947055722,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "g-HU-A-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.467546384612376,
+            46.14872637881712
+          ],
+          [
+            20.47015311206262,
+            46.15053310799107
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "g-HU-A-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 4, planșa 3, 1:5000",
+        "hard_limits": [
+          "Capătul activului anterior / complement pe același donator",
+          "A30"
+        ],
+        "context": "Kiszombor–Pordeanu. Traseul terestru bicolor și cotitura A26. Oprire înainte de adnotarea A31 privind punctul de trecere.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "772981517"
+        ],
+        "source_way_versions": {
+          "772981517": "1"
+        },
+        "clip_start": [
+          "717924782",
+          "718046505",
+          0.61254096305139
+        ],
+        "clip_end": [
+          "717924782",
+          "718046505",
+          0.8017942396442543
+        ],
+        "max_bidirectional_m": 6.877396903583249,
+        "length_km": 0.2844030903110783,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "g-HU-D-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.264451083078708,
+            46.49476115544398
+          ],
+          [
+            21.2626617,
+            46.4973806
+          ],
+          [
+            21.2604143,
+            46.5019609
+          ],
+          [
+            21.2614276,
+            46.5044687
+          ],
+          [
+            21.2628394,
+            46.5070593
+          ],
+          [
+            21.264806,
+            46.511204
+          ],
+          [
+            21.2684002,
+            46.5190667
+          ],
+          [
+            21.268423,
+            46.5191171
+          ],
+          [
+            21.268939692372555,
+            46.52024674628432
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "g-HU-D-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 42, planșa 39, 1:5000",
+        "hard_limits": [
+          "D52",
+          "D60"
+        ],
+        "context": "Elek–Grăniceri, traseul terestru bicolor cu schimbarea direcției la D54.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57881941"
+        ],
+        "source_way_versions": {
+          "57881941": "9"
+        },
+        "clip_start": [
+          "718051787",
+          "718087577",
+          0.7529431878958421
+        ],
+        "clip_end": [
+          "2713013404",
+          "4404954247",
+          0.9512009804025063
+        ],
+        "max_bidirectional_m": 10.91173472058295,
+        "length_km": 2.99553913278726,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "g-HU-G-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.84687222591502,
+            47.22379769338746
+          ],
+          [
+            21.846852,
+            47.2238183
+          ],
+          [
+            21.8486681,
+            47.230104
+          ],
+          [
+            21.8494352,
+            47.2303787
+          ],
+          [
+            21.850115860081907,
+            47.23289680714244
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "g-HU-G-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 80, planșa 77, 1:5000",
+        "hard_limits": [
+          "G45",
+          "G48"
+        ],
+        "context": "Kismarja–Parhida, între adnotarea G44 și G48. G49 și vecinătatea canalului sunt excluse.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "101333287"
+        ],
+        "source_way_versions": {
+          "101333287": "5"
+        },
+        "clip_start": [
+          "3107341210",
+          "3107341214",
+          0.9728073204870233
+        ],
+        "clip_end": [
+          "3107341502",
+          "336518789",
+          0.2840344190894834
+        ],
+        "max_bidirectional_m": 6.285899309278921,
+        "length_km": 1.065263844970914,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "g-HU-K-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            22.427232635264378,
+            47.754456223490685
+          ],
+          [
+            22.4273117,
+            47.7546888
+          ],
+          [
+            22.43066398321983,
+            47.75946281810637
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "g-HU-K-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 110, planșa 107, 1:5000",
+        "hard_limits": [
+          "K116",
+          "K118"
+        ],
+        "context": "Mérk–Berveni, fereastra terestră dincolo de adnotările K110–K115.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "851749199"
+        ],
+        "source_way_versions": {
+          "851749199": "3"
+        },
+        "clip_start": [
+          "336194985",
+          "336194986",
+          0.9492002469661626
+        ],
+        "clip_end": [
+          "336194986",
+          "38349258",
+          0.9492788185502918
+        ],
+        "max_bidirectional_m": 9.487613826266681,
+        "length_km": 0.6138300012705731,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "g-HU-B-01b",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.823114255371554,
+            46.279002128458465
+          ],
+          [
+            20.8329159,
+            46.2803987
+          ],
+          [
+            20.832953516967972,
+            46.280405900043235
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "g-HU-B-01b",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 21, planșa 18, 1:5000",
+        "hard_limits": [
+          "B63",
+          "B65"
+        ],
+        "context": "Aliniamentul terestru B63–B65. Extremitatea din afara ferestrei B57–B62 cu abatere mare.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57880941"
+        ],
+        "source_way_versions": {
+          "57880941": "8"
+        },
+        "clip_start": [
+          "718153428",
+          "717879844",
+          0.6299590520821727
+        ],
+        "clip_end": [
+          "717879844",
+          "6125601633",
+          0.013574742149804109
+        ],
+        "max_bidirectional_m": 12.395275931142614,
+        "length_km": 0.7742259932045849,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "g-HU-C-01b",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.194667562408856,
+            46.34335571840853
+          ],
+          [
+            21.1952638,
+            46.3438601
+          ],
+          [
+            21.1983633,
+            46.3467021
+          ],
+          [
+            21.1994707,
+            46.3479089
+          ],
+          [
+            21.198427837866074,
+            46.35941777481712
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "g-HU-C-01b",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 33, planșa 30, 1:5000",
+        "hard_limits": [
+          "C70",
+          "C76"
+        ],
+        "context": "Iratoșu–Dombegyház, tronson terestru C70–C76. Cotitura și schimbarea direcției la C72 sunt verificabile pe planșă.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57879492",
+          "772991494"
+        ],
+        "source_way_versions": {
+          "57879492": "7",
+          "772991494": "2"
+        },
+        "clip_start": [
+          "717972360",
+          "7217234042",
+          0.8810925570583921
+        ],
+        "clip_end": [
+          "7254935105",
+          "7254935103",
+          0.5318825592528676
+        ],
+        "max_bidirectional_m": 6.751705775187919,
+        "length_km": 1.9091102052776898,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "h-HU-D-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.299416959264768,
+            46.47226603729966
+          ],
+          [
+            21.2963246,
+            46.4761514
+          ],
+          [
+            21.2917639,
+            46.4762478
+          ],
+          [
+            21.2841711,
+            46.4772416
+          ],
+          [
+            21.279093616073233,
+            46.4768410033594
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "h-HU-D-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 40, planșa 37, 1:5000",
+        "hard_limits": [
+          "D40",
+          "D45"
+        ],
+        "context": "Cusătura agricolă Elek–Otlaca; urmează cotul D41 și sectorul D42–45, exclude trecerea adnotată D39.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57881941"
+        ],
+        "source_way_versions": {
+          "57881941": "9"
+        },
+        "clip_start": [
+          "717930399",
+          "717980219",
+          0.4867623871789967
+        ],
+        "clip_end": [
+          "717935138",
+          "717857930",
+          0.5147072344868018
+        ],
+        "max_bidirectional_m": 3.4693960218459834,
+        "length_km": 1.829218903605966,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "h-HU-D-02",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.270004480584138,
+            46.52254358589503
+          ],
+          [
+            21.2714678,
+            46.525699
+          ],
+          [
+            21.2762089,
+            46.5350232
+          ],
+          [
+            21.2742187,
+            46.5407104
+          ],
+          [
+            21.2803252,
+            46.5449574
+          ],
+          [
+            21.2848477,
+            46.5445782
+          ],
+          [
+            21.2896513,
+            46.5443105
+          ],
+          [
+            21.2916615,
+            46.5471643
+          ],
+          [
+            21.291662674718363,
+            46.54716729466366
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "h-HU-D-02",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 43, planșa 40, 1:5000",
+        "hard_limits": [
+          "D61",
+          "D72"
+        ],
+        "context": "Sectiune continua Elek–Otlaca–Pilu Mare, intre D61 si D72, dincolo de D60. Caroiaj si geometrie a coturilor D65/D67/D69/D71.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "57881941"
+        ],
+        "source_way_versions": {
+          "57881941": "9"
+        },
+        "clip_start": [
+          "4404954247",
+          "718073467",
+          0.4150466038283125
+        ],
+        "clip_end": [
+          "717878926",
+          "5778079796",
+          0.0005926037242220788
+        ],
+        "max_bidirectional_m": 9.259669652712052,
+        "length_km": 3.8542811679754605,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "i-HU-G-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.8580152,
+            47.1870085
+          ],
+          [
+            21.8580663,
+            47.1873597
+          ],
+          [
+            21.8589575,
+            47.1939464
+          ],
+          [
+            21.8591373,
+            47.1960311
+          ],
+          [
+            21.859222,
+            47.1967296
+          ],
+          [
+            21.8592358,
+            47.1968325
+          ],
+          [
+            21.859880821919475,
+            47.20341045122843
+          ]
+        ]
+      },
+      "properties": {
+        "provisional_id": "i-HU-G-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "1930, configurația demarcării 1925",
+        "country_pair": "RO-HU",
+        "source": "MK_09_040_013, PDF p. 79, planșa 76, 1:5000",
+        "hard_limits": [
+          "G31",
+          "G36"
+        ],
+        "context": "Nagykereki–Sântăul Mare, aliniamente terestre G31–G36; exclude traversarea G37 și racordarea la G38.",
+        "donor": "OpenStreetMap relation 21335 v597 / shared outer ways with relation 90689",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "source_ways": [
+          "101333274",
+          "1289742945"
+        ],
+        "source_way_versions": {
+          "101333274": "10",
+          "1289742945": "1"
+        },
+        "clip_start": [
+          "3113346861",
+          "3113346859",
+          1.0
+        ],
+        "clip_end": [
+          "2602121048",
+          "3113346864",
+          0.9940236083761015
+        ],
+        "max_bidirectional_m": 4.274182413553718,
+        "length_km": 1.829124849104417,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "j-HU-D-OSMB-EXT",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.30487677452242,
+            46.56606156855724
+          ],
+          [
+            21.3048938,
+            46.566081999999994
+          ],
+          [
+            21.3075853,
+            46.567893899999994
+          ],
+          [
+            21.309416900000002,
+            46.5699325
+          ],
+          [
+            21.3144423,
+            46.5750898
+          ],
+          [
+            21.3161117,
+            46.5774886
+          ],
+          [
+            21.3174957,
+            46.5788978
+          ],
+          [
+            21.3207803,
+            46.58281360000001
+          ],
+          [
+            21.3160869,
+            46.58557939999999
+          ],
+          [
+            21.3149125,
+            46.58466490000001
+          ],
+          [
+            21.3148267,
+            46.5847317
+          ],
+          [
+            21.3140418,
+            46.58413129999999
+          ],
+          [
+            21.3084567,
+            46.5875045
+          ],
+          [
+            21.3070455,
+            46.5863838
+          ],
+          [
+            21.3029033,
+            46.5893957
+          ],
+          [
+            21.3011224,
+            46.59081570000001
+          ],
+          [
+            21.3032393,
+            46.5949566
+          ],
+          [
+            21.306843,
+            46.598920099999994
+          ],
+          [
+            21.3068789,
+            46.6017933
+          ],
+          [
+            21.308683,
+            46.6058103
+          ],
+          [
+            21.3100246,
+            46.6075887
+          ],
+          [
+            21.313725000000005,
+            46.6153652
+          ],
+          [
+            21.3140883,
+            46.6175941
+          ],
+          [
+            21.31864366851125,
+            46.62222097928065
+          ]
+        ]
+      },
+      "properties": {
+        "id": "j-HU-D-OSMB-EXT",
+        "country_pair": "RO-HU",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "epoch": "Configurația demarcării 1925, instantaneu de referință 1930",
+        "source": "MK013 p.44–46, foile 41–43, scara 1:5000",
+        "source_sha256": "5f1b63d6672bae6d9c1eca72754ae03681f83623790b3d5a4738072a9660fd07",
+        "donor": "OSMB-Ungaria, relația 21335; linii ale exteriorului original, confruntate cu OSMB România",
+        "license": "OpenStreetMap contributors, ODbL 1.0",
+        "bounds_labels": [
+          "D79",
+          "D105"
+        ],
+        "length_km": 8.147269154935818,
+        "source_crs": "+proj=sterea +lat_0=47.486010555556 +lon_0=19.05209813889 +k=1 +ellps=bessel +units=m +towgs84=595.75,121.09,515.50,8.2270,-1.5193,-5.0121,-2.6729 +type=crs",
+        "seams_meter": [
+          23.37751010950116,
+          13.140065022283551
+        ],
+        "witness_to_donor": [
+          {
+            "samples": 272,
+            "max": 5.951737806413647,
+            "p95": 5.502269367717794
+          },
+          {
+            "samples": 1124,
+            "max": 15.180992615083472,
+            "p95": 5.182814041311459
+          },
+          {
+            "samples": 641,
+            "max": 10.431813475333716,
+            "p95": 4.670715325879833
+          }
+        ],
+        "donor_to_witness": {
+          "samples": 2038,
+          "max": 14.601365210471425,
+          "p95": 5.065069258002621
+        },
+        "bilateral_modern": {
+          "samples": 2038,
+          "max": 4.834858551509519e-10,
+          "p95": 2.897958721027551e-10
+        },
+        "reconciliation": "PENDING_3.4d",
+        "excluded": "D78 adnotată; D106 și traversările ulterioare, N, Mureș, Crișul Negru, Egher, Tur, rectificările distincte"
+      }
+    }
+  ]
+}

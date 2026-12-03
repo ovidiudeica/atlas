@@ -2500,6 +2500,75 @@ async function historicalRefinementSmoke(cdp) {
 }
 
 
+async function exploratoryBordersSmoke(cdp) {
+  for (const width of [1440,390,320]) {
+    for (const lang of ['ro','en']) {
+      const mobile=width<700;
+      const p=await cdp.page(width,900,mobile,site+'?lang='+lang);
+      const panel=mobile?'.drawer-tree':'.tree-sidebar';
+      const controls=panel+' .history-exploratory-borders';
+      const toggle=controls+' input[type=checkbox]';
+      const q=s=>'document.querySelector('+JSON.stringify(s)+')';
+      const map=q('.map-area')+'.dataset';
+      const click=async s=>{
+        await p.wait('!!'+q(s),s);
+        await p.eval(q(s)+'.click()');
+      };
+      try{
+        await p.wait(map+'?.mapReady==="true"','national contours');
+        const actual=await p.eval(map+'.mapVisibleCount');
+        assert.equal(actual,'2');
+        await click('.module-rail [data-module-id=historical]');
+        await click(panel+' .history-rohgis-jump');
+        await p.wait('!!'+q(controls), 'exploratory layer within 1930 configuration');
+        assert.equal(await p.eval(map+'.exploratoryBorderCount'),'0');
+        await p.snap('exploratory-before-'+width+'-'+lang+'.png');
+        await click(controls+' > summary');
+        await p.eval(q(toggle)+'.scrollIntoView({block:"center"})');
+        assert.equal(await p.eval(q(toggle)+'.checked'),false);
+        await click(toggle);
+        await p.wait(map+'.exploratoryBorderCount==="32"','32 exploratory lines');
+        assert.equal(await p.eval(q(controls+' select')+'.options.length'),32);
+        assert.equal(await p.eval(map+'.historyActiveAssets'),'0');
+        assert.equal(await p.eval(map+'.mapVisibleCount'),actual);
+        await p.wait('document.querySelector(".maplibregl-ctrl-attrib")?.textContent.includes("Buterez")','map attribution visible');
+        const title=await p.eval(q(controls+' > summary')+'.textContent');
+        assert.equal(title,lang==='ro'?'Frontiere exploratorii':'Exploratory borders');
+        await p.eval('(()=>{const el='+q(controls+' select')+';el.value="h-YU-BAN-IAM-01";el.dispatchEvent(new Event("change",{bubbles:true}));})()');
+        assert.match(await p.eval(q(controls)+'.innerText'),lang==='ro'?/scara atlasului/:/atlas scale/);
+        await p.eval(q(controls+' select')+'.scrollIntoView({block:"center"})');
+        assert.ok(await p.eval('document.documentElement.scrollWidth<=innerWidth+1'));
+        await p.snap('exploratory-iam-'+width+'-'+lang+'.png');
+        if(!mobile){
+          await click(controls+' button:last-of-type');
+          await pause(650);
+          await p.snap('exploratory-map-'+width+'-'+lang+'.png');
+        }
+        await click(panel+' .history-advanced-controls > summary');
+        await p.eval('(()=>{const el='+q(panel+' .history-exact-date input')+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,"1930-06-01");el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));})()');
+        await p.wait(map+'.historyMode==="date" && '+map+'.exploratoryBorderCount==="0"','annual evidence excluded in exact date mode');
+        await click(panel+' .history-current-year');
+        await p.wait(map+'.exploratoryBorderCount==="32"','annual view restores selected overlay');
+        await click(panel+' .module-reset');
+        await p.wait(map+'.historyMode==="all" && '+map+'.exploratoryBorderCount==="0"','local reset');
+        await click(panel+' .history-rohgis-jump');
+        await p.wait('!!'+q(controls),'reset control remount');
+        assert.equal(await p.eval(q(toggle)+'?.checked'),false);
+        await click(controls+' > summary');
+        await click(toggle);
+        await p.wait(map+'.exploratoryBorderCount==="32"','overlay after reset');
+        await click('.map-reset-global');
+        await p.wait(map+'.exploratoryBorderCount==="0"','global reset');
+        assert.equal(await p.eval(map+'.mapVisibleCount'),actual);
+        assert.equal(await p.eval('performance.getEntriesByType("resource").some(r=>/historical\\/v1\\/(catalog\\.json|supplemental\\/)/.test(r.name))'),false);
+      }finally{
+        await p.close();
+      }
+    }
+  }
+  console.log('HIST-GEO-CLEAN.INTEGRATE.1: 1440/390/320, RO/EN, overlay, attribution, annual filtering and resets PASS');
+}
+
 async function fiveModuleNavigation(cdp){
   const ids=['administrative','historical','regions','reform','communities'];
   const names={
@@ -2621,6 +2690,7 @@ try{
   await historicalSupplementalSmoke(client);
   await institutionalNavigationSmoke(client);
   await historicalRefinementSmoke(client);
+  await exploratoryBordersSmoke(client);
   await atlasInteropSmoke(client);
   assert.deepEqual(runtimeErrors,[],'Uncaught browser exceptions');
   console.log('Browser smoke: WEB-R3.3 acceptance 1440/900/390/360, map controls, Escape/focus, modal Tab, exports, filters, geometry reset and permalink OK.');

@@ -12,6 +12,9 @@ import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './dat
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
 import {historicalMapGroups,historicalPeriodLabel} from './data/historicalPresentation';
+import {ExploratoryBorderControls} from './components/ExploratoryBorderControls';
+import {EXPLORATORY_BORDER_FAMILIES, exploratoryBorderTime, loadExploratoryBorders,
+  type BorderFamily, type ExploratoryBorders} from './data/historicalExploratoryBorders.mjs';
 import {DEFAULT_TEMPORAL_QUERY,sourceMatches,type TemporalQuery} from './data/atlasTemporal.mjs';
 import {historicalEntryNames} from './data/historicalTerminology.mjs';
 import { TerritorialSymbolImage } from './components/TerritorialSymbolImage';
@@ -391,6 +394,12 @@ export default function App() {
   const [historyGeometryRetry,setHistoryGeometryRetry]=useState(0);
   const [historyFilterActive,setHistoryFilterActive] = useState(false);
   const [historyResetEpoch,setHistoryResetEpoch] = useState(0);
+  const [exploratoryEnabled,setExploratoryEnabled] = useState(false);
+  const [exploratoryRequest,setExploratoryRequest] = useState(0);
+  const [exploratoryData,setExploratoryData] = useState<ExploratoryBorders>();
+  const [exploratoryFailed,setExploratoryFailed] = useState(false);
+  const exploratoryTime=exploratoryBorderTime(historyTime);
+  const exploratoryActive=module==='historical'&&exploratoryEnabled&&exploratoryTime;
   const [historicalGeodataSelection,setHistoricalGeodataSelection] = useState<HistoricalGeodataSelection|null>(null);
   // Independent module geometry selections share one map without owning
   // each other's selections; the Administrative array retains persistence.
@@ -717,6 +726,14 @@ export default function App() {
       instance.addLayer({id:'historical-geodata-outline',type:'line',source:'historical-geodata',
         paint:{'line-color':'#0b7586','line-width':3,'line-opacity':0.93,
           'line-dasharray':[4,2]}});
+      for(const family of Object.keys(EXPLORATORY_BORDER_FAMILIES) as BorderFamily[]){
+        const id='historical-exploratory-'+family;
+        const source=EXPLORATORY_BORDER_FAMILIES[family];
+        instance.addSource(id,{type:'geojson',data:EMPTY_FEATURES,
+          attribution:'<a href="'+source.sourceUrl+'">'+source.credit+'</a> · <a href="'+source.licenceUrl+'">'+source.licence+'</a>'});
+        instance.addLayer({id,type:'line',source:id,layout:{visibility:'none','line-join':'round'},
+          paint:{'line-color':'#9d315e','line-width':2.7,'line-dasharray':[2.5,1.5],'line-opacity':0.94}});
+      }
       for(const [slot,color] of [['a','#ae3f29'],['b','#315aa9']]){
         instance.addSource('atlas-compare-'+slot,{type:'geojson',data:EMPTY_FEATURES});
         instance.addLayer({id:'atlas-compare-'+slot+'-fill',type:'fill',source:'atlas-compare-'+slot,paint:{'fill-color':color,'fill-opacity':0.25}});
@@ -892,6 +909,27 @@ export default function App() {
     });
     source.setData({type:'FeatureCollection',features});
   },[ready,historicalGroups,historicalGeodataSelection?.entry.id]);
+
+  useEffect(()=>{
+    if(!exploratoryActive||exploratoryData)return;
+    const controller=new AbortController();
+    setExploratoryFailed(false);
+    loadExploratoryBorders(import.meta.env.BASE_URL,controller.signal)
+      .then(data=>{if(!controller.signal.aborted)setExploratoryData(data);})
+      .catch(()=>{if(!controller.signal.aborted)setExploratoryFailed(true);});
+    return ()=>controller.abort();
+  },[exploratoryActive,exploratoryData,exploratoryRequest]);
+
+  useEffect(()=>{
+    const map=mapRef.current;
+    if(!map||!ready)return;
+    for(const family of Object.keys(EXPLORATORY_BORDER_FAMILIES) as BorderFamily[]){
+      const id='historical-exploratory-'+family;
+      const data=exploratoryActive?exploratoryData?.collections[family]:undefined;
+      (map.getSource(id) as GeoJSONSource).setData(data??EMPTY_FEATURES);
+      map.setLayoutProperty(id,'visibility',data?.features.length?'visible':'none');
+    }
+  },[ready,exploratoryActive,exploratoryData]);
 
   useEffect(()=>{
     const selection=historicalGeodataSelection;
@@ -1079,7 +1117,7 @@ export default function App() {
   const reset=()=>mapRef.current?.fitBounds(BOUNDS,{padding:45,duration:650});
   const localSelectionActive=module==='historical'?
     (historicalGeodataSelection!==null||historyVisibleIds.length>0||
-     historyFilterActive||historyYearOnly||historyYear!==1835||historyOpened.size>0):
+     historyFilterActive||historyYearOnly||historyYear!==1835||historyOpened.size>0||exploratoryEnabled):
     moduleHasSelections(moduleVisible,module,DEFAULT_VISIBLE,
       adminFilters,statFilters,selected,selectedModule);
   function resetLocalModule(id:ModuleId){
@@ -1097,6 +1135,7 @@ export default function App() {
       }
       setHistoricalGeodataSelection(null);
       setHistoryVisible({});
+      setExploratoryEnabled(false);
       setHistoryTime(DEFAULT_TEMPORAL_QUERY);
       setHistoryFilterActive(false);
       setHistoryResetEpoch(x=>x+1);
@@ -1133,6 +1172,7 @@ export default function App() {
     setCompareSlots([null,null]);setCompareShown(true);setCompareOpacity(0.25);setInteropQuery('');
     setHistoricalGeodataSelection(null);
     setHistoryVisible({});
+    setExploratoryEnabled(false);
     setHistoryTime(DEFAULT_TEMPORAL_QUERY);
     setHistoryFilterActive(false);
     setHistoryResetEpoch(x=>x+1);
@@ -1390,7 +1430,16 @@ export default function App() {
     visibleIds={historyVisibleIds}
     onVisibilityChange={changeHistoricalVisibility}
     lang={lang} selectedId={historicalGeodataSelection?.entry.id||null}
-    onSelect={chooseHistoricalGeodata}/>;
+    onSelect={chooseHistoricalGeodata}
+    exploratoryBorders={<ExploratoryBorderControls lang={lang} eligibleTime={exploratoryTime}
+      enabled={exploratoryEnabled} setEnabled={setExploratoryEnabled} entries={exploratoryData?.entries}
+      failed={exploratoryFailed} retry={()=>setExploratoryRequest(value=>value+1)}
+      locate={id=>{
+        const feature=exploratoryData?.byId.get(id);
+        if(exploratoryActive&&feature)mapRef.current?.fitBounds(bboxOfGeometry(feature.geometry),{
+          padding:mobile?36:70,maxZoom:11,duration:500
+        });
+      }}/>}/>;
 
   // WEB-R4.0: state/callbacks stay in App; the sections are reusable view-only cards.
   // A new entity key resets expanded source records, never map selection/visibility.
@@ -1866,6 +1915,7 @@ export default function App() {
         data-history-distinct-assets={new Set(Object.values(historyVisible).map(r=>r.entry.geometryId)).size}
         data-comparison-assets={compareShown?comparisonOverlay(...compareSlots).filter(Boolean).length:0} data-history-year={historyYear} data-history-mode={historyTime.mode} data-history-date={historyTime.date??''}
         data-history-active-assets={ready?historicalGroups.size:0}
+        data-exploratory-border-count={ready&&exploratoryActive?exploratoryData?.entries.length??0:0}
         data-ro-style={rootStyles.get(ROOT_IDS[0])?.key}
         data-md-style={rootStyles.get(ROOT_IDS[1])?.key} onPointerDown={event=>{
         if(event.target instanceof Element && event.target.closest('.maplibregl-canvas-container'))closeModulePanel();
