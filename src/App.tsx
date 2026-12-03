@@ -11,7 +11,7 @@ import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
-import {historicalMapGroups,historicalPeriodLabel} from './data/historicalPresentation';
+import {historicalMapGroups,historicalPeriodLabel,countDisplayedHistoricalEntities} from './data/historicalPresentation';
 import {ExploratoryBorderControls} from './components/ExploratoryBorderControls';
 import {EXPLORATORY_BORDER_FAMILIES, exploratoryBorderTime, loadExploratoryBorders,
   type BorderFamily, type ExploratoryBorders} from './data/historicalExploratoryBorders.mjs';
@@ -442,6 +442,9 @@ export default function App() {
   const [navBusy,setNavBusy] = useState(false);
   const navigationEpoch = useRef(0);
   const lastDrawerRef = useRef<Drawer>(null);
+  const returnFocusToHistoricalMap=useRef(false);
+  const historicalDrawerRef=useRef<HTMLDivElement>(null);
+  const historicalDrawerScroll=useRef(0);
   const pendingCardNavigationRef = useRef<string|null>(null);
   const pendingChildRevealRef = useRef<number|null>(null);
   // Progressive display keeps large administrative branches lightweight.
@@ -490,6 +493,8 @@ export default function App() {
   const historicalGroups=useMemo(()=>historicalMapGroups(Object.values(historyVisible),
     selectedModule==='historical'?historicalGeodataSelection:null,historyTime),
     [historyVisible,selectedModule,historicalGeodataSelection,historyTime]);
+  const territorialEntityCount=ready?countDisplayedHistoricalEntities(historicalGroups):0;
+  const exploratoryBorderCount=ready&&exploratoryActive?exploratoryData?.entries.length??0:0;
   const historicalOptions=historicalChoice?historicalGroups.get(historicalChoice):undefined;
   useEffect(()=>{
     const media=window.matchMedia('(max-width:700px)');
@@ -598,15 +603,19 @@ export default function App() {
     const previous=lastDrawerRef.current;
     lastDrawerRef.current=drawer;
     if(!drawer){
-      if(previous==='detail')
+      if(returnFocusToHistoricalMap.current){
+        returnFocusToHistoricalMap.current=false;
+        mapRef.current?.getCanvas().focus({preventScroll:true});
+      }else if(previous==='detail')
         document.querySelector<HTMLButtonElement>('.header-entity-action')?.focus();
       else if(previous==='tree')
         document.querySelector<HTMLButtonElement>('.module-rail button[data-module-id="'+module+'"]')?.focus();
       return;
     }
-    const dialog=document.querySelector<HTMLElement>('.drawer-screen .drawer');
+    const dialog=document.querySelector<HTMLElement>('.drawer-screen:not([hidden]) .drawer');
     if(!dialog)return;
-    dialog.querySelector<HTMLButtonElement>('.drawer-close')?.focus();
+    dialog.querySelector<HTMLButtonElement>('.drawer-close')?.focus({preventScroll:true});
+    if(drawer==='tree'&&dialog===historicalDrawerRef.current)dialog.scrollTop=historicalDrawerScroll.current;
     const onTab=(event:KeyboardEvent)=>{
       if(event.key!=='Tab'||event.defaultPrevented)return;
       const focusables=Array.from(dialog.querySelectorAll<HTMLElement>(
@@ -1015,11 +1024,17 @@ export default function App() {
     const maxX=Math.max(...bounds.map(b=>b[1][0])),maxY=Math.max(...bounds.map(b=>b[1][1]));
     setCompareShown(true);closeTools();mapRef.current.fitBounds([[minX,minY],[maxX,maxY]],{padding:50,maxZoom:9,duration:650});
   }
+  function revealHistoricalMap(){
+    if(!mobile||!drawer)return;
+    returnFocusToHistoricalMap.current=true;
+    if(drawer==='tree')closeModulePanel();else closeDetailPanel();
+  }
   function locateHistoricalGeodata(){
     if(!historicalGeodataSelection?.feature||!mapRef.current||!sourceMatches(historicalGeodataSelection.entry,historyTime))return;
     mapRef.current.fitBounds(bboxOfGeometry(historicalGeodataSelection.feature.geometry),{
       padding:window.innerWidth<=700?36:85,duration:650,maxZoom:9
     });
+    revealHistoricalMap();
   }
   function chooseRelated(id:string){
     // Only card-internal navigation moves focus to a new card's heading.
@@ -1124,6 +1139,7 @@ export default function App() {
     if(id==='historical'){
       if(!localSelectionActive)return;
       document.querySelector<HTMLButtonElement>((mobile?'.drawer-tree':'.tree-sidebar')+' .module-pane-close')?.focus();
+      historicalDrawerScroll.current=0;
       setHistoryQuery('');
       setHistoryOpened(new Set());
       setHistoryGeometryError(null);
@@ -1165,6 +1181,7 @@ export default function App() {
     }
   }
   const resetAllSelections=()=>{
+    historicalDrawerScroll.current=0;
     setHistoryQuery('');
     setHistoryOpened(new Set());
     setHistoryGeometryError(null);
@@ -1426,7 +1443,8 @@ export default function App() {
   const historicalPanel=<HistoricalGeodataBrowser key={historyResetEpoch}
     time={historyTime} onTime={setHistoryTime} onFiltersActiveChange={setHistoryFilterActive}
     query={historyQuery} onQuery={setHistoryQuery} opened={historyOpened} setOpened={setHistoryOpened}
-    displayedGeometryCount={ready?historicalGroups.size:0}
+    territorialEntityCount={territorialEntityCount}
+    exploratoryBorderCount={exploratoryActive?exploratoryBorderCount:undefined}
     visibleIds={historyVisibleIds}
     onVisibilityChange={changeHistoricalVisibility}
     lang={lang} selectedId={historicalGeodataSelection?.entry.id||null}
@@ -1436,9 +1454,11 @@ export default function App() {
       failed={exploratoryFailed} retry={()=>setExploratoryRequest(value=>value+1)}
       locate={id=>{
         const feature=exploratoryData?.byId.get(id);
-        if(exploratoryActive&&feature)mapRef.current?.fitBounds(bboxOfGeometry(feature.geometry),{
+        if(!exploratoryActive||!feature||!mapRef.current)return;
+        mapRef.current.fitBounds(bboxOfGeometry(feature.geometry),{
           padding:mobile?36:70,maxZoom:11,duration:500
         });
+        revealHistoricalMap();
       }}/>}/>;
 
   // WEB-R4.0: state/callbacks stay in App; the sections are reusable view-only cards.
@@ -1863,6 +1883,44 @@ export default function App() {
     </section>
   </div>;
 
+  function renderMobileDrawer(kind:'tree'|'detail'){
+    const open=drawer===kind;
+    return <div key={kind} className="drawer-screen" hidden={!open} role="presentation" onClick={()=>{
+      if(kind==='tree')closeModulePanel();else closeDetailPanel();
+    }}>
+      <div id={kind==='tree'&&open?'atlas-module-panel':undefined}
+        ref={kind==='tree'&&module==='historical'?historicalDrawerRef:undefined}
+        onScroll={kind==='tree'&&module==='historical'&&open?event=>{historicalDrawerScroll.current=event.currentTarget.scrollTop;}:undefined} className={'drawer'+(open?' drawer-'+kind:'')} role="dialog" aria-modal="true"
+        aria-label={kind==='tree'?(MODULES.find(x=>x.id===module)?.[lang]||t.tree):
+          historicalCardActive?t.details+': '+(shownCardName||''):
+          t.details+(currentNode?': '+cardNameOf(currentNode,lang):'')}
+        onClick={e=>e.stopPropagation()}>
+        <h2 className="sr-only">{kind==='tree'?(MODULES.find(x=>x.id===module)?.[lang]||t.tree):
+            t.details}</h2>
+        <div className="drawer-toolbar">
+          <span aria-hidden="true">{kind==='tree'?(MODULES.find(x=>x.id===module)?.[lang]||t.tree):
+            t.details}</span>
+          <div className={kind==='tree'?'module-pane-actions':'detail-pane-actions'}>
+            {kind==='tree'&&<button type="button" className="module-reset"
+              aria-label={t.resetModule} title={t.resetModule}
+              disabled={!localSelectionActive} onClick={()=>resetLocalModule(module)}>
+              <span aria-hidden="true">↺</span>
+            </button>}
+            <button type="button"
+              className={'drawer-close'+(kind==='tree'?' module-pane-close':'')}
+              aria-label={t.close} onClick={()=>{
+                if(kind==='tree')closeModulePanel();else closeDetailPanel();
+              }}>×</button>
+          </div>
+        </div>
+        {kind==='tree'?(module==='administrative'?treePanel:module==='historical'?historicalPanel:
+          <section className="tree-content">
+            <p className="planned-module-description">{t.planned}</p>
+          </section>):historicalCardActive?historicalDetails:details}
+      </div>
+    </div>;
+  }
+
   return <div className="app">
     <header className="site-header">
       <div className="brand-symbol" aria-hidden="true">◎</div>
@@ -1915,7 +1973,8 @@ export default function App() {
         data-history-distinct-assets={new Set(Object.values(historyVisible).map(r=>r.entry.geometryId)).size}
         data-comparison-assets={compareShown?comparisonOverlay(...compareSlots).filter(Boolean).length:0} data-history-year={historyYear} data-history-mode={historyTime.mode} data-history-date={historyTime.date??''}
         data-history-active-assets={ready?historicalGroups.size:0}
-        data-exploratory-border-count={ready&&exploratoryActive?exploratoryData?.entries.length??0:0}
+        data-history-territorial-entities={territorialEntityCount}
+        data-exploratory-border-count={exploratoryBorderCount}
         data-ro-style={rootStyles.get(ROOT_IDS[0])?.key}
         data-md-style={rootStyles.get(ROOT_IDS[1])?.key} onPointerDown={event=>{
         if(event.target instanceof Element && event.target.closest('.maplibregl-canvas-container'))closeModulePanel();
@@ -1977,37 +2036,7 @@ export default function App() {
         {historicalDetails}
       </aside>}
     </div>
-    {mobile&&drawer&&<div className="drawer-screen" role="presentation" onClick={()=>{
-      if(drawer==='tree')closeModulePanel();else closeDetailPanel();
-    }}>
-      <div id={drawer==='tree'?'atlas-module-panel':undefined} className={'drawer drawer-'+drawer} role="dialog" aria-modal="true"
-        aria-label={drawer==='tree'?(MODULES.find(x=>x.id===module)?.[lang]||t.tree):
-          historicalCardActive?t.details+': '+(shownCardName||''):
-          t.details+(currentNode?': '+cardNameOf(currentNode,lang):'')}
-        onClick={e=>e.stopPropagation()}>
-        <h2 className="sr-only">{drawer==='tree'?(MODULES.find(x=>x.id===module)?.[lang]||t.tree):
-            t.details}</h2>
-        <div className="drawer-toolbar">
-          <span aria-hidden="true">{drawer==='tree'?(MODULES.find(x=>x.id===module)?.[lang]||t.tree):
-            t.details}</span>
-          <div className={drawer==='tree'?'module-pane-actions':'detail-pane-actions'}>
-            {drawer==='tree'&&<button type="button" className="module-reset"
-              aria-label={t.resetModule} title={t.resetModule}
-              disabled={!localSelectionActive} onClick={()=>resetLocalModule(module)}>
-              <span aria-hidden="true">↺</span>
-            </button>}
-            <button type="button"
-              className={'drawer-close'+(drawer==='tree'?' module-pane-close':'')}
-              aria-label={t.close} onClick={()=>{
-                if(drawer==='tree')closeModulePanel();else closeDetailPanel();
-              }}>×</button>
-          </div>
-        </div>
-        {drawer==='tree'?(module==='administrative'?treePanel:module==='historical'?historicalPanel:
-          <section className="tree-content">
-            <p className="planned-module-description">{t.planned}</p>
-          </section>):historicalCardActive?historicalDetails:details}
-      </div>
-    </div>}
+    {mobile&&(drawer==='tree'||module==='historical')&&renderMobileDrawer('tree')}
+    {mobile&&drawer==='detail'&&renderMobileDrawer('detail')}
   </div>;
 }

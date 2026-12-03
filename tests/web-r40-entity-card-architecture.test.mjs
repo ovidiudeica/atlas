@@ -49,7 +49,7 @@ test('WEB-R4.0: card sections keep independent semantics and truthfully empty so
 
 test('WEB-R4.0: actions and mobile/desktop panels remain controlled by App, not cards',()=>{
   assert.match(app,/currentNode&&detailPanelOpen&&<aside className="detail-sidebar"/);
-  assert.match(app,/drawer==='tree'\?/);
+  assert.match(app,/kind==='tree'\?/);
   assert.match(app,/const details=<section className="detail-content">/);
   assert.match(app,/onClick=\{\(\)=>toggleVisible\(currentNode\.id\)\}/);
   assert.match(app,/void locate\(currentNode\.id\)/);

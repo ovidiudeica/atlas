@@ -1142,3 +1142,13 @@
 .history-exploratory-borders input[type='checkbox'] { margin-inline-end: .45rem; }
 .history-exploratory-select { display: grid; gap: .25rem; margin-top: .45rem; }
 .history-exploratory-select select { min-width: 0; width: 100%; }
+
+.drawer-screen[hidden] { display: none; }
+.history-map-counts { display: grid; gap: .15rem; text-align: end; }
+.history-exploratory-select select,
+.history-exploratory-locate {
+  min-width: 44px; min-height: 44px; padding: .35rem .6rem;
+  color: #193f30; background: #fff; border: 1px solid #6d8978; border-radius: .5rem;
+}
+.history-exploratory-locate { margin-block: .35rem .5rem; }
+.history-exploratory-locate:hover { background: #edf4ef; }

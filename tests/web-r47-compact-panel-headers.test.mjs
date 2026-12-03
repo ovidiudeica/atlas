@@ -12,7 +12,7 @@ test('WEB-R4.7: the six module panels have one header, in the toolbar with Reset
   assert.match(app,/className="module-pane-actions"/);
   assert.match(app,/className="module-reset" aria-label=\{t\.resetModule\}/);
   assert.match(app,/className="pane-close module-pane-close"/);
-  assert.match(app,/className=\{drawer==='tree'\?'module-pane-actions':'detail-pane-actions'\}/);
+  assert.match(app,/className=\{kind==='tree'\?'module-pane-actions':'detail-pane-actions'\}/);
   assert(!app.includes('className="panel-heading"'),'No redundant large heading remains in module or detail content');
   assert.match(app,/const treePanel=<section className="tree-content">\s*<label className="search">/);
   assert.match(app,/className="planned-module-description">\{t\.planned\}/);
@@ -23,7 +23,7 @@ test('WEB-R4.7: card header reads Entity or Entitate, with the entity name only 
   assert.match(app,/visible: 'Display geometry', details: 'Entity', select:/);
   assert.match(app,/visible: 'Afișează geometria', details: 'Entitate', select:/);
   assert.match(app,/<div className="pane-toolbar">\s*<span aria-hidden="true">\{t\.details\}<\/span>\s*<button type="button" className="pane-close"/);
-  assert.match(app,/<div className="drawer-toolbar">[\s\S]*?<span aria-hidden="true">\{drawer==='tree'\?[\s\S]*?t\.details\}<\/span>/);
+  assert.match(app,/<div className="drawer-toolbar">[\s\S]*?<span aria-hidden="true">\{kind==='tree'\?[\s\S]*?t\.details\}<\/span>/);
   assert.match(app,/<header className="entity-title">[\s\S]*?<h3 tabIndex=\{-1\}>\{cardNameOf\(currentNode,lang\)\}<\/h3>/);
   assert.match(app,/aria-label=\{t\.details\+': '\+cardNameOf\(currentNode,lang\)\}/);
   assert.match(app,/t\.details\+\(currentNode\?': '\+cardNameOf\(currentNode,lang\):''\)/);
@@ -32,8 +32,9 @@ test('WEB-R4.7: card header reads Entity or Entitate, with the entity name only 
 test('WEB-R4.7: compact headings preserve sticky, accessible desktop and mobile toolbars',()=>{
   assert.match(css,/\.pane-toolbar,\.drawer-toolbar\{\s*position:sticky;top:0;/);
   assert.match(css,/\.tree-content > \.search\{margin-top:14px\}/);
-  assert.match(app,/className=\{'drawer drawer-'\+drawer\} role="dialog" aria-modal="true"/);
-  assert.match(app,/className=\{'drawer-close'\+\(drawer==='tree'\?' module-pane-close':''\)\}/);
+  assert.match(app,/className=\{'drawer'\+\(open\?' drawer-'\+kind:''\)\} role="dialog" aria-modal="true"/);
+  assert.match(app,/className="drawer-screen" hidden=\{!open\}/);
+  assert.match(app,/className=\{'drawer-close'\+\(kind==='tree'\?' module-pane-close':''\)\}/);
 });
 test('WEB-R4.7: unchanged certified catalogue',()=>{
   const raw=readFileSync(new URL('../public/data/phase4/catalog.json.gz',import.meta.url));

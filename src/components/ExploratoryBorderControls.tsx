@@ -35,11 +35,20 @@ const labels = {
   },
 };
 
+// English presentation of the evidence in the three Iam records. The catalogue
+// retains the original text and all source metadata.
+const iamEvidenceEn: Readonly<Record<string, string>> = {
+  'h-YU-BAN-IAM-01': 'Volkstumskarte, 1:200,000. Independent cross-check using PDT 1850/1953, which cites the 1951 border map.',
+  'i-YU-IAM-VEST-COMPLEMENT': 'PDT Berlistye 1850 and the 3.4i evidence for the i-YU-IAM-VEST-COMPLEMENT window. Line extracted from RoHGIS.',
+  'i-YU-IAM-EST-COMPLEMENT': 'PDT Berlistye 1850 and the 3.4i evidence for the i-YU-IAM-EST-COMPLEMENT window. Line extracted from RoHGIS.',
+};
+
 export function ExploratoryBorderControls({ lang, eligibleTime, enabled, setEnabled, entries, failed, retry, locate }: ExploratoryBorderControlsProps) {
   const t = labels[lang];
   const [selectedId, setSelectedId] = useState('');
   const selected = entries?.find(record => record.id === selectedId) ?? entries?.[0];
   const source = selected && EXPLORATORY_BORDER_FAMILIES[selected.family];
+  const evidenceEn = lang === 'en' && selected ? iamEvidenceEn[selected.id] : undefined;
   const base = import.meta.env.BASE_URL;
   return <details className="history-catalog-method history-exploratory-borders">
     <summary>{t.title}</summary>
@@ -55,12 +64,15 @@ export function ExploratoryBorderControls({ lang, eligibleTime, enabled, setEnab
             {entries?.map(record => <option key={record.id} value={record.id}>{t.border[record.border]} · {record.id}</option>)}
           </select>
         </label>
-        <p><strong>{t.approx}</strong><br/>{t.evidence}: {selected.evidence}</p>
-        <p>{t.donor}: {selected.donor}<br/>{t.epoch}: {selected.sourceEpoch}</p>
+        <p><strong>{t.approx}</strong><br/>{t.evidence}: {evidenceEn ?? selected.evidence}</p>
+        <p>{t.donor}: {evidenceEn ? 'RoHGIS 1930 counties, Caraș' : selected.donor}<br/>
+          {t.epoch}: {evidenceEn && selected.id === 'h-YU-BAN-IAM-01'
+            ? '1930 snapshot. Documented post-Belgrade configuration, with no extrapolation to 1923 or the present.'
+            : selected.sourceEpoch}</p>
         {selected.donorContextEntityId && <p>{t.donorCounty}: {selected.uncertainty === 'iam-scale' ? t.caras : t.maramures}</p>}
         {selected.uncertainty === 'iam-scale' && <p>{t.iam}</p>}
         <p><a href={source.sourceUrl}>{source.credit}</a> · <a href={source.licenceUrl}>{source.licence}</a></p>
-        <button type="button" onClick={() => locate(selected.id)}>{t.locate}</button>
+        <button type="button" className="history-exploratory-locate" onClick={() => locate(selected.id)}>{t.locate}</button>
       </>}
     </>}
     <details className="history-catalog-method">

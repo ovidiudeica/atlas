@@ -2501,6 +2501,7 @@ async function historicalRefinementSmoke(cdp) {
 
 
 async function exploratoryBordersSmoke(cdp) {
+  const proof=[];
   for (const width of [1440,390,320]) {
     for (const lang of ['ro','en']) {
       const mobile=width<700;
@@ -2508,6 +2509,10 @@ async function exploratoryBordersSmoke(cdp) {
       const panel=mobile?'.drawer-tree':'.tree-sidebar';
       const controls=panel+' .history-exploratory-borders';
       const toggle=controls+' input[type=checkbox]';
+      const locate=controls+' .history-exploratory-locate';
+      const historic='.module-rail [data-module-id=historical]';
+      const entityCount=panel+' [data-history-entity-count]';
+      const segmentCount=panel+' [data-history-segment-count]';
       const q=s=>'document.querySelector('+JSON.stringify(s)+')';
       const map=q('.map-area')+'.dataset';
       const click=async s=>{
@@ -2518,7 +2523,7 @@ async function exploratoryBordersSmoke(cdp) {
         await p.wait(map+'?.mapReady==="true"','national contours');
         const actual=await p.eval(map+'.mapVisibleCount');
         assert.equal(actual,'2');
-        await click('.module-rail [data-module-id=historical]');
+        await click(historic);
         await click(panel+' .history-rohgis-jump');
         await p.wait('!!'+q(controls), 'exploratory layer within 1930 configuration');
         assert.equal(await p.eval(map+'.exploratoryBorderCount'),'0');
@@ -2526,24 +2531,69 @@ async function exploratoryBordersSmoke(cdp) {
         await click(controls+' > summary');
         await p.eval(q(toggle)+'.scrollIntoView({block:"center"})');
         assert.equal(await p.eval(q(toggle)+'.checked'),false);
-        await click(toggle);
+        if(width===320&&lang==='en'){
+          await p.call('Network.enable');
+          await p.call('Network.setBlockedURLs',{urls:['*/exploratory-borders/rohgis.geojson*']});
+          await click(toggle);
+          await p.wait('!!'+q(controls+' [role=alert]'),'unavailable RoHGIS shard');
+          assert.equal(await p.eval(q(segmentCount)+'.dataset.historySegmentCount'),'0');
+          assert.equal(await p.eval(map+'.exploratoryBorderCount'),'0');
+          await p.call('Network.setBlockedURLs',{urls:[]});
+          await click(controls+' [role=alert] button');
+        }else await click(toggle);
         await p.wait(map+'.exploratoryBorderCount==="32"','32 exploratory lines');
         assert.equal(await p.eval(q(controls+' select')+'.options.length'),32);
+        assert.equal(await p.eval(q(entityCount)+'.textContent.trim()'),lang==='ro'?'0 entități pe hartă':'0 entities on map');
+        assert.equal(await p.eval(q(segmentCount)+'.textContent.trim()'),lang==='ro'?'32 segmente exploratorii':'32 exploratory segments');
+        await p.eval(q(entityCount)+'.scrollIntoView({block:"center"})');
+        await p.snap('r1-counter-'+width+'-'+lang+'.png');
+        await click(toggle);
+        await p.wait(map+'.exploratoryBorderCount==="0" && !'+q(segmentCount),'live count after disabling layer');
+        await click(toggle);
+        await p.wait(map+'.exploratoryBorderCount==="32"','live count after enabling layer');
         assert.equal(await p.eval(map+'.historyActiveAssets'),'0');
         assert.equal(await p.eval(map+'.mapVisibleCount'),actual);
         await p.wait('document.querySelector(".maplibregl-ctrl-attrib")?.textContent.includes("Buterez")','map attribution visible');
         const title=await p.eval(q(controls+' > summary')+'.textContent');
         assert.equal(title,lang==='ro'?'Frontiere exploratorii':'Exploratory borders');
-        await p.eval('(()=>{const el='+q(controls+' select')+';el.value="h-YU-BAN-IAM-01";el.dispatchEvent(new Event("change",{bubbles:true}));})()');
-        assert.match(await p.eval(q(controls)+'.innerText'),lang==='ro'?/scara atlasului/:/atlas scale/);
+        const select=async id=>p.eval('(()=>{const el='+q(controls+' select')+';el.value='+JSON.stringify(id)+';el.dispatchEvent(new Event("change",{bubbles:true}));})()');
+        const ids=['h-YU-BAN-IAM-01','i-YU-IAM-VEST-COMPLEMENT','i-YU-IAM-EST-COMPLEMENT'];
+        for(const id of ids){
+          await select(id);
+          const body=await p.eval(q(controls)+'.innerText');
+          assert.match(body,lang==='ro'?/scara atlasului/:/atlas scale/);
+          assert.match(body,id===ids[0]?/Volkstumskarte.*PDT 1850\/1953/:/PDT Berlistye 1850/);
+          assert.match(body,lang==='ro'?/RoHGIS județe 1930, Caraș/:/RoHGIS 1930 counties, Caraș/);
+          assert.match(body,lang==='ro'?/hart(a|ă) de (control|frontieră)/i:/control map/);
+          if(lang==='en')assert.doesNotMatch(body,/confruntare|fereastra|județe|Instantaneu/);
+        }
+        await select(ids[0]);
         await p.eval(q(controls+' select')+'.scrollIntoView({block:"center"})');
         assert.ok(await p.eval('document.documentElement.scrollWidth<=innerWidth+1'));
         await p.snap('exploratory-iam-'+width+'-'+lang+'.png');
-        if(!mobile){
-          await click(controls+' button:last-of-type');
-          await pause(650);
-          await p.snap('exploratory-map-'+width+'-'+lang+'.png');
+        const dimensions=await p.eval('['+q(controls+' select')+','+q(locate)+'].map(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height}})');
+        assert.ok(dimensions.every(r=>r.width>=44&&r.height>=44));
+        const target=await p.eval('(()=>{const el='+q(locate)+';el.scrollIntoView({block:"center"});const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,hit:document.elementFromPoint(x,y)===el}})()');
+        assert.equal(target.hit,true);
+        const scroll=mobile?await p.eval(q(panel)+'.scrollTop'):null;
+        if(mobile&&lang==='ro'){
+          await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:target.x,y:target.y}]});
+          await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }else{
+          await p.eval(q(locate)+'.focus({preventScroll:true})');
+          assert.equal(await p.eval('document.activeElement==='+q(locate)),true);
+          for(const type of ['keyDown','keyUp'])await p.call('Input.dispatchKeyEvent',{type,key:' ',code:'Space',text:type==='keyDown'?' ':undefined,windowsVirtualKeyCode:32});
         }
+        if(mobile)await p.wait('!'+q(panel)+' && document.activeElement?.classList.contains("maplibregl-canvas")','drawer dismissed and map focused');
+        else assert.ok(await p.eval('!!'+q(panel)));
+        await pause(650);
+        await p.snap('exploratory-map-'+width+'-'+lang+'.png');
+        if(mobile){
+          await click(historic);
+          assert.equal(await p.eval(q(controls+' select')+'.value'),ids[0]);
+          assert.equal(await p.eval(q(panel)+'.scrollTop'),scroll);
+        }
+        proof.push({width,lang,dimensions,scroll,itemsLocalized:ids.length});
         await click(panel+' .history-advanced-controls > summary');
         await p.eval('(()=>{const el='+q(panel+' .history-exact-date input')+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,"1930-06-01");el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));})()');
         await p.wait(map+'.historyMode==="date" && '+map+'.exploratoryBorderCount==="0"','annual evidence excluded in exact date mode');
@@ -2561,11 +2611,30 @@ async function exploratoryBordersSmoke(cdp) {
         await p.wait(map+'.exploratoryBorderCount==="0"','global reset');
         assert.equal(await p.eval(map+'.mapVisibleCount'),actual);
         assert.equal(await p.eval('performance.getEntriesByType("resource").some(r=>/historical\\/v1\\/(catalog\\.json|supplemental\\/)/.test(r.name))'),false);
+        if(mobile){
+          await click(historic);
+          await click(panel+' .history-rohgis-jump');
+          const search=panel+' #history-catalog-search';
+          await p.eval('(()=>{const el='+q(search)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,"rohgis:county:1930:arad");el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));})()');
+          const row=panel+' [data-rohgis-version="rohgis:county:1930:arad:version:1930"]';
+          await click(row+' input[type=checkbox]');
+          await p.wait(map+'.historyTerritorialEntities==="1"','one territorial entity rendered');
+          await click(row+' button');
+          const fit='.drawer-detail .history-entity-detail .entity-actions button';
+          await p.wait(q(fit)+' && !'+q(fit)+'.disabled','ordinary historical locate available');
+          await click(fit);
+          await p.wait('!'+q('.drawer-detail')+' && document.activeElement?.classList.contains("maplibregl-canvas")','ordinary card dismissed and map focused');
+          await click(historic);
+          assert.equal(await p.eval(q(search)+'.value'),'rohgis:county:1930:arad');
+          assert.equal(await p.eval(q(row+' input[type=checkbox]')+'.checked'),true);
+          assert.equal(await p.eval(map+'.historyTerritorialEntities'),'1');
+        }
       }finally{
         await p.close();
       }
     }
   }
+  console.log('HIST-UI.ACCEPTANCE.R1 '+JSON.stringify(proof));
   console.log('HIST-GEO-CLEAN.INTEGRATE.1: 1440/390/320, RO/EN, overlay, attribution, annual filtering and resets PASS');
 }
 
