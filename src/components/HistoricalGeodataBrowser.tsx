@@ -116,7 +116,7 @@ function historicalCatalogue(base:string){
 
 export function HistoricalGeodataBrowser({
   time,onTime,lang,onSelect,selectedId,onFiltersActiveChange,
-  visibleIds,onVisibilityChange,query,onQuery:setQuery,displayedGeometryCount,opened,setOpened
+  visibleIds,onVisibilityChange,query,onQuery:setQuery,displayedGeometryCount,opened,setOpened,exploratoryBorders
 }:{
  time:TemporalQuery;onTime:(time:TemporalQuery)=>void;lang:Locale;
  onSelect:(selection:HistoricalGeodataSelection)=>void;
@@ -124,6 +124,7 @@ export function HistoricalGeodataBrowser({
  visibleIds:string[];
  opened:ReadonlySet<string>;setOpened:Dispatch<SetStateAction<Set<string>>>;
  query:string;onQuery:(query:string)=>void;displayedGeometryCount:number;
+ exploratoryBorders:import('react').ReactNode;
  onVisibilityChange:(changes:HistoricalVisibilityChange[],visible:boolean)=>void;
 }){
  const [index,setIndex]=useState<GeodataSourceIndex|null>(null);
@@ -287,6 +288,7 @@ export function HistoricalGeodataBrowser({
      </p>
      <p className="history-documentary-label">{lang==='ro'?'Contoare per județ: plăși / unități urbane.':'Counts per county: plăși (county subdivisions) / urban units.'}</p>
      {time.mode==='date'&&<p className="history-documentary-label">{lang==='ro'?'Configurație anuală de referință: geometria nu este calificată pentru o zi exactă.':'Annual snapshot: geometry is not qualified for an exact day.'}</p>}
+     <div role="listitem">{exploratoryBorders}</div>
      {groups.map(({county,plasi,urban})=>{
        const parentMatch=matchesRohgisVersion(county);
        const shownPlasi=exactInstitutionalQuery?[]:parentMatch&&!sourceAlias?plasi:plasi.filter(v=>matchesRohgisVersion(v));

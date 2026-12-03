@@ -1,0 +1,545 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "h-YU-BAN-IAM-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.454,
+            44.96086195207377
+          ],
+          [
+            21.44550635753371,
+            44.9621999050066
+          ],
+          [
+            21.443,
+            44.96167519756991
+          ]
+        ]
+      },
+      "properties": {
+        "id": "h-YU-BAN-IAM-01",
+        "verdict": "ACCEPT_APPROXIMATION",
+        "frontiera": "RO–YU",
+        "sector": "Iam: traseul agricol la sud-est de localitate",
+        "epoca_reprezentata": 1930,
+        "valabilitate": "Instantaneu 1930; configurația documentată post-Belgrad, fără extrapolare la 1923 sau până în prezent",
+        "donator": "RoHGIS Caraș 1930, vector original EPSG:3844",
+        "license": "RoHGIS / geo-spatial.org și autorii, CC BY 4.0 conform metadatelor Atlas",
+        "donor_sha256": "eb67e0006b80a2c4fc9929c980c35b8cb43d13f232f83c5abe3b455e41ab4914",
+        "source_cartography": "Volkstumskarte, 1:200.000; confruntare independentă de epocă prin PDT 1850/1953 care citează harta de frontieră din 1951",
+        "independent_legal": [
+          "https://treaties.un.org/doc/Publication/UNTS/LON/Volume%20146/v146.pdf#page=141",
+          "https://www.cdep.ro/ords/pls/legis/legis_pck.htp_act?an=2009&nr=124"
+        ],
+        "comparison": {
+          "PDT-Berlistye-1951": {
+            "direct": {
+              "n": 46,
+              "median": 22.82605255666786,
+              "p95": 33.004189961199636,
+              "max": 39.508847819103764
+            },
+            "inverse": {
+              "n": 46,
+              "median": 22.808315526034654,
+              "p95": 32.094418449611574,
+              "max": 37.89547450303068
+            },
+            "screen_points": [
+              [
+                294,
+                300
+              ],
+              [
+                303,
+                299
+              ],
+              [
+                311,
+                298
+              ],
+              [
+                320,
+                298
+              ],
+              [
+                327,
+                299
+              ],
+              [
+                335,
+                300
+              ],
+              [
+                342,
+                301
+              ],
+              [
+                348,
+                303
+              ],
+              [
+                353,
+                306
+              ],
+              [
+                360,
+                310
+              ],
+              [
+                370,
+                313
+              ],
+              [
+                377,
+                315
+              ]
+            ],
+            "wms_sha256": "cb84595076f7740b8cfffa8d7d7721fb9110ba8be0c616e358fe63b89d7042ac"
+          },
+          "Romania": {
+            "direct": {
+              "n": 46,
+              "median": 3.652041279910919,
+              "p95": 6.722159008371783,
+              "max": 6.9806532258227945
+            },
+            "source_path": "C:\\Codex\\03_Work\\Atlas\\HIST-GEO-CLEAN.3.4h\\OSMB-Romania-admin2.geojson",
+            "sha256": "74ea31e7ecce7a8d70902e46fb855449b30e021ed86c9dc3d3d779fdc5254419"
+          },
+          "Serbia": {
+            "direct": {
+              "n": 46,
+              "median": 3.652041279910918,
+              "p95": 6.722159008371783,
+              "max": 6.98065322582279
+            },
+            "source_path": "C:\\Codex\\03_Work\\Atlas\\HIST-GEO-CLEAN.3.4h\\OSMB-Serbia-admin2.geojson",
+            "sha256": "bf1c96b3dd4f680e24d2db2c8b9ba7d0a2e70aa8d16497192406b3e79eb99699"
+          }
+        },
+        "scale_status": "exploratory reference at atlas scale; not survey",
+        "station_bbox": [
+          21.443,
+          44.949,
+          21.454,
+          44.968
+        ],
+        "length_km": 0.892608947224386,
+        "reconciliation": "PENDING_3.4d",
+        "qualification": "ACCEPT_APPROXIMATION"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "i-YU-IAM-VEST-COMPLEMENT",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.443,
+            44.96167519756991
+          ],
+          [
+            21.440206797660302,
+            44.96109043900291
+          ],
+          [
+            21.4398,
+            44.96098402591296
+          ]
+        ]
+      },
+      "properties": {
+        "id": "i-YU-IAM-VEST-COMPLEMENT",
+        "verdict": "ACCEPT_APPROXIMATION",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "note": "Complement vestic imediat, înaintea arcului precedent; restul ferestrei vestice separat",
+        "bbox": [
+          21.4398,
+          44.949,
+          21.443,
+          44.968
+        ],
+        "donor": "RoHGIS:1930:Caraș",
+        "source_feature_index": 13,
+        "source_sha256": "eb67e0006b80a2c4fc9929c980c35b8cb43d13f232f83c5abe3b455e41ab4914",
+        "ref_epoch": "1930",
+        "source_scale": "1:200.000; control Iam prin PDT Berlistye 1953/harta 1951",
+        "raster_sha256": "cb84595076f7740b8cfffa8d7d7721fb9110ba8be0c616e358fe63b89d7042ac",
+        "license": "RoHGIS / geo-spatial.org și autorii, CC BY 4.0",
+        "frontiera": "RO–YU",
+        "country_pair": "RO-YU",
+        "reconciliation": "PENDING_3.4d",
+        "length_km": 0.2639701941257756,
+        "direct": [
+          15,
+          51.668226476069506,
+          60.857350796414465,
+          63.99529614997137
+        ],
+        "reverse": [
+          14,
+          50.486319017997104,
+          60.04901060100487,
+          61.14092842765179
+        ],
+        "modern_max": {
+          "Romania": 9.908405559202844,
+          "Serbia": 9.908405559202842
+        },
+        "reading_px": [
+          [
+            289,
+            302
+          ],
+          [
+            295,
+            300
+          ],
+          [
+            303,
+            299
+          ],
+          [
+            311,
+            298
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "i-YU-IAM-EST-COMPLEMENT",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.4567,
+            44.96043663714758
+          ],
+          [
+            21.454,
+            44.96086195207377
+          ]
+        ]
+      },
+      "properties": {
+        "id": "i-YU-IAM-EST-COMPLEMENT",
+        "verdict": "ACCEPT_APPROXIMATION",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "note": "Complement estic imediat, cu oprire înaintea divergenței traseului",
+        "bbox": [
+          21.454,
+          44.94,
+          21.4567,
+          44.968
+        ],
+        "donor": "RoHGIS:1930:Caraș",
+        "source_feature_index": 13,
+        "source_sha256": "eb67e0006b80a2c4fc9929c980c35b8cb43d13f232f83c5abe3b455e41ab4914",
+        "ref_epoch": "1930",
+        "source_scale": "1:200.000; control Iam prin PDT Berlistye 1953/harta 1951",
+        "raster_sha256": "cb84595076f7740b8cfffa8d7d7721fb9110ba8be0c616e358fe63b89d7042ac",
+        "license": "RoHGIS / geo-spatial.org și autorii, CC BY 4.0",
+        "frontiera": "RO–YU",
+        "country_pair": "RO-YU",
+        "reconciliation": "PENDING_3.4d",
+        "length_km": 0.2182125793872375,
+        "direct": [
+          12,
+          48.98768915485499,
+          93.66394556014292,
+          103.17759068348374
+        ],
+        "reverse": [
+          16,
+          65.72933674889893,
+          125.54038321003235,
+          137.08776210044897
+        ],
+        "modern_max": {
+          "Romania": 2.837734648883978,
+          "Serbia": 2.837734648883975
+        },
+        "reading_px": [
+          [
+            342,
+            301
+          ],
+          [
+            348,
+            303
+          ],
+          [
+            353,
+            306
+          ],
+          [
+            360,
+            310
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "i-PL-CREASTA-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            24.697,
+            47.854436554019856
+          ],
+          [
+            24.69990093606273,
+            47.8533410089603
+          ],
+          [
+            24.702919457098268,
+            47.8524689780341
+          ],
+          [
+            24.704434869456122,
+            47.84905547194152
+          ],
+          [
+            24.704171843272523,
+            47.843062963710985
+          ],
+          [
+            24.704766220776893,
+            47.84198717662112
+          ]
+        ]
+      },
+      "properties": {
+        "id": "i-PL-CREASTA-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "country_pair": "RO-PL",
+        "donor": "RoHGIS, exterior original al județului Maramureș, instantaneu 1930",
+        "source_feature_index": 34,
+        "source_sha256": "eb67e0006b80a2c4fc9929c980c35b8cb43d13f232f83c5abe3b455e41ab4914",
+        "license": "RoHGIS/geo-spatial.org și autorii, CC BY 4.0",
+        "temporal_scope": "Instantaneu 1930, sector de creastă. Interpretarea este sprijinită de demarcarea de teren terminată în 1929 și verificată sectorial prin convențiile din 1931 și protocolul definitiv menționând creasta. Procesele, datele publicării și epoca vectorului rămân distincte.",
+        "legal_evidence": [
+          "https://eli.gov.pl/api/acts/DU/1931/492/text.pdf#page=19",
+          "https://eli.gov.pl/api/acts/DU/1937/27/text/O/D19370027.pdf#page=2",
+          "https://muzeumsg.strazgraniczna.pl/muz/sluzba/infrastruktura-graniczn/1918-1939/oznakowanie-granic/teksty/9848%2COznakowanie-granic-II-Rzeczypospolitej.html"
+        ],
+        "cartographic_control": "WIG Burkut 1:100.000, cadru Greenwich din 3.4f, coroborare topografică orientativă",
+        "independent_terrain": "Copernicus DSM GLO-30 N47E024; criteriul pozitiv este ax de creastă în profilurile transversale. Maxima este eșantionată la trepte de 50 m.",
+        "n_profile_qualified": 22,
+        "profile_spacing_m_approx": 75,
+        "station_m": [
+          0,
+          1685.021028041887
+        ],
+        "source_split": "Un profil la stația 1835,021 m nu confirmă căderea pe ambii versanți; fereastra de 300 m în jurul lui rămâne HOLD.",
+        "historical_ohm_diagnostic": {
+          "n": 18,
+          "p95": 30.377385189227855,
+          "max": 40.51021576518156,
+          "median": 5.787037045171681
+        },
+        "length_km": 1.685083537589313,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "i-PL-CREASTA-02",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            24.706849278439456,
+            47.84016540785392
+          ],
+          [
+            24.711330193401857,
+            47.840340066654726
+          ],
+          [
+            24.715584204180164,
+            47.840076133213415
+          ],
+          [
+            24.71979118344999,
+            47.83932752473229
+          ],
+          [
+            24.724019420746586,
+            47.84133739503336
+          ],
+          [
+            24.727919375737855,
+            47.84097980529573
+          ],
+          [
+            24.73440616356932,
+            47.84385579698356
+          ],
+          [
+            24.73928581751282,
+            47.84113729778657
+          ],
+          [
+            24.739861859331942,
+            47.838726897695686
+          ],
+          [
+            24.740782056349225,
+            47.83689349269328
+          ],
+          [
+            24.74600423745887,
+            47.835019087437104
+          ],
+          [
+            24.75,
+            47.83199034095926
+          ]
+        ]
+      },
+      "properties": {
+        "id": "i-PL-CREASTA-02",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "country_pair": "RO-PL",
+        "donor": "RoHGIS, exterior original al județului Maramureș, instantaneu 1930",
+        "source_feature_index": 34,
+        "source_sha256": "eb67e0006b80a2c4fc9929c980c35b8cb43d13f232f83c5abe3b455e41ab4914",
+        "license": "RoHGIS/geo-spatial.org și autorii, CC BY 4.0",
+        "temporal_scope": "Instantaneu 1930, sector de creastă. Interpretarea este sprijinită de demarcarea de teren terminată în 1929 și verificată sectorial prin convențiile din 1931 și protocolul definitiv menționând creasta. Procesele, datele publicării și epoca vectorului rămân distincte.",
+        "legal_evidence": [
+          "https://eli.gov.pl/api/acts/DU/1931/492/text.pdf#page=19",
+          "https://eli.gov.pl/api/acts/DU/1937/27/text/O/D19370027.pdf#page=2",
+          "https://muzeumsg.strazgraniczna.pl/muz/sluzba/infrastruktura-graniczn/1918-1939/oznakowanie-granic/teksty/9848%2COznakowanie-granic-II-Rzeczypospolitej.html"
+        ],
+        "cartographic_control": "WIG Burkut 1:100.000, cadru Greenwich din 3.4f, coroborare topografică orientativă",
+        "independent_terrain": "Copernicus DSM GLO-30 N47E024; criteriul pozitiv este ax de creastă în profilurile transversale. Maxima este eșantionată la trepte de 50 m.",
+        "n_profile_qualified": 54,
+        "profile_spacing_m_approx": 75,
+        "station_m": [
+          1985.021028041887,
+          6083.984355968138
+        ],
+        "source_split": "Un profil la stația 1835,021 m nu confirmă căderea pe ambii versanți; fereastra de 300 m în jurul lui rămâne HOLD.",
+        "historical_ohm_diagnostic": {
+          "n": 42,
+          "p95": 29.55800104942722,
+          "max": 36.046651702830154,
+          "median": 6.20991075846423
+        },
+        "length_km": 4.0991503932296105,
+        "reconciliation": "PENDING_3.4d"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "j-PL-CREASTA-01",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            24.754600344422016,
+            47.83184350725293
+          ],
+          [
+            24.757324115585636,
+            47.83536116220704
+          ],
+          [
+            24.7583845387977,
+            47.83709404731184
+          ],
+          [
+            24.765285172289236,
+            47.83933700714794
+          ],
+          [
+            24.77225636110971,
+            47.837284524733796
+          ],
+          [
+            24.775971925321507,
+            47.83735922396817
+          ]
+        ]
+      },
+      "properties": {
+        "id": "j-PL-CREASTA-01",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "country_pair": "RO-PL",
+        "donor": "Inelul original RoHGIS Maramureș, extras prin lanțul 3.4i",
+        "source_feature_index": 34,
+        "source_sha256": "eb67e0006b80a2c4fc9929c980c35b8cb43d13f232f83c5abe3b455e41ab4914",
+        "license": "RoHGIS / geo-spatial.org, CC BY 4.0, conform metadatelor Atlas",
+        "ref_epoch": "1930",
+        "station": [
+          598.7892510165299,
+          2669.6020774486956
+        ],
+        "parent_window": "PL-CREST-C-0",
+        "profile_count": 84,
+        "length_km": 2.070928604848564,
+        "reconciliation": "PENDING_3.4d",
+        "evidence": "Protocol RO–PL, art. II A, demarcare 1929 și convenția din 1931; WIG Burkut control orientativ; DSM Copernicus 2 profiluri la fiecare stație, 25 m longitudinal"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "j-PL-CREASTA-02",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            24.77816143937721,
+            47.8370543516743
+          ],
+          [
+            24.77887151097782,
+            47.831257567099215
+          ],
+          [
+            24.781814198150098,
+            47.82813982936456
+          ],
+          [
+            24.78213284520566,
+            47.82581596611413
+          ],
+          [
+            24.782332293019753,
+            47.82557763910532
+          ]
+        ]
+      },
+      "properties": {
+        "id": "j-PL-CREASTA-02",
+        "qualification": "ACCEPT_APPROXIMATION",
+        "country_pair": "RO-PL",
+        "donor": "Inelul original RoHGIS Maramureș, extras prin lanțul 3.4i",
+        "source_feature_index": 34,
+        "source_sha256": "eb67e0006b80a2c4fc9929c980c35b8cb43d13f232f83c5abe3b455e41ab4914",
+        "license": "RoHGIS / geo-spatial.org, CC BY 4.0, conform metadatelor Atlas",
+        "ref_epoch": "1930",
+        "station": [
+          2869.1984944542055,
+          4216.474309241397
+        ],
+        "parent_window": "PL-CREST-C-0",
+        "profile_count": 55,
+        "length_km": 1.3473576877854605,
+        "reconciliation": "PENDING_3.4d",
+        "evidence": "Protocol RO–PL, art. II A, demarcare 1929 și convenția din 1931; WIG Burkut control orientativ; DSM Copernicus 2 profiluri la fiecare stație, 25 m longitudinal"
+      }
+    }
+  ]
+}

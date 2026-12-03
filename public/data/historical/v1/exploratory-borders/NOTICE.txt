@@ -1,0 +1,46 @@
+ATLAS · Exploratory historical borders / Frontiere istorice exploratorii
+1930 reference snapshot / Instantaneu de referință 1930
+
+OpenStreetMap
+-------------
+Contains information from OpenStreetMap, which is made available under the
+Open Database License (ODbL) v1.0.
+© OpenStreetMap contributors: https://www.openstreetmap.org/copyright
+ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+osm.geojson is the complete Atlas derivative database used by this layer,
+downloadable free of charge from this directory. It contains the 25 open
+lines selected from relation 21335 v597 (outer members compared with 90689)
+and from the OSM-Boundaries ADM2 Hungary export labelled 2026-11-09 for
+D79–D105. The label does not identify the precise OSMB database snapshot
+or the version of the relation. OSM and OSMB are related donors.
+https://www.openstreetmap.org/relation/21335
+https://www.openstreetmap.org/relation/90689
+https://osm-boundaries.com/about/documentation
+The ODbL database is separable from the RoHGIS data and Atlas software.
+Any applicable rights in individual contents are preserved.
+
+RoHGIS
+------
+Andrei Nacu, Cezar Buterez / RoHGIS, counties and plăși, 1930.
+Dataset: https://rohgis.ro/judete_plasi_1930/
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+rohgis.geojson is an adaptation consisting of seven lines extracted from
+the outer boundaries of the original Caraș and Maramureș county polygons.
+Atlas keeps the certified coordinates and source properties.
+
+Transformations and interpretation / Transformări și interpretare
+----------------------------------------------------------------
+The two distributed files are byte-identical to their certified shards.
+Upstream work selected and clipped open lines from source boundaries,
+used metric projections for comparisons and wrote longitude/latitude
+WGS84. This integration makes no coordinate modifications. The index
+and feature properties retain the source, evidence and geometry checksums.
+Historical maps or documentary facsimiles are cited, not redistributed.
+
+Segmentele sunt aproximative și parțiale, pentru anul de referință 1930.
+Fișierul osm.geojson oferă derivatul ODbL complet folosit de Atlas.
+Fișierul rohgis.geojson conține extrase din județele Caraș și Maramureș
+sub CC BY 4.0, cu atribuirea indicată mai sus. Datele sunt WGS84.
+Pentru Iam, interpretarea se face la scara atlasului. Harta Berlistye
+folosită pentru control este posterioară configurației din 1930.
+Diferențele locale limitează interpretarea traseului și a capetelor.
