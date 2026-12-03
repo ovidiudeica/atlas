@@ -40,7 +40,7 @@ jobs:
         run: node scripts/audit/sim-close/verify-reproducibility.mjs
       - name: Type-check and build
         run: npm run build
-      - name: Verify admitted historical polygon payloads
+      - name: Verify admitted historical polygons and separate exploratory lines
         shell: bash
         run: |
           set -euo pipefail
@@ -50,9 +50,27 @@ jobs:
           paths = sorted(p.relative_to(root).as_posix() for p in root.rglob("*.geojson"))
           ohm = [p for p in paths if p.startswith("geodata/ohm-source-")]
           rohgis = [p for p in paths if p.startswith("rohgis/geom/")]
-          assert len(ohm) == 29 and len(rohgis) == 16 and len(paths) == 45, paths
+          exploratory = {
+              "exploratory-borders/osm.geojson": (
+                  25, "c3eee9b539fe76af45101e9354d80537355b5163c04c1d4c03207381c5790731"
+              ),
+              "exploratory-borders/rohgis.geojson": (
+                  7, "b13874dabc1698a2d4aeea66ece9c5e1d9336128b587975a2e90d67232e68f33"
+              ),
+          }
+          assert len(ohm) == 29 and len(rohgis) == 16
+          assert set(paths) == set(ohm) | set(rohgis) | set(exploratory), paths
           print("Admitted historical polygon files: OHM 29, RoHGIS 16, other 0")
+          import hashlib
           import json
+          for path, (count, expected_sha256) in exploratory.items():
+              raw = (root / path).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected_sha256, path
+              features = json.loads(raw)["features"]
+              assert len(features) == count
+              assert all(feature["geometry"]["type"] == "LineString" for feature in features)
+          assert (root / "exploratory-borders" / "NOTICE.txt").is_file()
+          print("Exploratory line files verified separately: ODbL 25, CC BY 4.0 7")
           for retired in ("catalog.json", "supplemental/index.json"):
               assert not (root / retired).exists(), retired
           assert json.loads((root / "admin-bridge.json").read_text()) == {"schema": "atlas-active-admin-historical-bridge-v1", "bridge": []}
