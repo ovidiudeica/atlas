@@ -2500,6 +2500,125 @@ async function historicalRefinementSmoke(cdp) {
 }
 
 
+async function mobileHistoryScrollSmoke(cdp) {
+  const failures=[];
+  const historical='.module-rail [data-module-id=historical]';
+  const tree='.drawer-tree';
+  const controls=tree+' .history-exploratory-borders';
+  const locate=controls+' .history-exploratory-locate';
+  const q=s=>'document.querySelector('+JSON.stringify(s)+')';
+
+  for(const width of [390,320]){
+    for(const lang of ['ro','en']){
+      const p=await cdp.page(width,900,true,site+'?lang='+lang);
+      const map=q('.map-area')+'.dataset';
+      const click=async selector=>{
+        await p.wait('!!'+q(selector),selector);
+        await p.eval(q(selector)+'.click()');
+      };
+      const reopen=async()=>{
+        await click(historical);
+        await p.wait('document.activeElement==='+q(tree+' .module-pane-close'),'historical drawer reopened with focus');
+      };
+      const selectYear=async()=>{
+        await click(tree+' .history-rohgis-jump');
+        await p.wait(map+'.historyMode==="year" && '+map+'.historyYear==="1930"','1930 perspective');
+      };
+
+      // Start each trial with a settled position. Inject the last scroll in
+      // the native click's capture phase, ahead of React's activation handler.
+      // The scroll event cannot be delivered between those two operations.
+      const activateAfterScroll=async(selector,mode,offset)=>{
+        const target=await p.eval('new Promise(resolve=>{const el='+q(selector)+',pane='+q(tree)+';el.scrollIntoView({block:"center",behavior:"instant"});'+
+          (mode==='keyboard'?'el.focus({preventScroll:true});':'')+
+          'requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;'+
+          'el.addEventListener("click",()=>{const before=pane.scrollTop;const maximum=pane.scrollHeight-pane.clientHeight;'+
+          'const delta=('+offset+');const requested=before+delta;pane.scrollTop=requested<0||requested>maximum?before-delta:requested;'+
+          'window.atlasRapidScroll={before,expected:pane.scrollTop};},{capture:true,once:true});'+
+          'resolve({x,y,hit:document.elementFromPoint(x,y)===el});}));})');
+        assert.equal(target.hit,true,selector+' target is visible');
+        if(mode==='touch'){
+          await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:target.x,y:target.y}]});
+          await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }else{
+          assert.equal(await p.eval('document.activeElement==='+q(selector)),true);
+          for(const type of ['keyDown','keyUp']){
+            await p.call('Input.dispatchKeyEvent',{type,key:' ',code:'Space',text:type==='keyDown'?' ':undefined,windowsVirtualKeyCode:32});
+          }
+        }
+        return p.eval('window.atlasRapidScroll');
+      };
+      const assertRestored=async (trial,source,mode,repeat)=>{
+        const restored=await p.eval(q(tree)+'.scrollTop');
+        const row={width,lang,source,mode,repeat,...trial,restored};
+        console.log('A02_REPEAT '+JSON.stringify(row));
+        assert.notEqual(trial.before,trial.expected,'the final scroll must change the position');
+        if(restored!==trial.expected)failures.push(row);
+      };
+      const mapFocus='document.activeElement?.classList.contains("maplibregl-canvas")';
+
+      try{
+        await p.wait(map+'?.mapReady==="true"','base map');
+        await reopen();
+        await selectYear();
+        await click(controls+' > summary');
+        await click(controls+' input[type=checkbox]');
+        await p.wait(map+'.exploratoryBorderCount==="32"','exploratory lines');
+        await p.eval('(()=>{const s='+q(controls+' select')+';s.value="h-YU-BAN-IAM-01";s.dispatchEvent(new Event("change",{bubbles:true}));})()');
+        for(let n=0;n<10;n++){
+          const mode=n%2===0?'touch':'keyboard';
+          const offset=(n%4<2?1:-1)*(24+4*n);
+          const trial=await activateAfterScroll(locate,mode,offset);
+          await p.wait('!'+q(tree)+' && '+mapFocus,'map revealed and focused');
+          await reopen();
+          await assertRestored(trial,'exploratory',mode,n+1);
+          assert.equal(await p.eval(q(controls+' select')+'.value'),'h-YU-BAN-IAM-01');
+          assert.equal(await p.eval(map+'.historyYear'),'1930');
+          assert.equal(await p.eval(map+'.exploratoryBorderCount'),'32');
+        }
+        await p.snap('a02-restored-'+width+'-'+lang+'.png');
+
+        // Opening a historical card is another synchronous exit from the
+        // tree. Later locating its polygon must restore the tree position.
+        const county=tree+' [data-rohgis-version="rohgis:county:1930:alba:version:1930"]';
+        const countyCard=county+' .history-tree-name';
+        const fit='.drawer-detail .history-entity-detail .entity-actions button';
+        await p.wait('!!'+q(countyCard),'Alba in 1930 county tree');
+        const trial=await activateAfterScroll(countyCard,lang==='ro'?'touch':'keyboard',-54);
+        await p.wait(q(fit)+' && !'+q(fit)+'.disabled','Alba card with geometry');
+        await click(fit);
+        await p.wait('!'+q('.drawer-detail')+' && '+mapFocus,'Alba map revealed and focused');
+        await reopen();
+        await assertRestored(trial,'Alba',lang==='ro'?'touch':'keyboard',1);
+        assert.equal(await p.eval(map+'.historyTerritorialEntities'),'1');
+
+        const search=tree+' #history-catalog-search';
+        await p.eval('(()=>{const el='+q(search)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,"Alba");el.dispatchEvent(new Event("input",{bubbles:true}));})()');
+        await click('.module-rail [data-module-id=administrative]');
+        await click(historical);
+        await p.wait('!!'+q(search),'historical search remounted');
+        assert.equal(await p.eval(q(search)+'.value'),'Alba');
+        assert.equal(await p.eval(map+'.historyYear'),'1930');
+        await click(tree+' .module-reset');
+        await p.wait(map+'.historyMode==="all" && '+map+'.exploratoryBorderCount==="0"','historical local reset');
+        assert.equal(await p.eval(q(search)+'.value'),'');
+        assert.equal(await p.eval(q(tree)+'.scrollTop'),0);
+        await selectYear();
+        await click('.map-reset-global');
+        await p.wait('!'+q(tree)+' && '+map+'.historyMode==="all" && '+map+'.mapVisibleCount==="2"','global reset including tree');
+        await reopen();
+        assert.equal(await p.eval(q(tree)+'.scrollTop'),0);
+      }finally{
+        await p.close();
+      }
+    }
+  }
+  assert.deepEqual(failures,[],'mobile history must restore the actual last scroll position');
+  console.log('HIST-UI.ACCEPTANCE.R1b: 40 exploratory activations and 4 historical cards restored exactly.');
+}
+
+
+
 async function exploratoryBordersSmoke(cdp) {
   const proof=[];
   for (const width of [1440,390,320]) {
@@ -2760,6 +2879,7 @@ try{
   await institutionalNavigationSmoke(client);
   await historicalRefinementSmoke(client);
   await exploratoryBordersSmoke(client);
+  await mobileHistoryScrollSmoke(client);
   await atlasInteropSmoke(client);
   assert.deepEqual(runtimeErrors,[],'Uncaught browser exceptions');
   console.log('Browser smoke: WEB-R3.3 acceptance 1440/900/390/360, map controls, Escape/focus, modal Tab, exports, filters, geometry reset and permalink OK.');
