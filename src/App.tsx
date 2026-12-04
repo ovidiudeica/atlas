@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import maplibregl, { type GeoJSONSource, type Map as MapLibreMap } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
 import { getCountryGeoJSON } from './data/borders';
@@ -445,6 +445,10 @@ export default function App() {
   const returnFocusToHistoricalMap=useRef(false);
   const historicalDrawerRef=useRef<HTMLDivElement>(null);
   const historicalDrawerScroll=useRef(0);
+  const saveHistoricalDrawerScroll=useCallback(()=>{
+    const panel=historicalDrawerRef.current;
+    if(panel?.classList.contains('drawer-tree'))historicalDrawerScroll.current=panel.scrollTop;
+  },[]);
   const pendingCardNavigationRef = useRef<string|null>(null);
   const pendingChildRevealRef = useRef<number|null>(null);
   // Progressive display keeps large administrative branches lightweight.
@@ -596,6 +600,11 @@ export default function App() {
     return ()=>window.removeEventListener('keydown',onEscape);
   },[toolsOpen,drawer,detailPanelOpen,modulePanelOpen,historicalOptions]);
 
+  useLayoutEffect(()=>{
+    const panel=historicalDrawerRef.current;
+    if(drawer==='tree'&&panel)panel.scrollTop=historicalDrawerScroll.current;
+  },[drawer,module]);
+
   // The mobile drawer is a modal dialog: focus its Close control on entry,
   // contain keyboard Tab navigation, and return focus to the correct opener.
   // This does not block pointer/touch interactions with the module bar below.
@@ -615,7 +624,6 @@ export default function App() {
     const dialog=document.querySelector<HTMLElement>('.drawer-screen:not([hidden]) .drawer');
     if(!dialog)return;
     dialog.querySelector<HTMLButtonElement>('.drawer-close')?.focus({preventScroll:true});
-    if(drawer==='tree'&&dialog===historicalDrawerRef.current)dialog.scrollTop=historicalDrawerScroll.current;
     const onTab=(event:KeyboardEvent)=>{
       if(event.key!=='Tab'||event.defaultPrevented)return;
       const focusables=Array.from(dialog.querySelectorAll<HTMLElement>(
@@ -994,6 +1002,7 @@ export default function App() {
     });
   }
   const chooseHistoricalGeodata=useCallback((selection:HistoricalGeodataSelection)=>{
+    saveHistoricalDrawerScroll();
     setHistoricalChoice(null);
     setHistoryGeometryError(null);
     const feature=selection.feature??historyVisible[selection.entry.id]?.feature;
@@ -1007,7 +1016,7 @@ export default function App() {
     }
     if(window.innerWidth<=700){setModulePanelOpen(false);setDrawer('detail');}
     else if(window.innerWidth<1100)setModulePanelOpen(false);
-  },[historyTime,historyVisible]);
+  },[historyTime,historyVisible,saveHistoricalDrawerScroll]);
   const openInteropActual=useCallback((id:string)=>{setModule('administrative');choose(id);},[choose]);
   const openInteropHistorical=useCallback((selection:HistoricalGeodataSelection)=>{
     setModule('historical');
@@ -1067,12 +1076,15 @@ export default function App() {
     setToolsOpen(false);
     setToolSection(null);
     const shouldOpen=id!==module||!modulePanelOpen;
+    saveHistoricalDrawerScroll();
     setModule(id);setModulePanelOpen(shouldOpen);
     if(window.innerWidth<1100&&shouldOpen)setDetailPanelOpen(false);
     if(window.innerWidth<=700)setDrawer(shouldOpen?'tree':null);
     else setDrawer(null);
   }
   function closeModulePanel(){
+    // The final scroll event may still be queued when Locate closes the drawer.
+    saveHistoricalDrawerScroll();
     setModulePanelOpen(false);
     if(drawer==='tree')setDrawer(null);
   }
@@ -1140,6 +1152,7 @@ export default function App() {
       if(!localSelectionActive)return;
       document.querySelector<HTMLButtonElement>((mobile?'.drawer-tree':'.tree-sidebar')+' .module-pane-close')?.focus();
       historicalDrawerScroll.current=0;
+      if(historicalDrawerRef.current)historicalDrawerRef.current.scrollTop=0;
       setHistoryQuery('');
       setHistoryOpened(new Set());
       setHistoryGeometryError(null);
@@ -1890,7 +1903,7 @@ export default function App() {
     }}>
       <div id={kind==='tree'&&open?'atlas-module-panel':undefined}
         ref={kind==='tree'&&module==='historical'?historicalDrawerRef:undefined}
-        onScroll={kind==='tree'&&module==='historical'&&open?event=>{historicalDrawerScroll.current=event.currentTarget.scrollTop;}:undefined} className={'drawer'+(open?' drawer-'+kind:'')} role="dialog" aria-modal="true"
+        onScroll={kind==='tree'&&module==='historical'&&open?saveHistoricalDrawerScroll:undefined} className={'drawer'+(open?' drawer-'+kind:'')} role="dialog" aria-modal="true"
         aria-label={kind==='tree'?(MODULES.find(x=>x.id===module)?.[lang]||t.tree):
           historicalCardActive?t.details+': '+(shownCardName||''):
           t.details+(currentNode?': '+cardNameOf(currentNode,lang):'')}
