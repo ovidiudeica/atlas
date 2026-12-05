@@ -23,6 +23,8 @@ import {
 } from '../data/historicalRohgis1930.mjs';
 
 
+import {approximate1926Entries,loadApproximate1926Feature,rec30AtTime,type ApproximationRecord} from '../data/historical1926.mjs';
+
 const HistoricalInstitutionalNavigation=lazy(()=>import('./HistoricalInstitutionalNavigation').then(m=>({default:m.HistoricalInstitutionalNavigation})));
 const HistoricalInstitutionalEvidence=lazy(()=>import('./HistoricalInstitutionalEvidence'));
 type Locale='ro'|'en';
@@ -203,6 +205,22 @@ export function HistoricalGeodataBrowser({
    }
    return [...map.values()].sort((a,b)=>compareRohgisNames(a.county,b.county));
  },[rohgis,year,time.mode]);
+ const approximationRecords=useMemo(()=>approximate1926Entries(rohgis),[rohgis]);
+ const shownApproximations=time.mode==='year'&&year===1926?approximationRecords.filter(({entry})=>!term||foldedSearch(entry.displayName.ro).includes(term)||foldedSearch(entry.id).includes(term)).sort((a,b)=>compareRohgisNames(a.version,b.version)):[];
+ const rec30=rec30AtTime(time).filter(f=>!term||foldedSearch(f.subject+' '+f.plasa+' '+f.countyLabel+' '+f.countyEntityId).includes(term));
+ function chooseApproximation(record:ApproximationRecord){
+   if(!rohgis||!sourceMatches(record.entry,time))return;
+   onSelect({entry:record.entry,loadFeature:()=>loadApproximate1926Feature(rohgis,record,import.meta.env.BASE_URL)});
+ }
+ async function toggleApproximation(record:ApproximationRecord,enable:boolean){
+   if(!rohgis||busy||!sourceMatches(record.entry,time))return;
+   setBusy(record.entry.id);setGeometryFailure(null);
+   try{
+     const change=enable?{entry:record.entry,feature:await loadApproximate1926Feature(rohgis,record,import.meta.env.BASE_URL)}:{entry:record.entry};
+     if(mounted.current)onVisibilityChange([change],enable);
+   }catch(e){if(mounted.current)setGeometryFailure({detail:String(e),retry:()=>void toggleApproximation(record,enable)});}
+   finally{if(mounted.current)setBusy(null);}
+ }
  const exactInstitutionalQuery=resolveInstitutionalIdentityQuery(term);
  useEffect(()=>{setSearchExpansion({term,ids:new Set()});},[term]);
  const relationId=/^(?:ohm[ -])?(\d{6,})$/.exec(term)?.[1];
@@ -418,6 +436,11 @@ export function HistoricalGeodataBrowser({
            <button type="button" className="history-all-periods" aria-pressed={time.mode==='all'} onClick={()=>setPerspective(temporalQuery('all',year))}>{lang==='ro'?'Toate perioadele':'All periods'}</button>
          </div>
        </div>
+       {catalogueReady&&<div className="history-configuration-shortcuts">
+         <button type="button" className="history-1926-jump" onClick={()=>{setQuery('');setPerspective(temporalQuery('year',1926));setYearDraft('1926');}}>
+           {lang==='ro'?'1926 · Aproximări':'1926 · Approximations'}
+         </button>
+       </div>}
        <p className="history-documentary-label" role="status" data-temporal-context={time.mode}>{time.mode==='all'?(lang==='ro'?'Toate versiunile; relații istorice în fișe, fără părinte temporal proiectat.':'All versions; historical relationships in records, no projected temporal parent.'):time.mode==='date'?(lang==='ro'?'Data selectată: ':'Selected date: ')+time.date:(lang==='ro'?'Suprapunere cu anul calendaristic: ':'Calendar-year overlap: ')+year}</p>
      </details>
      {catalogueReady&&<div className="history-configuration-shortcuts">
@@ -434,8 +457,26 @@ export function HistoricalGeodataBrowser({
    {error&&<p className="history-catalog-error" role="alert">{error}</p>}
    {geometryFailure&&<HistoricalGeometryError lang={lang} detail={geometryFailure.detail} onRetry={geometryFailure.retry}/>}
    {busy&&<p className="history-catalog-loading" role="status">{t.loadGeom}</p>}
+   {catalogueReady&&time.mode==='year'&&year===1926&&<details className="history-geodata-category history-1926-preview" data-approximate-perspective="1926" open>
+     <summary>{lang==='ro'?'1926 · aproximări geometrice documentate':'1926 · documented geometric approximations'} · {shownApproximations.length}/13</summary>
+     <p className="source-caveat">{lang==='ro'?'Grup editorial, nu ierarhie administrativă certificată. 13 din 71 de județe-sursă: geometrii RoHGIS 1930 reutilizate aproximativ. Existența și apartenența în 1926 nu sunt deduse din geometrie.':'Editorial group, not a certified administrative hierarchy. 13 of 71 source counties: 1930 RoHGIS geometries reused approximately. Existence and membership in 1926 are not inferred from geometry.'}</p>
+     <p className="history-documentary-label">{lang==='ro'?'Hotare și intervale necertificate; celelalte 58 de geometrii nu sunt admise pentru 1926.':'Uncertified boundaries and intervals; the other 58 geometries are not admitted for 1926.'}</p>
+     {shownApproximations.map(record=><div key={record.entry.id} className="history-tree-version-row" data-approximation-id={record.entry.id}>
+       <input type="checkbox" aria-label={(lang==='ro'?'Afișează aproximarea ':'Show approximation ')+record.version.nameRo} checked={visibleSet.has(record.entry.id)} disabled={busy!==null} onChange={e=>void toggleApproximation(record,e.target.checked)}/>
+       <button type="button" className={'history-tree-name'+(selectedId===record.entry.id?' is-selected':'')} aria-current={selectedId===record.entry.id?'true':undefined} onClick={()=>chooseApproximation(record)}>{record.version.nameRo}<small> · {lang==='ro'?'aprox.':'approx.'}</small></button>
+     </div>)}
+     {!shownApproximations.length&&<p role="status">{lang==='ro'?'Nicio aproximare potrivită.':'No matching approximation.'}</p>}
+     <p className="source-caveat"><a href="https://rohgis.ro/despre/" target="_blank" rel="noopener noreferrer">RoHGIS · Andrei Nacu, Cezar Buterez</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+   </details>}
+   {rec30.length>0&&<details className="history-catalog-method" data-rec30-observations>
+     <summary>{lang==='ro'?'Atestări statistice REC30 · 29.12.1930':'REC30 statistical observations · 29 Dec 1930'} · {rec30.length}/16</summary>
+     <p className="source-caveat">{lang==='ro'?'Fapte statistice neaditive; nu certifică transferuri, componența teritorială sau rangul administrativ.':'Non-additive statistical facts; no certification of transfers, territorial scope or administrative rank.'}</p>
+     <ul>{rec30.map(f=><li key={f.id} data-rec30-id={f.id}><strong>{f.subject}</strong> · {f.countyLabel} · {f.plasa==='NEVERIFICATĂ'?(lang==='ro'?'Plasă neverificată':'Plasa unverified'):f.plasa} · {f.population.toLocaleString(lang==='ro'?'ro-RO':'en-GB')}<br/>
+       <a href={'https://bibgtkneamt.ebibliophil.ro/d.php?l=bjn_recensamant-1930-vol-2-pdf-jwg553k9#page='+f.pdfPage} target="_blank" rel="noopener noreferrer">REC30 II · p. {f.printedPage} / PDF {f.pdfPage} · {lang==='ro'?'rând':'row'} {f.row}</a>
+       <details><summary>{lang==='ro'?'Nota sursei':'Source note (RO)'}</summary><p>{f.sourceNote}</p></details></li>)}</ul>
+   </details>}
     {catalogueReady&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} configurationJump={configurationJump} onConfigurationJumpHandled={handleConfigurationJump} opened={opened} setOpened={setOpened} onInstitutionQuery={setQuery} onTime={setPerspective} sourceAlias={sourceAlias}
-       onSelectDocumentary={onSelect} documentaryRecords={documentaryRecords} qualifiedEvidence={qualifiedEvidence} rohgisTree={renderRohgisTree}/></Suspense>}
+       onSelectDocumentary={onSelect} documentaryRecords={documentaryRecords} qualifiedEvidence={qualifiedEvidence} supplementalMatches={shownApproximations.length>0||rec30.length>0} rohgisTree={renderRohgisTree}/></Suspense>}
    {catalogueReady&&<details className="history-catalog-method history-temporal-timeline">
      <summary>{lang==='ro'?'Cronologia dovezilor':'Evidence timeline'} · {timeline.length}</summary>
      <p>{lang==='ro'?'Începutul și sfârșitul dovezii, nu evenimente de înființare, desființare sau transfer certificate.':'Evidence starts and ends, not certified establishment, dissolution or transfer events.'}</p>
@@ -471,6 +512,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
  onRetryGeometry:()=>void;
 }){
  const {entry}=selection,t=labels[lang];
+ const approx=entry.approximate1926;
  const sameTime=selection.evidenceTimeKey===temporalKey(time);
  const parentEvidence=sameTime?selection.parentEvidence:null;
  const sourceReportedParent=entry.sourceFamily==='ROHGIS'||sameTime?(selection.sourceReportedParentNames?.[lang]??selection.sourceReportedParent):undefined;
@@ -489,7 +531,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
    <div className="entity-card" key={entry.id}>
      <header className="entity-title">
        <div><p className="history-card-family">{documentary?(lang==='ro'?'Instituție documentară':'Documentary institution'):
-        entry.sourceFamily==='ROHGIS'?'RoHGIS':entry.sourceFamily==='HISTOGIS'?'HistoGIS':entry.sourceFamily}</p>
+        approx?(lang==='ro'?'RoHGIS · aproximare 1926':'RoHGIS · 1926 approximation'):entry.sourceFamily==='ROHGIS'?'RoHGIS':entry.sourceFamily==='HISTOGIS'?'HistoGIS':entry.sourceFamily}</p>
         <h3>{institutionalLabel}</h3>{periodLabel&&<small>{periodLabel}</small>}</div>
      </header>
      <p className="source-caveat"><strong>{entry.geometryId?t.warning:lang==='ro'?'Referință documentară fără geometrie activă':'Documentary reference without active geometry'}</strong></p>
@@ -499,8 +541,18 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
      {!sameTime&&Boolean(selection.parentEvidence||selection.sourceRelations?.length)&&<p className="source-caveat">{lang==='ro'?'Perspectiva temporală s-a schimbat. Reselectează entitatea pentru relațiile curente.':'Temporal perspective changed. Reselect the entity for current relationships.'}</p>}
      <div className="entity-actions">
        {entry.geometryId&&<button type="button" onClick={onLocate} disabled={!canLocate}>{t.recenter}</button>}
-       <button type="button" onClick={onRelated}>{lang==='ro'?'Caută în alte cataloage':'Search other catalogues'}</button>
+       {!approx&&<button type="button" onClick={onRelated}>{lang==='ro'?'Caută în alte cataloage':'Search other catalogues'}</button>}
      </div>
+     {approx&&<EntityCardSection title={lang==='ro'?'Calificarea perspectivei 1926':'1926 perspective qualification'} kind="cartographic">
+       <dl className="metadata" data-approximation-card>
+         <dt>{lang==='ro'?'Existență instituțională în 1926':'Institutional existence in 1926'}</dt><dd>{lang==='ro'?'Necertificată în dosarul staging':'Not certified in staging'}</dd>
+         <dt>{lang==='ro'?'Apartenență administrativă în 1926':'Administrative membership in 1926'}</dt><dd>{lang==='ro'?'Necertificată; fără părinte atribuit':'Not certified; no parent assigned'}</dd>
+         <dt>{lang==='ro'?'Geometrie':'Geometry'}</dt><dd>{lang==='ro'?'Aproximare pentru anul 1926; sursă 1930':'1926 year approximation; source 1930'}</dd>
+         <dt>{lang==='ro'?'Interval de valabilitate':'Validity interval'}</dt><dd>{lang==='ro'?'Necunoscut; fără certificare cadastrală':'Unknown; not cadastral certification'}</dd>
+         <dt>{lang==='ro'?'Versiune-sursă':'Source version'}</dt><dd>{approx.sourceVersionId}</dd>
+       </dl>
+       <p className="source-caveat">{lang==='ro'?approx.reasonRo:approx.reasonEn}</p>
+     </EntityCardSection>}
      {documentaryWindows.length>0&&<EntityCardSection title={lang==='ro'?'Atestare documentară':'Documentary attestation'} kind="administrative">
        <div data-documentary-attestation={entry.id}>
          <ul>{documentaryWindows.map(window=><li key={window.start+'-'+window.end}>{historicalPeriodLabel(window,lang)}</li>)}</ul>
@@ -600,8 +652,8 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
            <dt>{lang==='ro'?'Autori și licență':'Authors and licence'}</dt>
            <dd>{citation.creator} · <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title}</a>
              {' · '}<a href={citation.licenseUrl} target="_blank" rel="noopener noreferrer">{citation.license}</a></dd>
-           <dt>{lang==='ro'?'Adaptare':'Adaptation'}</dt><dd>{citation.adaptation}</dd>
-           <dt>{lang==='ro'?'Baza drepturilor':'Reuse rights basis'}</dt><dd>{citation.basis}</dd>
+           <dt>{lang==='ro'?'Adaptare':'Adaptation'}</dt><dd>{approx&&lang==='ro'?'Geometria-sursă din 1930 este reutilizată aproximativ pentru perspectiva anului 1926; fără interval sau hotar juridic certificat.':citation.adaptation}</dd>
+           <dt>{lang==='ro'?'Baza drepturilor':'Reuse rights basis'}</dt><dd>{approx&&lang==='ro'?'CC BY 4.0 documentată; identitatea WKB a geometriilor județene ale editorului și a copiilor locale verificată 71/71':citation.basis}</dd>
            <dt>{lang==='ro'?'Referințe originale':'Original references'}</dt>
            <dd>{citation.sourceUrls.map((url,i)=><Fragment key={url}>
              {i>0?' · ':''}<a href={url} target="_blank" rel="noopener noreferrer">{lang==='ro'?'Sursa':'Source'} {i+1}</a>

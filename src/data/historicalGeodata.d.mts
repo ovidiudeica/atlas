@@ -2,6 +2,7 @@ import type {Feature,Polygon,MultiPolygon} from 'geojson';
 import type {UrbanClassification} from './historicalRohgisUrban1930.mjs';
 export interface GeodataSourceEntry {
   id:string;
+  approximate1926?:import('./historical1926.mjs').Approximation1926;
   sourceFamily:string;
   sourceAdapter?:'supplemental';
   sourceCitation?:{license:string;licenseUrl:string;creator:string;title:string;url:string;basis:string;adaptation:string;sourceUrls:string[]};

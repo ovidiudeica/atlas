@@ -2837,6 +2837,69 @@ async function atlasInteropSmoke(cdp){
  console.log('ATLAS-INTEROP.1: global source search, audited metrics, cross-module overlay and navigation PASS');
 }
 
+
+async function historical1926Smoke(cdp){
+ for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
+  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang='+lang);
+  const panel=mobile?'.drawer-tree':'.tree-sidebar';
+  const card=mobile?'.drawer-detail':'.detail-sidebar';
+  const query=x=>'document.querySelector('+JSON.stringify(x)+')';
+  const click=async x=>p.eval(query(x)+'.click()');
+  const active=n=>"document.querySelector('.map-area')?.dataset.historyActiveAssets==='"+n+"'";
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'1926 map ready');
+  await click('.module-rail button[data-module-id=historical]');
+  await p.wait('!!'+query(panel+' .history-1926-jump'),'1926 shortcut');
+  assert.equal(await p.eval('!!'+query(panel+' [data-approximate-perspective]')),false,'no approximation in default all periods');
+  const temporal=panel+' .history-advanced-controls';
+  if(!await p.eval(query(temporal)+'.open'))await click(temporal+' > summary');
+  assert(await p.eval(query(panel+' .history-1926-jump')+'.getBoundingClientRect().height>=44'),'visible 1926 target');
+  await p.snap('hist-l2-6-1926-selector-'+width+'-'+lang+'.png');
+  await click(panel+' .history-1926-jump');
+  await p.wait("document.querySelector('.map-area').dataset.historyYear==='1926'&&document.querySelectorAll('[data-approximation-id]').length===13",'1926 exact 13 rows');
+  assert.equal(await p.eval("document.querySelectorAll('[data-rec30-id]').length"),0);
+  assert.equal(await p.eval("document.querySelectorAll('.history-rohgis-tree').length"),0);
+  const names=await p.eval("[...document.querySelectorAll('[data-approximation-id]')].map(e=>e.dataset.approximationId)");
+  assert(names.every(x=>x.startsWith('approx1926:rohgis:county:1930:')));
+  assert(!names.some(x=>/durostor|caliacra|constanta|storojinet|tulcea|cahul|falciu/.test(x)));
+  const row=panel+' [data-approximation-id$=":dolj"]';
+  await click(row+' input');
+  await p.wait(active(1),'1926 approximate source geometry visible');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),'2','ACTUAL unchanged');
+  await p.snap('hist-l2-6-1926-tree-'+width+'-'+lang+'.png');
+  await click(row+' button');
+  await p.wait('!!'+query(card+' [data-approximation-card]'),'1926 card');
+  const t=await p.eval(query(card+' .history-entity-detail')+'.textContent');
+  assert.match(t,/1930/);assert.match(t,/1926/);assert.match(t,/CC BY 4\.0/);assert.match(t,/Botoșești-Paia/);
+  assert.match(t,lang==='ro'?/Apartenență administrativă în 1926/:/Administrative membership in 1926/);
+  assert.equal(await p.eval(query(card+' .history-entity-detail')+'.querySelectorAll("[data-rec30-id]").length'),0);
+  assert.match(t,lang==='ro'?/Geometria-sursă din 1930 este reutilizată aproximativ/:/1930 source geometry reused approximately/);
+  assert.match(t,lang==='ro'?/identitatea WKB a geometriilor județene/:/publisher\/local county WKB identity checked 71\/71/);
+  await p.snap('hist-l2-6-1926-card-'+width+'-'+lang+'.png');
+  if(mobile){
+   await click('.module-rail button[data-module-id=historical]');
+   await p.wait('!!'+query(panel+' .history-1930-jump')+'||!!'+query(panel+' .history-rohgis-jump'),'return mobile historical tree');
+  }
+  await click(panel+' .history-rohgis-jump');
+  await p.wait("document.querySelector('.map-area').dataset.historyYear==='1930'&&document.querySelectorAll('.history-rohgis-tree > .history-tree-node').length===71",'1930 reference restored');
+  await p.wait(active(0),'1926 approximations removed from map in 1930');
+  assert.equal(await p.eval("document.querySelectorAll('[data-approximation-id]').length"),0);
+  assert.equal(await p.eval("document.querySelectorAll('[data-rec30-id]').length"),16);
+  assert.equal(await p.eval("document.querySelectorAll('[data-rec30-id] a[href*=undefined]').length"),0);
+  assert.match(await p.eval("document.querySelector('[data-rec30-id=J04-REC-01] a').href"),/#page=596$/);
+  await click(panel+' [data-rec30-observations] > summary');
+  await p.snap('hist-l2-6-rec30-'+width+'-'+lang+'.png');
+  assert.equal(await p.eval("document.documentElement.scrollWidth<=innerWidth+1"),true,'no horizontal overflow');
+  const adv=panel+' .history-advanced-controls';
+  if(!await p.eval(query(adv)+'.open'))await click(adv+' > summary');
+  await click(panel+' .history-all-periods');
+  await p.wait("document.querySelector('.map-area').dataset.historyMode==='all'",'all periods restored');
+  assert.equal(await p.eval("document.querySelectorAll('[data-approximation-id],[data-rec30-id]').length"),0);
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.historyActiveAssets"),'0');
+  await p.close();
+ }
+ console.log('HIST-L2.6.RUNTIME 1926 desktop/mobile, 1930 REC30 and temporal isolation PASS');
+}
+
 try{
   await mkdir(screenshots,{recursive:true});
   profile=await mkdtemp(join(tmpdir(),'atlas-smoke-'));
@@ -2883,6 +2946,7 @@ try{
   await moduleScopedResets(client);
   await historicalOhmSmoke(client);
   await rohgis1930Smoke(client);
+  await historical1926Smoke(client);
   await historicalSupplementalSmoke(client);
   await institutionalNavigationSmoke(client);
   await historicalRefinementSmoke(client);

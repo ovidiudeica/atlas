@@ -41,10 +41,10 @@ function documentaryEntry(id:string,family:string,group:string,names:{ro:string;
  };
 }
 
-export function HistoricalInstitutionalNavigation({time,lang,query,entries,selectedId,visibleIds,busy,onSelect,onToggle,rohgisTree,showRohgis,configurationJump,onConfigurationJumpHandled,onInstitutionQuery,sourceAlias,onTime,onSelectDocumentary,documentaryRecords,qualifiedEvidence,opened,setOpened}:{
+export function HistoricalInstitutionalNavigation({time,lang,query,entries,selectedId,visibleIds,busy,onSelect,onToggle,rohgisTree,showRohgis,configurationJump,onConfigurationJumpHandled,onInstitutionQuery,sourceAlias,onTime,onSelectDocumentary,documentaryRecords,qualifiedEvidence,opened,setOpened,supplementalMatches=false}:{
  time:TemporalQuery;lang:Lang;query:string;entries:ReadonlyMap<string,GeodataSourceEntry>;selectedId:string|null;visibleIds:string[];busy:boolean;
  documentaryRecords:ReadonlyMap<string,HistoricalDocumentaryParent>;qualifiedEvidence:ReadonlyMap<string,OhmParentageLink[]>;
- sourceAlias?:string;onTime:(time:TemporalQuery)=>void;onSelectDocumentary:(selection:HistoricalGeodataSelection)=>void;
+ supplementalMatches?:boolean;sourceAlias?:string;onTime:(time:TemporalQuery)=>void;onSelectDocumentary:(selection:HistoricalGeodataSelection)=>void;
  onSelect:(id:string,groupLinkId:string|null)=>void;onToggle:(id:string,value:boolean)=>void;rohgisTree:(navigate:(institutionId:string)=>void)=>ReactNode;showRohgis:boolean;configurationJump:'1851'|'1930'|null;onConfigurationJumpHandled:(request:'1851'|'1930')=>void;
  opened:ReadonlySet<string>;setOpened:Dispatch<SetStateAction<Set<string>>>;onInstitutionQuery:(id:string)=>void;
 }){
@@ -179,7 +179,7 @@ export function HistoricalInstitutionalNavigation({time,lang,query,entries,selec
   </details>;
  }
  const hasMatches=visibleContexts.some(({sections})=>sections.some(({ids})=>ids.length))||
-  showRohgis||normativeBranches.length>0;
+  showRohgis||normativeBranches.length>0||supplementalMatches;
  return <div ref={container} className="history-geodata-groups" data-institutional-navigation="3d" data-primary-county-count={primaryCountyCount}>
 
   {!hasMatches&&(exactVersion?<HistoricalVersionUnavailable lang={lang} id={exactVersion.sourceRecord.id}

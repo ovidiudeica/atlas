@@ -1152,3 +1152,9 @@
 }
 .history-exploratory-locate { margin-block: .35rem .5rem; }
 .history-exploratory-locate:hover { background: #edf4ef; }
+
+/* HIST-L2.6 candidate: distinct editorial approximation group. */
+.history-1926-jump{grid-column:1/-1}
+.history-1926-preview{border-left:3px dashed #a66b15;padding-inline-start:8px}
+.history-1926-preview .history-tree-version-row{min-height:44px;display:flex;align-items:center;gap:6px}
+.history-1926-preview .history-tree-name{min-height:44px;text-align:left;flex:1}

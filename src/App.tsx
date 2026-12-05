@@ -739,9 +739,9 @@ export default function App() {
       // OpenHistoricalMap source geometries are isolated from ACTUAL.
       instance.addSource('historical-geodata',{type:'geojson',data:EMPTY_FEATURES});
       instance.addLayer({id:'historical-geodata-fill',type:'fill',source:'historical-geodata',
-        paint:{'fill-color':'#1d879d','fill-opacity':0.14}});
+        paint:{'fill-color':['case',['==',['get','atlasHistoricalApproximate'],true],'#a66b15','#1d879d'],'fill-opacity':0.14}});
       instance.addLayer({id:'historical-geodata-outline',type:'line',source:'historical-geodata',
-        paint:{'line-color':'#0b7586','line-width':3,'line-opacity':0.93,
+        paint:{'line-color':['case',['==',['get','atlasHistoricalApproximate'],true],'#a66b15','#0b7586'],'line-width':3,'line-opacity':0.93,
           'line-dasharray':[4,2]}});
       for(const family of Object.keys(EXPLORATORY_BORDER_FAMILIES) as BorderFamily[]){
         const id='historical-exploratory-'+family;
@@ -921,7 +921,8 @@ export default function App() {
         ...record.feature!.properties,
         atlasHistoricalSourceId:record.entry.id,
         atlasHistoricalGeometryId:geometryId,
-        atlasHistoricalSelected:Boolean(selected)
+        atlasHistoricalSelected:Boolean(selected),
+        atlasHistoricalApproximate:Boolean(record.entry.approximate1926)
       }};
     });
     source.setData({type:'FeatureCollection',features});
