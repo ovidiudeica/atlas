@@ -44,6 +44,8 @@ export function evidenceMatches(interval,q){
 // A coarse endpoint may intersect a year; an exact-day query requires the
 // day to be within every interpretation of both bounded endpoints.
 export function sourceTemporalStatus(entry,q){
+ // Reuse is a year-only display permission, not a source validity interval.
+ if(entry?.approximate1926)return entry.approximate1926.perspectiveYear===1926&&q.mode==='year'&&q.year===1926?'match':'outside';
  if(q.mode==='all')return 'unfiltered';
  const p=entry?.sourcePeriod,s=dateBounds(p?.start),e=dateBounds(p?.end);
  if(!s||!e||s.lower>e.upper||p.kind==='undated')return 'uncertain';
