@@ -1391,10 +1391,15 @@ async function verifiedSymbolPilot(cdp){
     await page.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'SIM-R2a desktop map '+id);
     await page.wait("(()=>{const e=document.querySelector('.detail-sidebar .entity-title .flag img');return !!e&&e.complete&&e.naturalWidth>0})()",
       'SIM-R2a loaded official graphic '+id);
+    // The header coat and the lazy gallery assets have independent load lifecycles.
+    // A missing/failed image must still fail; an empty gallery must not pass vacuously.
+    await page.eval("document.querySelector('.detail-sidebar .territory-symbol-gallery').scrollIntoView({block:'center'})");
+    await page.wait("(()=>{const imgs=[...document.querySelectorAll('.detail-sidebar .territory-symbol-gallery img')];return imgs.length===2&&imgs.every(x=>x.complete&&x.naturalWidth>0)})()",
+      'SIM-R2a desktop both gallery images loaded '+id);
     const check=await page.eval("(()=>{const card=document.querySelector('.detail-sidebar .entity-card');const image=card.querySelector('.entity-title .flag img');const section=card.querySelector('.entity-card-section--symbols');return {path:new URL(image.src).pathname,natural:image.naturalWidth,owner:section?.querySelector('.territory-symbol-owner')?.textContent||'',source:section?.querySelector('.territory-symbol-source')?.href||'',coats:[...section.querySelectorAll('.territory-symbol-gallery img')].map(x=>({complete:x.complete,width:x.naturalWidth}))}})()");
     assert(check.path.endsWith('/atlas/symbols/'+asset)&&check.natural>0&&
       check.owner.includes(expectedOwner)&&check.source.startsWith('https://')&&
-      check.coats.every(x=>x.complete&&x.width>0),
+      check.coats.length===2&&check.coats.every(x=>x.complete&&x.width>0),
       'SIM-R2a desktop verified image, holder and act '+id+': '+JSON.stringify(check));
     await page.snap('desktop-sim-r2a-'+id+'.png');
     await page.close();
@@ -1403,6 +1408,9 @@ async function verifiedSymbolPilot(cdp){
   await mobile.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'SIM-R2a mobile map ready');
   await mobile.wait("(()=>{const e=document.querySelector('.drawer-detail .entity-title .flag img');return !!e&&e.complete&&e.naturalWidth>0})()",
     'SIM-R2a mobile Gagauzia coat');
+  await mobile.eval("document.querySelector('.drawer-detail .territory-symbol-gallery').scrollIntoView({block:'center'})");
+  await mobile.wait("(()=>{const imgs=[...document.querySelectorAll('.drawer-detail .territory-symbol-gallery img')];return imgs.length===2&&imgs.every(x=>x.complete&&x.naturalWidth>0)})()",
+    'SIM-R2a mobile both gallery images loaded');
   const result=await mobile.eval("(()=>{const card=document.querySelector('.drawer-detail .entity-card');const gallery=card.querySelector('.entity-card-section--symbols');return {images:[...gallery.querySelectorAll('img')].map(x=>({url:new URL(x.src).pathname,width:x.naturalWidth,complete:x.complete})),owner:gallery.querySelector('.territory-symbol-owner')?.textContent||'',overflow:document.documentElement.scrollWidth-innerWidth}})()");
   assert(result.images.length===2&&result.images.every(x=>x.complete&&x.width>0)&&
     result.owner.includes('Găgăuzia')&&result.overflow<=1,
