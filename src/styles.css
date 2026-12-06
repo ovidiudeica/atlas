@@ -1155,6 +1155,24 @@
 
 /* HIST-L2.6 candidate: distinct editorial approximation group. */
 .history-1926-jump{grid-column:1/-1}
+.history-configuration-shortcuts:has(.history-1922-jump) .history-1926-jump{grid-column:auto}
+.history-1922-preview{border-left:3px solid #567d65;padding-inline-start:8px}
+.history-1922-preview .history-tree-name{min-height:44px;text-align:left;flex:1;padding-inline:4px}
+.history-1922-preview .history-1922-group{margin:3px 4px}
+.history-1922-preview .history-tree-children{margin-left:9px}
+.history-1922-card .history-documentary-sources{overflow-wrap:anywhere}
+
 .history-1926-preview{border-left:3px dashed #a66b15;padding-inline-start:8px}
 .history-1926-preview .history-tree-version-row{min-height:44px;display:flex;align-items:center;gap:6px}
 .history-1926-preview .history-tree-name{min-height:44px;text-align:left;flex:1}
+
+/* HIST-L3.3.RUNTIME.QA: compact documentary group navigation. */
+.history-1922-group-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px 8px;min-width:0}
+.history-1922-group-controls button,.history-1922-source-jump{min-width:0;min-height:44px;padding:6px 8px;border:1px solid #9bb8a5;border-radius:7px;background:#fff;color:#173d2d;font:inherit;font-size:12px;font-weight:650;cursor:pointer;overflow-wrap:anywhere}
+.history-1922-group-controls button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+.history-1922-group-controls button[aria-expanded=true]{background:#e6f0e8;border-color:#557c63}
+.history-1922-group-controls button:focus-visible,.history-1922-source-jump:focus-visible,.history-1922-card a:focus-visible{outline:2px solid #276b4d;outline-offset:2px}
+.history-1922-group[hidden]{display:none!important}
+.history-1922-group-heading{font-size:12px;line-height:1.4;color:#214733;margin:8px 5px;overflow-wrap:anywhere}
+.history-1922-source-jump{width:100%;margin-block:6px}
+.history-1922-card .history-documentary-sources a{display:block;min-height:44px;padding:8px 0;box-sizing:border-box;overflow-wrap:anywhere}

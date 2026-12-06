@@ -9,6 +9,7 @@ import { EntityCardSection } from './components/EntityCardSection';
 import { AtlasInteropPanel } from './components/AtlasInteropPanel';
 import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
+import {isDocumentary1922Time} from './data/historical1922.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
 import {historicalMapGroups,historicalPeriodLabel,countDisplayedHistoricalEntities} from './data/historicalPresentation';
@@ -494,7 +495,7 @@ export default function App() {
   const expandedSet = useMemo(()=>new Set(expanded),[expanded]);
   const currentNode=selected?nodes.get(selected) || null:null;
   const historyVisibleIds=useMemo(()=>Object.keys(historyVisible),[historyVisible]);
-  const historicalGroups=useMemo(()=>historicalMapGroups(Object.values(historyVisible),
+  const historicalGroups=useMemo(()=>isDocumentary1922Time(historyTime)?new Map<string,HistoricalGeodataSelection[]>():historicalMapGroups(Object.values(historyVisible),
     selectedModule==='historical'?historicalGeodataSelection:null,historyTime),
     [historyVisible,selectedModule,historicalGeodataSelection,historyTime]);
   const territorialEntityCount=ready?countDisplayedHistoricalEntities(historicalGroups):0;
@@ -509,7 +510,8 @@ export default function App() {
     media.addEventListener('change',resize);
     return ()=>media.removeEventListener('change',resize);
   },[modulePanelOpen,detailPanelOpen]);
-  const historicalSourceCardActive = Boolean(historicalGeodataSelection && selectedModule==='historical');
+  const historicalSourceCardActive = Boolean(historicalGeodataSelection && selectedModule==='historical' &&
+    (historicalGeodataSelection.entry.documentary1922?module==='historical'&&isDocumentary1922Time(historyTime):!isDocumentary1922Time(historyTime)));
   const historicalCardActive = historicalSourceCardActive;
   const shownCardName = historicalSourceCardActive&&historicalGeodataSelection ?
     historicalEntryNames(historicalGeodataSelection.entry)[lang] :
@@ -1003,6 +1005,7 @@ export default function App() {
     });
   }
   const chooseHistoricalGeodata=useCallback((selection:HistoricalGeodataSelection)=>{
+    if(Boolean(selection.entry.documentary1922)!==isDocumentary1922Time(historyTime))return;
     saveHistoricalDrawerScroll();
     setHistoricalChoice(null);
     setHistoryGeometryError(null);
@@ -1073,6 +1076,10 @@ export default function App() {
     first.focus();
   },[cardChildrenPage,selected,drawer,detailPanelOpen]);
   function toggleModulePanel(id:ModuleId){
+    if(id!=='historical'&&historicalGeodataSelection?.entry.documentary1922){
+      setHistoricalGeodataSelection(null);
+      if(selectedModule==='historical'){setSelectedModule(null);setDetailPanelOpen(false);}
+    }
     setHistoricalChoice(null);
     setToolsOpen(false);
     setToolSection(null);
@@ -1454,8 +1461,17 @@ export default function App() {
     </div>
   </section>;
 
+  function changeHistoricalPerspective(next:TemporalQuery){
+    if(isDocumentary1922Time(next)!==isDocumentary1922Time(historyTime)){
+      if(historicalGeodataSelection){
+        setHistoricalGeodataSelection(null);setHistoricalChoice(null);setHistoryGeometryError(null);
+        if(selectedModule==='historical'){setSelectedModule(null);setDetailPanelOpen(false);if(drawer==='detail')setDrawer(null);}
+      }
+    }
+    setHistoryTime(next);
+  }
   const historicalPanel=<HistoricalGeodataBrowser key={historyResetEpoch}
-    time={historyTime} onTime={setHistoryTime} onFiltersActiveChange={setHistoryFilterActive}
+    time={historyTime} onTime={changeHistoricalPerspective} onFiltersActiveChange={setHistoryFilterActive}
     query={historyQuery} onQuery={setHistoryQuery} opened={historyOpened} setOpened={setHistoryOpened}
     territorialEntityCount={territorialEntityCount}
     exploratoryBorderCount={exploratoryActive?exploratoryBorderCount:undefined}
@@ -1881,7 +1897,7 @@ export default function App() {
       <div className="atlas-tools-footer">
         <button type="button" className="atlas-tools-about-link atlas-interop-trigger" aria-expanded={toolSection==='interop'} aria-controls="atlas-section-interop" onClick={()=>toggleToolSection('interop')}>⌕ {lang==='ro'?'Căutare globală și comparație':'Global search and comparison'}</button>
         {toolSection==='interop'&&<div id="atlas-section-interop" className="atlas-tools-content"><AtlasInteropPanel catalog={catalog} lang={lang} query={interopQuery} onQuery={setInteropQuery}
-          onActual={openInteropActual} onHistorical={openInteropHistorical} context={selectedModule==='historical'&&historicalGeodataSelection?{module:'historical',id:historicalGeodataSelection.entry.id}:selectedModule==='administrative'&&selected?{module:'administrative',id:selected}:null} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
+          onActual={openInteropActual} onHistorical={openInteropHistorical} context={selectedModule==='historical'&&historicalGeodataSelection&&!historicalGeodataSelection.entry.documentary1922?{module:'historical',id:historicalGeodataSelection.entry.id}:selectedModule==='administrative'&&selected?{module:'administrative',id:selected}:null} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
           shown={compareShown} onShown={setCompareShown} opacity={compareOpacity} onOpacity={setCompareOpacity} onFit={fitComparison}/></div>}
         <button type="button" className="atlas-tools-about-link" aria-expanded={toolSection==='about'}
           aria-controls="atlas-section-about" onClick={()=>toggleToolSection('about')}>

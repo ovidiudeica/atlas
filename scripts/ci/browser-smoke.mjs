@@ -2838,6 +2838,137 @@ async function atlasInteropSmoke(cdp){
 }
 
 
+async function historical1922Smoke(cdp){
+ const {default:projection}=await import('../../src/data/historical1922Projection.mjs');
+ const expected=projection.entities,results=[];
+ for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
+  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang='+lang);
+  const panel=mobile?'.drawer-tree':'.tree-sidebar',card=mobile?'.drawer-detail':'.detail-sidebar';
+  const q=x=>'document.querySelector('+JSON.stringify(x)+')';
+  const click=async x=>p.eval(q(x)+'.click()');
+  const visibleClick=async x=>p.eval('(()=>{const e='+q(x)+';e.scrollIntoView({block:"center"});if(!e.checkVisibility())throw Error("Hidden control");e.click()})()');
+  const settle=()=>p.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  const openGroup=async id=>{
+   const control=panel+' [data-doc-group-control="'+id+'"]';
+   await p.wait('!!'+q(control),'group control '+id);
+   if(await p.eval(q(control)+'.getAttribute("aria-expanded")')!=='true')await visibleClick(control);
+   await p.wait(q(control)+'.getAttribute("aria-expanded")==="true"','group open '+id);
+   assert.equal(await p.eval('document.querySelectorAll("[data-doc-group-control][aria-expanded=true]").length'),1);
+   assert(await p.eval(q(panel+' [data-documentary-group="'+id+'"]')+'.checkVisibility()'));
+  };
+  const active=n=>"document.querySelector('.map-area')?.dataset.historyActiveAssets==='"+n+"'";
+  const advanced=panel+' .history-advanced-controls';
+  const openAdvanced=async()=>{if(!await p.eval(q(advanced)+'.open'))await click(advanced+' > summary');};
+  const returnTree=async()=>{if(mobile){await click('.module-rail button[data-module-id=historical]');await p.wait('!!'+q(panel+' .history-1922-jump'),'return to 1922 tree');}};
+  const setInput=async(sel,val)=>p.eval('(()=>{const e='+q(sel)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(val)+');e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'1922 map ready');
+  await click('.module-rail button[data-module-id=historical]');
+  await p.wait('!!'+q(panel+' .history-1922-jump'),'1922 shortcut');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1922-id]').length"),0);
+  await openAdvanced();
+  assert(await p.eval(q(panel+' .history-1922-jump')+'.getBoundingClientRect().height>=44'));
+  await p.wait('!!'+q(panel+' [data-institutional-navigation]'),'settled initial historical catalogue');
+  await settle();
+  await p.snap('hist-l3-3-1922-selector-'+width+'-'+lang+'.png');
+  await visibleClick(panel+' .history-1922-jump');
+  await p.wait("document.querySelector('.map-area').dataset.historyYear==='1922'&&document.querySelectorAll('[data-documentary-1922-id]').length===76",'1922 exact 76 rows');
+  const ids=await p.eval("[...document.querySelectorAll('[data-documentary-1922-id]')].map(e=>e.getAttribute('data-documentary-1922-id'))");
+  assert.deepEqual(ids,expected.map(e=>e.id));
+  assert.deepEqual(await p.eval("[...document.querySelectorAll('[data-documentary-group]')].map(e=>[e.dataset.documentaryGroup,e.querySelectorAll('[data-documentary-1922-id]').length])"),[['VR',34],['BU',11],['BA',9],['TR',22]]);
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-perspective] input[type=checkbox], [data-approximation-id], [data-rec30-id], .history-rohgis-tree, [data-institutional-navigation]').length"),0);
+  await p.wait(active(0),'no historical geometry in 1922');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),'2');
+  assert.equal(await p.eval("document.documentElement.scrollWidth<=innerWidth+1"),true);
+  const controls=await p.eval('(()=>{const p='+q(panel)+';return [...p.querySelectorAll("[data-doc-group-control]")].map(b=>({id:b.dataset.docGroupControl,expanded:b.getAttribute("aria-expanded"),h:b.getBoundingClientRect().height}))})()');
+  assert.deepEqual(controls.map(b=>[b.id,b.expanded]),[['VR','false'],['BU','false'],['BA','false'],['TR','false']]);
+  assert(controls.every(b=>b.h>=44));
+  await p.eval(q(panel+' .history-1922-group-controls')+'.scrollIntoView({block:"center",behavior:"instant"})');
+  await settle();
+  const targets=await p.eval('(()=>{const p='+q(panel)+';return [...p.querySelectorAll("[data-doc-group-control]")].map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {id:b.dataset.docGroupControl,visible:b.checkVisibility(),hit:b.contains(hit),width:r.width,height:r.height}})})()');
+  assert(targets.length===4&&targets.every(b=>b.visible&&b.hit&&b.width>=44&&b.height>=44),'Four group controls jointly reachable '+JSON.stringify(targets));
+  await settle();
+  await p.snap('hist-l3-3-1922-tree-'+width+'-'+lang+'.png');
+  const verifyCard=async e=>{
+   const row=panel+' [data-documentary-1922-id="'+e.id+'"] button';
+   await openGroup(e.id.split('-')[3].toUpperCase());
+   await visibleClick(row);
+   await p.wait('!!'+q(card+' [data-historical-card-id="'+e.id+'"] [data-documentary-1922-card]'),'1922 card '+e.id);
+   const detail=card+' [data-historical-card-id="'+e.id+'"]';
+   await settle();
+   const position=await p.eval('(()=>{const c='+q(detail)+';const p=c.closest(".detail-sidebar,.drawer-detail");let offsets=[];for(let n=c;n;n=n.parentElement){offsets.push(n.scrollTop);if(n===p)break;}const h=c.querySelector("h3").getBoundingClientRect(),b=p.getBoundingClientRect();return {offsets,visible:h.top>=b.top-1&&h.bottom<=b.bottom+1}})()');
+   assert(position.offsets.every(n=>n<=1)&&position.visible,'New card starts at title '+e.id+' '+JSON.stringify(position));
+   const locators=await p.eval('(()=>{const c='+q(detail)+';return [...c.querySelectorAll("[data-doc-locator]")].map(l=>({edition:+l.dataset.docLocator,printedPage:+l.dataset.printedPage,pdfPage:+l.dataset.pdfPage,row:+l.dataset.sourceRow,href:l.querySelector("a").href}));})()');
+   assert.deepEqual(locators,e.sources.map(s=>({edition:s.edition,printedPage:s.printedPage,pdfPage:s.pdfPage,row:s.row,href:s.url+'#page='+s.pdfPage})));
+   assert.equal(await p.eval(q(detail+' [data-reported-seat]')+'.textContent'),e.reportedSeat.name);
+   assert.equal(await p.eval('!!'+q(detail+' [data-seat-zero-warning]')),e.reportedSeat.officialUrbanSeatCount===0);
+   const text=await p.eval(q(detail)+'.textContent');
+   assert.match(text,lang==='ro'?/Necunoscut; fără extrapolare la alte date/:/Unknown; no extrapolation to other dates/);
+   assert.match(text,lang==='ro'?/Nicio geometrie admisă; hotar necertificat/:/No admitted geometry; boundary uncertified/);
+   assert.match(text,lang==='ro'?/fără părinte administrativ direct certificat/:/no certified direct administrative parent/);
+   assert.match(text,lang==='ro'?/Harta retrospectivă nu certifică/:/The retrospective map does not certify/);
+   assert.equal(await p.eval(q(detail)+'.querySelectorAll("input[type=checkbox],.entity-actions button").length'),0);
+   await p.wait(active(0),'no geometry on card selection');
+   assert.equal(await p.eval("document.documentElement.scrollWidth<=innerWidth+1"),true);
+   const representative=/cojocna|zastavna|vascauti$/.test(e.id);
+   if(representative)await p.snap('hist-l3-3-1922-card-top-'+e.id+'-'+width+'-'+lang+'.png');
+   await visibleClick(detail+' .history-1922-source-jump');
+   await settle();
+   assert(await p.eval(q(detail+' [data-doc-locator="1923"] a')+'===document.activeElement'),'Source jump focuses first official locator '+e.id);
+   for(const edition of [1923,1924]){
+    const link=detail+' [data-doc-locator="'+edition+'"] a';
+    const check=await p.eval('(()=>{const a='+q(link)+';a.focus({preventScroll:true});a.scrollIntoView({block:"center",behavior:"instant"});const r=a.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {visible:a.checkVisibility(),focused:document.activeElement===a,width:r.width,height:r.height,hit:a.contains(hit),inside:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth}})()');
+    assert(check.visible&&check.focused&&check.width>=44&&check.height>=44&&check.hit&&check.inside,'Locator reachable '+e.id+' '+edition+' '+JSON.stringify(check));
+   }
+   if(/cojocna|zastavna|vascauti$/.test(e.id)){
+    await p.snap('hist-l3-3-1922-card-'+e.id+'-'+width+'-'+lang+'.png');
+    await p.eval(q(detail+' [data-doc-locator="1923"]')+'.scrollIntoView({block:"center"})');
+    await p.snap('hist-l3-3-1922-locators-'+e.id+'-'+width+'-'+lang+'.png');
+   }
+   await returnTree();
+  };
+  // All six configurations: full documentary and interactive locator coverage.
+  const cards=expected; // All 76 cards in all six configurations.
+  for(const e of cards)await verifyCard(e);
+  await setInput(panel+' #history-catalog-search','Cojocna');
+  await p.wait("document.querySelectorAll('[data-documentary-1922-id]').length===1",'1922 name search');
+  assert.equal(await p.eval("document.querySelector('[data-documentary-1922-id]').getAttribute('data-documentary-1922-id')"),'l3-doc-1922-tr-cojocna');
+  await click(panel+' .history-search-clear');
+  await p.wait("document.querySelectorAll('[data-documentary-1922-id]').length===76",'1922 search cleared');
+  await openAdvanced();
+  await setInput(panel+' .history-exact-date input','1922-06-01');
+  await p.wait("document.querySelector('.map-area').dataset.historyMode==='date'&&document.querySelector('.map-area').dataset.historyDate==='1922-06-01'",'exact date');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1922-id],[data-documentary-1922-card]').length"),0);
+  await openAdvanced();await setInput(panel+' .history-filter-year input','1925');
+  await p.wait("document.querySelector('.map-area').dataset.historyYear==='1925'&&document.querySelector('.map-area').dataset.historyMode==='year'",'1925');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1922-id],[data-documentary-1922-card]').length"),0);
+  await click(panel+' .history-1926-jump');
+  await p.wait("document.querySelectorAll('[data-approximation-id]').length===13",'1926 restore');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1922-id],[data-documentary-1922-card]').length"),0);
+  await click(panel+' [data-approximation-id$=":dolj"] input');await p.wait(active(1),'1926 map geometry');
+  await openAdvanced();await click(panel+' .history-1922-jump');await p.wait(active(0),'1926 geometry isolated from 1922');
+  await p.wait("document.querySelectorAll('[data-documentary-1922-id]').length===76",'1922 restored');
+  await click(panel+' .history-rohgis-jump');
+  await p.wait("document.querySelectorAll('.history-rohgis-tree > .history-tree-node').length===71&&document.querySelectorAll('[data-rec30-id]').length===16",'1930/REC30 restore');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1922-id],[data-documentary-1922-card]').length"),0);
+  await openAdvanced();await click(panel+' .history-all-periods');
+  await p.wait("document.querySelector('.map-area').dataset.historyMode==='all'",'all periods restore');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1922-id],[data-documentary-1922-card]').length"),0);
+  await openAdvanced();await click(panel+' .history-1922-jump');
+  await p.wait("document.querySelectorAll('[data-documentary-1922-id]').length===76",'1922 before ACTUAL');
+  await openGroup('TR');
+  await visibleClick(panel+' [data-documentary-1922-id="l3-doc-1922-tr-cojocna"] button');
+  await p.wait('!!'+q(card+' [data-documentary-1922-card]'),'card before ACTUAL');
+  await click('.module-rail button[data-module-id=administrative]');
+  await p.wait("!document.querySelector('[data-documentary-1922-card]')&&!document.querySelector('[data-documentary-perspective]')",'ACTUAL excludes documentary perspective');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),'2');
+  results.push({width,lang,rows:ids.length,cards:cards.length,locators:cards.length*2,overflow:0,status:'PASS'});
+  console.log('HIST-L3.3 1922 PASS',width,lang,cards.length,'cards');
+  await writeFile(join(screenshots,'hist-l3-3-results.json'),JSON.stringify(results,null,2)+'\n');
+  await p.close();
+ }
+ console.log('HIST-L3.3 runtime 1922 documentary cards, 1926/1930/ACTUAL isolation PASS');
+}
+
 async function historical1926Smoke(cdp){
  for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
   const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang='+lang);
@@ -2947,6 +3078,7 @@ try{
   await historicalOhmSmoke(client);
   await rohgis1930Smoke(client);
   await historical1926Smoke(client);
+  await historical1922Smoke(client);
   await historicalSupplementalSmoke(client);
   await institutionalNavigationSmoke(client);
   await historicalRefinementSmoke(client);
