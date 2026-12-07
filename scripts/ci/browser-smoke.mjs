@@ -2838,6 +2838,104 @@ async function atlasInteropSmoke(cdp){
 }
 
 
+async function historical1938Smoke(cdp){
+ const {documentary1938Records,documentary1938Groups,documentary1940Events,documentary1938Names}=await import('../../src/data/historical1938.mjs');
+ const expected=documentary1938Records,results=[];
+ for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
+  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang='+lang);
+  const panel=mobile?'.drawer-tree':'.tree-sidebar',card=mobile?'.drawer-detail':'.detail-sidebar';
+  const q=x=>'document.querySelector('+JSON.stringify(x)+')';
+  const click=async x=>p.eval(q(x)+'.click()');
+  const visibleClick=async x=>{if(/history-(1938|1940-events)-jump$/.test(x))await openAdvanced();return p.eval('(()=>{const e='+q(x)+';e.scrollIntoView({block:"center"});if(!e.checkVisibility())throw Error("Hidden control "+'+JSON.stringify(x)+');e.click()})()');};
+  const settle=()=>p.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  const active=n=>"document.querySelector('.map-area')?.dataset.historyActiveAssets==='"+n+"'";
+  const advanced=panel+' .history-advanced-controls';
+  const openAdvanced=async()=>{if(!await p.eval(q(advanced)+'.open'))await click(advanced+' > summary');};
+  const returnTree=async()=>{if(mobile){await click('.module-rail button[data-module-id=historical]');await p.wait('!!'+q(panel+' .history-1938-jump'),'return to historical tree');}};
+  const setInput=async(sel,val)=>p.eval('(()=>{const e='+q(sel)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(val)+');e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'map ready');
+  await click('.module-rail button[data-module-id=historical]');
+  await p.wait('!!'+q(panel+' .history-1938-jump'),'1938 shortcut');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1938-id],[data-documentary-1940-event-id]').length"),0);
+  await visibleClick(panel+' .history-1938-jump');
+  await p.wait("document.querySelector('.map-area').dataset.historyDate==='1938-08-14'&&document.querySelectorAll('[data-documentary-1938-id]').length===82",'1938 exact 82 nodes');
+  const ids=await p.eval("[...document.querySelectorAll('[data-documentary-1938-id]')].map(e=>e.getAttribute('data-documentary-1938-id'))");
+  assert.deepEqual(ids,expected.map(e=>e.id));
+  assert.deepEqual(await p.eval("[...document.querySelectorAll('[data-documentary-1938-group]')].map(e=>[e.getAttribute('data-documentary-1938-group'),e.querySelectorAll('[data-documentary-1938-id]').length-1])"),documentary1938Groups.map(g=>[g.record.id,g.children.length]));
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1940-event-id],[data-approximation-id],[data-rec30-id],[data-documentary-1922-id],[data-institutional-navigation],[data-documentary-perspective] input[type=checkbox]').length"),0);
+  await p.wait(active(0),'no historical geometry in 1938');
+  assert.equal(await p.eval("document.documentElement.scrollWidth<=innerWidth+1"),true);
+  await p.snap('hist-l4-3-tree-'+width+'-'+lang+'.png');
+  let cards=0,locators=0;
+  const verifyCard=async r=>{
+   const event=r.scope==='1940-events';
+   const attr=event?'data-documentary-1940-event-id':'data-documentary-1938-id';
+   if(r.kind==='county'){
+    const group=documentary1938Groups.find(g=>g.children.some(x=>x.id===r.id));
+    const exp=panel+' [data-documentary-1938-group="'+group.record.id+'"] > .history-tree-row .history-tree-expand';
+    if(await p.eval(q(exp)+'.getAttribute("aria-expanded")')!=='true')await visibleClick(exp);
+   }
+   await visibleClick(panel+' ['+attr+'="'+r.id+'"] .history-tree-name');
+   const detail=card+' [data-historical-card-id="'+r.id+'"]';
+   await p.wait('!!'+q(detail+' [data-documentary-1938-card]'),'card '+r.id);
+   await settle();
+   assert.equal(await p.eval(q(detail+' h3')+'.textContent'),documentary1938Names(r)[lang]);
+   const ls=await p.eval('(()=>{const c='+q(detail)+';return [...c.querySelectorAll("[data-doc-1938-locator]")].map(l=>[l.getAttribute("data-doc-1938-locator"),l.querySelector("a")?.getAttribute("href")??null])})()');
+   assert.deepEqual(ls,r.locators.map(l=>[l.id,l.url.startsWith('https://')?l.url:null]));
+   assert.equal(await p.eval(q(detail)+'.querySelectorAll("[data-doc-1938-temporal-hold],[data-doc-1938-geometry-hold],[data-doc-1938-rights-hold]").length'),3);
+   if(r.kind==='territory')assert.equal(await p.eval(q(detail+' [data-doc-1938-seat]')+'.textContent'),r.seat);
+   if(r.kind==='county')assert.equal(await p.eval(q(detail+' [data-doc-1938-parent]')+'.textContent'),r.parentName);
+   assert.equal(await p.eval(q(detail)+'.querySelectorAll("input[type=checkbox],.entity-actions button").length'),0);
+   assert.equal(await p.eval("document.documentElement.scrollWidth<=innerWidth+1"),true);
+   await p.wait(active(0),'no geometry on card');
+   await visibleClick(detail+' .history-1922-source-jump');await settle();
+   assert(await p.eval(q(detail+' [data-doc-1938-locator] a')+'===document.activeElement'),'locator jump focus '+r.id);
+   if(r.id.endsWith('tinut-marea')||r.id.endsWith('judet-dorohoi')||r.id.endsWith('V02')){
+    await p.snap('hist-l4-3-card-'+r.id+'-'+width+'-'+lang+'.png');
+   }
+   cards++;locators+=ls.length;await returnTree();
+  };
+  const reps=width===1440&&lang==='ro'?expected:expected.filter(r=>r.kind==='root'||/tinut-marea$|judet-roman$|judet-dorohoi$|judet-turda$|judet-nasaud$/.test(r.id));
+  for(const r of reps)await verifyCard(r);
+  await setInput(panel+' #history-catalog-search','Dorohoi');
+  await p.wait("document.querySelectorAll('[data-documentary-1938-id]').length===3",'1938 search retains ancestors');
+  await click(panel+' .history-search-clear');
+  await p.wait("document.querySelectorAll('[data-documentary-1938-id]').length===82",'1938 search cleared');
+  await visibleClick(panel+' .history-1940-events-jump');
+  await p.wait("document.querySelector('.map-area').dataset.historyDate==='1940-09-16'&&document.querySelectorAll('[data-documentary-1940-event-id]').length===9",'1940 events separate');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1938-id],[data-institutional-navigation],[data-approximation-id],[data-rec30-id]').length"),0);
+  assert.deepEqual(await p.eval("[...document.querySelectorAll('[data-documentary-1940-event-id]')].map(e=>e.getAttribute('data-documentary-1940-event-id'))"),documentary1940Events.map(e=>e.id));
+  for(const r of documentary1940Events)await verifyCard(r);
+  await visibleClick(panel+' .history-1938-jump');
+  await p.wait("document.querySelectorAll('[data-documentary-1938-id]').length===82",'1938 restored');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1940-event-id],[data-documentary-1938-card]').length"),0);
+  await openAdvanced();await setInput(panel+' .history-exact-date input','1938-08-15');
+  await p.wait("document.querySelector('.map-area').dataset.historyDate==='1938-08-15'",'other exact date');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1938-id],[data-documentary-1940-event-id]').length"),0);
+  await openAdvanced();await click(panel+' .history-1922-jump');
+  await p.wait("document.querySelectorAll('[data-documentary-1922-id]').length===76",'1922 restore');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1938-id],[data-documentary-1940-event-id]').length"),0);
+  await openAdvanced();await click(panel+' .history-1926-jump');
+  await p.wait("document.querySelectorAll('[data-approximation-id]').length===13",'1926 restore');
+  await click(panel+' [data-approximation-id$=":dolj"] input');await p.wait(active(1),'1926 geometry');
+  await visibleClick(panel+' .history-1938-jump');await p.wait(active(0),'1926 geometry isolated');
+  await visibleClick(panel+' .history-rohgis-jump');
+  await p.wait("document.querySelectorAll('.history-rohgis-tree > .history-tree-node').length===71&&document.querySelectorAll('[data-rec30-id]').length===16",'1930/REC30 restore');
+  assert.equal(await p.eval("document.querySelectorAll('[data-documentary-1938-id],[data-documentary-1940-event-id]').length"),0);
+  await visibleClick(panel+' .history-1938-jump');
+  await p.wait("document.querySelectorAll('[data-documentary-1938-id]').length===82",'1938 before ACTUAL');
+  await visibleClick(panel+' [data-documentary-1938-id="'+documentary1938Records[0].id+'"] .history-tree-name');
+  await p.wait('!!'+q(card+' [data-documentary-1938-card]'),'card before ACTUAL');
+  await click('.module-rail button[data-module-id=administrative]');
+  await p.wait("!document.querySelector('[data-documentary-1938-card]')&&!document.querySelector('[data-documentary-perspective]')",'ACTUAL excludes new documentary views');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),'2');
+  results.push({width,lang,rows:ids.length,groups:10,events:9,cards,locators,overflow:0,status:'PASS'});
+  console.log('HIST-L4.3 PASS',width,lang,cards,'cards',locators,'locators');
+  await writeFile(join(screenshots,'hist-l4-3-results.json'),JSON.stringify(results,null,2)+'\n');
+  await p.close();
+ }
+}
+
 async function historical1922Smoke(cdp){
  const {default:projection}=await import('../../src/data/historical1922Projection.mjs');
  const expected=projection.entities,results=[];
@@ -3057,6 +3155,9 @@ try{
   await client.send('Browser.setDownloadBehavior',{
     behavior:'allow',downloadPath:screenshots,eventsEnabled:true
   });
+  if(process.env.ATLAS_HIST_L43_TARGETED==='1'){
+    await historical1938Smoke(client);
+  }else{
   await desktop(client);
   await tablet(client);
   await mobile(client);
@@ -3079,12 +3180,14 @@ try{
   await rohgis1930Smoke(client);
   await historical1926Smoke(client);
   await historical1922Smoke(client);
+  await historical1938Smoke(client);
   await historicalSupplementalSmoke(client);
   await institutionalNavigationSmoke(client);
   await historicalRefinementSmoke(client);
   await exploratoryBordersSmoke(client);
   await mobileHistoryScrollSmoke(client);
   await atlasInteropSmoke(client);
+  }
   assert.deepEqual(runtimeErrors,[],'Uncaught browser exceptions');
   console.log('Browser smoke: WEB-R3.3 acceptance 1440/900/390/360, map controls, Escape/focus, modal Tab, exports, filters, geometry reset and permalink OK.');
 }catch(err){

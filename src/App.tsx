@@ -9,7 +9,7 @@ import { EntityCardSection } from './components/EntityCardSection';
 import { AtlasInteropPanel } from './components/AtlasInteropPanel';
 import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
-import {isDocumentary1922Time} from './data/historical1922.mjs';
+import {documentaryViewKey,documentaryEntryViewKey} from './data/historical1938.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
 import {historicalMapGroups,historicalPeriodLabel,countDisplayedHistoricalEntities} from './data/historicalPresentation';
@@ -399,7 +399,7 @@ export default function App() {
   const [exploratoryRequest,setExploratoryRequest] = useState(0);
   const [exploratoryData,setExploratoryData] = useState<ExploratoryBorders>();
   const [exploratoryFailed,setExploratoryFailed] = useState(false);
-  const exploratoryTime=exploratoryBorderTime(historyTime);
+  const exploratoryTime=!documentaryViewKey(historyTime)&&exploratoryBorderTime(historyTime);
   const exploratoryActive=module==='historical'&&exploratoryEnabled&&exploratoryTime;
   const [historicalGeodataSelection,setHistoricalGeodataSelection] = useState<HistoricalGeodataSelection|null>(null);
   // Independent module geometry selections share one map without owning
@@ -495,7 +495,7 @@ export default function App() {
   const expandedSet = useMemo(()=>new Set(expanded),[expanded]);
   const currentNode=selected?nodes.get(selected) || null:null;
   const historyVisibleIds=useMemo(()=>Object.keys(historyVisible),[historyVisible]);
-  const historicalGroups=useMemo(()=>isDocumentary1922Time(historyTime)?new Map<string,HistoricalGeodataSelection[]>():historicalMapGroups(Object.values(historyVisible),
+  const historicalGroups=useMemo(()=>documentaryViewKey(historyTime)?new Map<string,HistoricalGeodataSelection[]>():historicalMapGroups(Object.values(historyVisible),
     selectedModule==='historical'?historicalGeodataSelection:null,historyTime),
     [historyVisible,selectedModule,historicalGeodataSelection,historyTime]);
   const territorialEntityCount=ready?countDisplayedHistoricalEntities(historicalGroups):0;
@@ -511,7 +511,7 @@ export default function App() {
     return ()=>media.removeEventListener('change',resize);
   },[modulePanelOpen,detailPanelOpen]);
   const historicalSourceCardActive = Boolean(historicalGeodataSelection && selectedModule==='historical' &&
-    (historicalGeodataSelection.entry.documentary1922?module==='historical'&&isDocumentary1922Time(historyTime):!isDocumentary1922Time(historyTime)));
+    (documentaryEntryViewKey(historicalGeodataSelection.entry)?module==='historical'&&documentaryEntryViewKey(historicalGeodataSelection.entry)===documentaryViewKey(historyTime):!documentaryViewKey(historyTime)));
   const historicalCardActive = historicalSourceCardActive;
   const shownCardName = historicalSourceCardActive&&historicalGeodataSelection ?
     historicalEntryNames(historicalGeodataSelection.entry)[lang] :
@@ -1005,7 +1005,7 @@ export default function App() {
     });
   }
   const chooseHistoricalGeodata=useCallback((selection:HistoricalGeodataSelection)=>{
-    if(Boolean(selection.entry.documentary1922)!==isDocumentary1922Time(historyTime))return;
+    if(documentaryEntryViewKey(selection.entry)!==documentaryViewKey(historyTime))return;
     saveHistoricalDrawerScroll();
     setHistoricalChoice(null);
     setHistoryGeometryError(null);
@@ -1076,7 +1076,7 @@ export default function App() {
     first.focus();
   },[cardChildrenPage,selected,drawer,detailPanelOpen]);
   function toggleModulePanel(id:ModuleId){
-    if(id!=='historical'&&historicalGeodataSelection?.entry.documentary1922){
+    if(id!=='historical'&&documentaryEntryViewKey(historicalGeodataSelection?.entry)){
       setHistoricalGeodataSelection(null);
       if(selectedModule==='historical'){setSelectedModule(null);setDetailPanelOpen(false);}
     }
@@ -1462,7 +1462,7 @@ export default function App() {
   </section>;
 
   function changeHistoricalPerspective(next:TemporalQuery){
-    if(isDocumentary1922Time(next)!==isDocumentary1922Time(historyTime)){
+    if(documentaryViewKey(next)!==documentaryViewKey(historyTime)){
       if(historicalGeodataSelection){
         setHistoricalGeodataSelection(null);setHistoricalChoice(null);setHistoryGeometryError(null);
         if(selectedModule==='historical'){setSelectedModule(null);setDetailPanelOpen(false);if(drawer==='detail')setDrawer(null);}
@@ -1897,7 +1897,7 @@ export default function App() {
       <div className="atlas-tools-footer">
         <button type="button" className="atlas-tools-about-link atlas-interop-trigger" aria-expanded={toolSection==='interop'} aria-controls="atlas-section-interop" onClick={()=>toggleToolSection('interop')}>⌕ {lang==='ro'?'Căutare globală și comparație':'Global search and comparison'}</button>
         {toolSection==='interop'&&<div id="atlas-section-interop" className="atlas-tools-content"><AtlasInteropPanel catalog={catalog} lang={lang} query={interopQuery} onQuery={setInteropQuery}
-          onActual={openInteropActual} onHistorical={openInteropHistorical} context={selectedModule==='historical'&&historicalGeodataSelection&&!historicalGeodataSelection.entry.documentary1922?{module:'historical',id:historicalGeodataSelection.entry.id}:selectedModule==='administrative'&&selected?{module:'administrative',id:selected}:null} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
+          onActual={openInteropActual} onHistorical={openInteropHistorical} context={selectedModule==='historical'&&historicalGeodataSelection&&!documentaryEntryViewKey(historicalGeodataSelection.entry)?{module:'historical',id:historicalGeodataSelection.entry.id}:selectedModule==='administrative'&&selected?{module:'administrative',id:selected}:null} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
           shown={compareShown} onShown={setCompareShown} opacity={compareOpacity} onOpacity={setCompareOpacity} onFit={fitComparison}/></div>}
         <button type="button" className="atlas-tools-about-link" aria-expanded={toolSection==='about'}
           aria-controls="atlas-section-about" onClick={()=>toggleToolSection('about')}>

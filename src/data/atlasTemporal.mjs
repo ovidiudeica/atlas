@@ -45,6 +45,7 @@ export function evidenceMatches(interval,q){
 // day to be within every interpretation of both bounded endpoints.
 export function sourceTemporalStatus(entry,q){
  // Documentary 1922 is an annual attestation, not a validity interval.
+ if(entry?.documentary1938){const date=entry.documentary1938.scope==='1938'?'1938-08-14':entry.documentary1938.scope==='1940-events'?'1940-09-16':null;return date&&q.mode==='date'&&q.date===date&&q.year===Number(date.slice(0,4))?'match':'outside';}
  if(entry?.documentary1922)return entry.documentary1922.attestation_year===1922&&q.mode==='year'&&q.year===1922?'match':'outside';
  // Reuse is a year-only display permission, not a source validity interval.
  if(entry?.approximate1926)return entry.approximate1926.perspectiveYear===1926&&q.mode==='year'&&q.year===1926?'match':'outside';
