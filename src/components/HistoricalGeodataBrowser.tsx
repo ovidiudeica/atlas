@@ -2,6 +2,8 @@ import {Fragment,lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} fr
 import type {Dispatch,SetStateAction} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {HistoricalDocumentary1922Tree,HistoricalDocumentary1922Card} from './HistoricalDocumentary1922';
+import {HistoricalDocumentary1938Tree,HistoricalDocumentary1938Card} from './HistoricalDocumentary1938';
+import {documentaryViewKey,documentaryEntryViewKey,toDocumentary1938Entry,isDocumentary1938Time,isDocumentary1940EventsTime} from '../data/historical1938.mjs';
 import {documentary1922AtTime,isDocumentary1922Time,toDocumentary1922Entry} from '../data/historical1922.mjs';
 import {foldHistoricalSearch,matchesRohgisSearch} from '../data/historicalSearch.mjs';
 import {institutionForVersion,resolveInstitutionalIdentityQuery} from '../data/historicalConsolidatedInstitutions.mjs';
@@ -210,6 +212,8 @@ export function HistoricalGeodataBrowser({
  const approximationRecords=useMemo(()=>approximate1926Entries(rohgis),[rohgis]);
  const shownApproximations=time.mode==='year'&&year===1926?approximationRecords.filter(({entry})=>!term||foldedSearch(entry.displayName.ro).includes(term)||foldedSearch(entry.id).includes(term)).sort((a,b)=>compareRohgisNames(a.version,b.version)):[];
  const documentary1922=isDocumentary1922Time(time);
+ const documentary1938=isDocumentary1938Time(time),documentary1940=isDocumentary1940EventsTime(time);
+ const documentaryOnly=Boolean(documentaryViewKey(time));
  const shownDocumentary1922=documentary1922AtTime(time).filter(e=>!term||foldedSearch([e.name,e.nameEn,e.id,e.source_group,e.reportedSeat.name,e.reportedSeat.mapName,'1922'].join(' ')).includes(term));
  const rec30=rec30AtTime(time).filter(f=>!term||foldedSearch(f.subject+' '+f.plasa+' '+f.countyLabel+' '+f.countyEntityId).includes(term));
  function chooseApproximation(record:ApproximationRecord){
@@ -447,6 +451,12 @@ export function HistoricalGeodataBrowser({
          <button type="button" className="history-1926-jump" onClick={()=>{setQuery('');setPerspective(temporalQuery('year',1926));setYearDraft('1926');}}>
            {lang==='ro'?'1926 · Aproximări':'1926 · Approximations'}
          </button>
+         <button type="button" className="history-1938-jump" onClick={()=>{setQuery('');setPerspective(temporalQuery('date',1938,'1938-08-14'));setYearDraft('1938');}}>
+           {lang==='ro'?'1938 · Normativă':'1938 · Normative'}<span className="sr-only"> · 14.08.1938</span>
+         </button>
+         <button type="button" className="history-1940-events-jump" onClick={()=>{setQuery('');setPerspective(temporalQuery('date',1940,'1940-09-16'));setYearDraft('1940');}}>
+           {lang==='ro'?'1940 · Evenimente':'1940 · Events'}<span className="sr-only"> · 16.09.1940</span>
+         </button>
        </div>}
        <p className="history-documentary-label" role="status" data-temporal-context={time.mode}>{time.mode==='all'?(lang==='ro'?'Toate versiunile; relații istorice în fișe, fără părinte temporal proiectat.':'All versions; historical relationships in records, no projected temporal parent.'):time.mode==='date'?(lang==='ro'?'Data selectată: ':'Selected date: ')+time.date:documentary1922?(lang==='ro'?'Atestare documentară anuală: ':'Annual documentary attestation: ')+year:(lang==='ro'?'Suprapunere cu anul calendaristic: ':'Calendar-year overlap: ')+year}</p>
      </details>
@@ -466,6 +476,8 @@ export function HistoricalGeodataBrowser({
    {busy&&<p className="history-catalog-loading" role="status">{t.loadGeom}</p>}
    {catalogueReady&&documentary1922&&<HistoricalDocumentary1922Tree records={shownDocumentary1922} lang={lang} selectedId={selectedId}
      onChoose={record=>onSelect({entry:toDocumentary1922Entry(record),documentaryType:'county_judet'})}/>}
+   {catalogueReady&&(documentary1938||documentary1940)&&<HistoricalDocumentary1938Tree lang={lang} selectedId={selectedId} query={query} eventsOnly={documentary1940}
+     onChoose={record=>onSelect({entry:toDocumentary1938Entry(record),documentaryType:record.kind==='county'?'county_judet':record.kind==='territory'?'tinut':record.kind==='root'?'kingdom':undefined})}/>}
    {catalogueReady&&time.mode==='year'&&year===1926&&<details className="history-geodata-category history-1926-preview" data-approximate-perspective="1926" open>
      <summary>{lang==='ro'?'1926 · aproximări geometrice documentate':'1926 · documented geometric approximations'} · {shownApproximations.length}/13</summary>
      <p className="source-caveat">{lang==='ro'?'Grup editorial, nu ierarhie administrativă certificată. 13 din 71 de județe-sursă: geometrii RoHGIS 1930 reutilizate aproximativ. Existența și apartenența în 1926 nu sunt deduse din geometrie.':'Editorial group, not a certified administrative hierarchy. 13 of 71 source counties: 1930 RoHGIS geometries reused approximately. Existence and membership in 1926 are not inferred from geometry.'}</p>
@@ -484,9 +496,9 @@ export function HistoricalGeodataBrowser({
        <a href={'https://bibgtkneamt.ebibliophil.ro/d.php?l=bjn_recensamant-1930-vol-2-pdf-jwg553k9#page='+f.pdfPage} target="_blank" rel="noopener noreferrer">REC30 II · p. {f.printedPage} / PDF {f.pdfPage} · {lang==='ro'?'rând':'row'} {f.row}</a>
        <details><summary>{lang==='ro'?'Nota sursei':'Source note (RO)'}</summary><p>{f.sourceNote}</p></details></li>)}</ul>
    </details>}
-    {catalogueReady&&!documentary1922&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} configurationJump={configurationJump} onConfigurationJumpHandled={handleConfigurationJump} opened={opened} setOpened={setOpened} onInstitutionQuery={setQuery} onTime={setPerspective} sourceAlias={sourceAlias}
+    {catalogueReady&&!documentaryOnly&&<Suspense fallback={<p className="history-catalog-loading" role="status">{t.loading}</p>}><HistoricalInstitutionalNavigation time={time} lang={lang} query={query} entries={institutionalEntries} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onSelect={selectInstitutionalVersion} onToggle={toggleInstitutionalVersion} showRohgis={hasRohgisMatch} configurationJump={configurationJump} onConfigurationJumpHandled={handleConfigurationJump} opened={opened} setOpened={setOpened} onInstitutionQuery={setQuery} onTime={setPerspective} sourceAlias={sourceAlias}
        onSelectDocumentary={onSelect} documentaryRecords={documentaryRecords} qualifiedEvidence={qualifiedEvidence} supplementalMatches={shownApproximations.length>0||rec30.length>0} rohgisTree={renderRohgisTree}/></Suspense>}
-   {catalogueReady&&!documentary1922&&<details className="history-catalog-method history-temporal-timeline">
+   {catalogueReady&&!documentaryOnly&&<details className="history-catalog-method history-temporal-timeline">
      <summary>{lang==='ro'?'Cronologia dovezilor':'Evidence timeline'} · {timeline.length}</summary>
      <p>{lang==='ro'?'Începutul și sfârșitul dovezii, nu evenimente de înființare, desființare sau transfer certificate.':'Evidence starts and ends, not certified establishment, dissolution or transfer events.'}</p>
      <ul>{timeline.map(marker=><li key={marker.id}>{marker.date} · {marker.kind==='evidence_window_start'?(lang==='ro'?'început':'start'):(lang==='ro'?'sfârșit':'end')} · {historicalGroupName(marker.relationship.childSourceGroup,lang,documentaryRecords.get(marker.relationship.childSourceGroup)?.names)} → {historicalGroupName(marker.relationship.parentSourceGroup,lang,documentaryRecords.get(marker.relationship.parentSourceGroup)?.names)}</li>)}</ul>
@@ -521,6 +533,7 @@ export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRela
  onRetryGeometry:()=>void;
 }){
  const {entry}=selection,t=labels[lang];
+ if(entry.documentary1938)return documentaryEntryViewKey(entry)===documentaryViewKey(time)?<HistoricalDocumentary1938Card record={entry.documentary1938} lang={lang}/>:null;
  if(entry.documentary1922)return isDocumentary1922Time(time)?<HistoricalDocumentary1922Card record={entry.documentary1922} lang={lang}/>:null;
  const approx=entry.approximate1926;
  const sameTime=selection.evidenceTimeKey===temporalKey(time);
