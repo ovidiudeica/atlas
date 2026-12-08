@@ -2838,6 +2838,91 @@ async function atlasInteropSmoke(cdp){
 }
 
 
+async function historicalL5Smoke(cdp){
+ const {l5Catalog,l5Perspectives,l5Names,l5Relations,l5Locator,l5Tree}=await import('../../src/data/historicalL5.mjs');
+ const result=[];
+ for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
+  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang='+lang),panel=mobile?'.drawer-tree':'.tree-sidebar',card=mobile?'.drawer-detail':'.detail-sidebar';
+  const q=s=>'document.querySelector('+JSON.stringify(s)+')',sel=panel+' [data-l5-perspective-selector]';
+  const click=async s=>p.eval('(()=>{const e='+q(s)+';if(!e)throw Error("Missing "+'+JSON.stringify(s)+');for(let a=e.parentElement;a;a=a.parentElement)if(a.tagName==="DETAILS")a.open=true;e.scrollIntoView({block:"center"});if(!e.checkVisibility())throw Error("Hidden "+'+JSON.stringify(s)+');e.click()})()');
+  const settle=()=>p.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  const active=n=>"document.querySelector('.map-area')?.dataset.historyActiveAssets==='"+n+"'";
+  const ensureTree=async()=>{if(!await p.eval('Boolean('+q(panel)+'?.checkVisibility())')){await p.eval(q('.module-rail button[data-module-id=historical]')+'.click()');await p.wait('Boolean('+q(panel)+'?.checkVisibility())','historical panel visible');}await p.wait('!!'+q(sel),'L5 selector present');if(!await p.eval('Boolean('+q(sel)+'?.checkVisibility())')){await p.eval('(()=>{const e='+q(sel)+';for(let a=e.parentElement;a;a=a.parentElement)if(a.tagName==="DETAILS")a.open=true;})()');}await p.wait('Boolean('+q(sel)+'?.checkVisibility())','L5 selector visible');};
+  const choose=async id=>{await ensureTree();await p.eval('(()=>{const e='+q(sel)+';e.value='+JSON.stringify(id)+';e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+   await p.wait("document.querySelector('.map-area')?.dataset.l5Perspective==="+JSON.stringify('l5:'+id),'exact L5 '+id);await p.wait('!!'+q(panel+' [data-l5-perspective="'+id+'"]'),'tree '+id);await settle();};
+  const readRows=()=>p.eval('[...document.querySelectorAll('+JSON.stringify(panel+' [data-l5-version-id]')+')].map(e=>[e.dataset.l5VersionId,e.dataset.l5Verdict,!!e.querySelector("input[type=checkbox]")])');
+  const counts={width,lang,perspectives:0,cards:0,relations:0,geometryUses:0,documentary:0,rec1948:0,checks:0};
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'L5 map ready');
+  await ensureTree(); const actualBefore=await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount");
+  assert.equal(await p.eval(q(sel)+'.options.length'),21);
+  const exhaustive=width===1440&&lang==='ro';
+  for(const ref of l5Perspectives){
+   await choose(ref.id);await p.wait(active(0),'no geometry carryover '+ref.id);
+   const rows=l5Catalog.versions.filter(r=>r.perspectiveId===ref.id);
+   const observed=await readRows();
+   assert.deepEqual(observed.sort((a,b)=>a[0].localeCompare(b[0])),rows.map(r=>[r.id,r.geometryVerdict,!!r.geometryUse]).sort((a,b)=>a[0].localeCompare(b[0])),ref.id);
+   assert.equal(await p.eval("document.querySelectorAll('[data-institutional-navigation],[data-approximation-id],[data-documentary-1938-id],[data-documentary-1940-event-id]').length"),0);
+   assert.equal(await p.eval("document.documentElement.scrollWidth<=innerWidth+1"),true);
+   counts.perspectives++;
+   const sample=exhaustive?rows:[...new Set([rows.find(r=>r.geometryUse),rows.find(r=>!r.geometryUse),rows.find(r=>r.kind==='control_circumscription'),rows.find(r=>r.kind==='province')].filter(Boolean))];
+   if(['1942-jan22','1945-may01','1948-jan25','1950-sep08','1940-sep22'].includes(ref.id)){
+    await p.snap('hist-l5-tree-'+ref.id+'-'+width+'-'+lang+'.png');
+   }
+   for(const r of sample){
+    await ensureTree();
+    const row=panel+' [data-l5-version-id="'+r.id+'"]',detail=card+' [data-l5-card="'+r.id+'"]';
+    if(r.geometryUse){
+     await click(row+' input[type=checkbox]');await p.wait(active(1),'checkbox geometry '+r.id);
+     assert(await p.eval("!!document.querySelector('[data-l5-map-credit]')"));
+    }
+    await click(row+' button.history-tree-name');await p.wait('!!'+q(detail),'L5 card '+r.id);
+    await settle();
+    assert.equal(await p.eval(q(detail+' h3')+'.textContent'),l5Names(r)[lang]);
+    assert.equal(await p.eval(q(detail+' [data-l5-geometry-status]')+'.dataset.l5GeometryStatus'),r.geometryVerdict);
+    assert.equal(await p.eval(q(detail+' [data-l5-locator]')+'.dataset.l5Locator'),r.documentaryLocatorId);
+    assert((await p.eval(q(detail+' [data-l5-locator]')+'.textContent')).includes(l5Locator(r.documentaryLocatorId).literal));
+    const rels=l5Relations(r.id);
+    assert.deepEqual(await p.eval('[...'+q(detail)+'.querySelectorAll("[data-l5-relation]")].map(e=>e.dataset.l5Relation)'),rels.map(x=>x.kind));
+    counts.relations+=rels.length;
+    if(r.censusLocator){assert((await p.eval(q(detail+' [data-l5-rec1948]')+'.textContent')).includes('PDF '+r.censusLocator.pdfPage));counts.rec1948++;}
+    if(r.geometryUse){
+     assert((await p.eval(q(detail+' [data-l5-individual-warning]')+'.textContent')).includes(r.geometryUse.warning));
+     assert.match(await p.eval(q(detail+' [data-l5-attribution]')+'.textContent'),/RoHGIS.*CC BY 4\.0/);
+     await p.wait(active(1),'card active '+r.id);counts.geometryUses++;
+    }else{
+     assert.equal(await p.eval('!!'+q(detail+' [data-l5-attribution]')),false);
+     await p.wait(active(0),'documentary no geometry '+r.id);counts.documentary++;
+    }
+    assert.equal(await p.eval("document.documentElement.scrollWidth<=innerWidth+1"),true);
+    if(!exhaustive||['Dâmbovița','Cluj','Transnistria','Vârteșcoiu','Câmpulung','Stalin'].includes(r.name))await p.snap('hist-l5-card-'+r.id+'-'+width+'-'+lang+'.png');
+    counts.cards++;
+    // Clear both checked geometry and card, re-enter exact perspective from another explicit reference.
+    if(r.geometryUse){
+     await ensureTree();await click(row+' input[type=checkbox]');
+     const other=l5Perspectives.find(x=>x.id!==ref.id&&x.geometryCount===0);
+     await choose(other.id);await p.wait(active(0),'geometry cleared on date change');
+     await choose(ref.id);
+    }
+    if(exhaustive&&counts.cards%25===0){console.log('HIST-L5 partial',JSON.stringify(counts));await writeFile(join(screenshots,'historicalL5-progress.json'),JSON.stringify([...result,counts],null,2));}
+   }
+  }
+  await choose('1945-may01');
+  const geom=l5Catalog.versions.find(x=>x.perspectiveId==='1945-may01'&&x.geometryUse);
+  await click(panel+' [data-l5-version-id="'+geom.id+'"] input[type=checkbox]');await p.wait(active(1),'reset geometry setup');
+  await p.eval(q('.map-reset-global')+'.click()');await p.wait(active(0),'global reset L5');
+  await choose('1942-jan22');
+  const first=l5Catalog.versions.find(x=>x.perspectiveId==='1942-jan22'&&x.geometryUse);
+  await p.eval('(()=>{const e='+q(panel+' [data-l5-version-id="'+first.id+'"] input[type=checkbox]')+';e.click();const s='+q(sel)+';s.value="1948-jan25";s.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await p.wait("document.querySelector('.map-area').dataset.l5Perspective==='l5:1948-jan25'",'rapid change');await pause(700);await p.wait(active(0),'late geometry blocked');
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),actualBefore);
+  counts.checks=3;
+  result.push(counts);await writeFile(join(screenshots,'historicalL5-progress.json'),JSON.stringify(result,null,2));console.log('HIST-L5 viewport PASS',JSON.stringify(counts));await p.close();
+ }
+ assert.equal(result[0].cards,389);assert.equal(result[0].relations,380);assert.equal(result[0].geometryUses,60);assert.equal(result[0].documentary,329);assert.equal(result[0].rec1948,58);
+ await writeFile(join(screenshots,'historicalL5-terminal.json'),JSON.stringify({status:'PASS',result},null,2));
+ console.log('HIST-L5.5.RUNTIME.QA PASS');
+}
+
 async function historical1938Smoke(cdp){
  const {documentary1938Records,documentary1938Groups,documentary1940Events,documentary1938Names}=await import('../../src/data/historical1938.mjs');
  const expected=documentary1938Records,results=[];
@@ -3155,9 +3240,12 @@ try{
   await client.send('Browser.setDownloadBehavior',{
     behavior:'allow',downloadPath:screenshots,eventsEnabled:true
   });
-  if(process.env.ATLAS_HIST_L43_TARGETED==='1'){
+  if(process.env.ATLAS_HIST_L5_TARGETED==='1'){
+    await historicalL5Smoke(client);
+  }else if(process.env.ATLAS_HIST_L43_TARGETED==='1'){
     await historical1938Smoke(client);
   }else{
+  await historicalL5Smoke(client);
   await desktop(client);
   await tablet(client);
   await mobile(client);

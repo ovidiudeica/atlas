@@ -9,6 +9,7 @@ import { EntityCardSection } from './components/EntityCardSection';
 import { AtlasInteropPanel } from './components/AtlasInteropPanel';
 import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
+import {l5ViewKey} from './data/historicalL5.mjs';
 import {documentaryViewKey,documentaryEntryViewKey} from './data/historical1938.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
@@ -385,6 +386,7 @@ export default function App() {
   // HIST-OHM-CORE: the only active historical source is OpenHistoricalMap.
   const [historyTime,setHistoryTime] = useState<TemporalQuery>(DEFAULT_TEMPORAL_QUERY);
   const historyYear=historyTime.year;
+  const historyTimeRef=useRef(historyTime);historyTimeRef.current=historyTime;
   const historyYearOnly=historyTime.mode!=='all';
   const [historyVisible,setHistoryVisible] = useState<Record<string,HistoricalGeodataSelection>>({});
   const historicalMapSelectionsRef=useRef(new Map<string,HistoricalGeodataSelection[]>());
@@ -495,9 +497,9 @@ export default function App() {
   const expandedSet = useMemo(()=>new Set(expanded),[expanded]);
   const currentNode=selected?nodes.get(selected) || null:null;
   const historyVisibleIds=useMemo(()=>Object.keys(historyVisible),[historyVisible]);
-  const historicalGroups=useMemo(()=>documentaryViewKey(historyTime)?new Map<string,HistoricalGeodataSelection[]>():historicalMapGroups(Object.values(historyVisible),
+  const historicalGroups=useMemo(()=>(l5ViewKey(historyTime)?module!=='historical':Boolean(documentaryViewKey(historyTime)))?new Map<string,HistoricalGeodataSelection[]>():historicalMapGroups(Object.values(historyVisible),
     selectedModule==='historical'?historicalGeodataSelection:null,historyTime),
-    [historyVisible,selectedModule,historicalGeodataSelection,historyTime]);
+    [historyVisible,selectedModule,historicalGeodataSelection,historyTime,module]);
   const territorialEntityCount=ready?countDisplayedHistoricalEntities(historicalGroups):0;
   const exploratoryBorderCount=ready&&exploratoryActive?exploratoryData?.entries.length??0:0;
   const historicalOptions=historicalChoice?historicalGroups.get(historicalChoice):undefined;
@@ -924,7 +926,7 @@ export default function App() {
         atlasHistoricalSourceId:record.entry.id,
         atlasHistoricalGeometryId:geometryId,
         atlasHistoricalSelected:Boolean(selected),
-        atlasHistoricalApproximate:Boolean(record.entry.approximate1926)
+        atlasHistoricalApproximate:Boolean(record.entry.approximate1926||record.entry.historicalL5?.geometryUse)
       }};
     });
     source.setData({type:'FeatureCollection',features});
@@ -998,6 +1000,7 @@ export default function App() {
     setHistoryVisible(previous=>{
       const next={...previous};
       for(const change of changes){
+        if(change.entry.historicalL5&&(!sourceMatches(change.entry,historyTimeRef.current)||!change.entry.historicalL5.geometryUse))continue;
         if(show&&change.feature)next[change.entry.id]={entry:change.entry,feature:change.feature};
         if(!show)delete next[change.entry.id];
       }
@@ -1463,6 +1466,7 @@ export default function App() {
 
   function changeHistoricalPerspective(next:TemporalQuery){
     if(documentaryViewKey(next)!==documentaryViewKey(historyTime)){
+      if(l5ViewKey(next)||l5ViewKey(historyTime))setHistoryVisible(old=>Object.fromEntries(Object.entries(old).filter(([,v])=>!v.entry.historicalL5)));
       if(historicalGeodataSelection){
         setHistoricalGeodataSelection(null);setHistoricalChoice(null);setHistoryGeometryError(null);
         if(selectedModule==='historical'){setSelectedModule(null);setDetailPanelOpen(false);if(drawer==='detail')setDrawer(null);}
@@ -2002,6 +2006,7 @@ export default function App() {
         data-history-checked-count={historyVisibleIds.length}
         data-history-distinct-assets={new Set(Object.values(historyVisible).map(r=>r.entry.geometryId)).size}
         data-comparison-assets={compareShown?comparisonOverlay(...compareSlots).filter(Boolean).length:0} data-history-year={historyYear} data-history-mode={historyTime.mode} data-history-date={historyTime.date??''}
+        data-l5-perspective={l5ViewKey(historyTime)??''}
         data-history-active-assets={ready?historicalGroups.size:0}
         data-history-territorial-entities={territorialEntityCount}
         data-exploratory-border-count={exploratoryBorderCount}
@@ -2010,6 +2015,7 @@ export default function App() {
         if(event.target instanceof Element && event.target.closest('.maplibregl-canvas-container'))closeModulePanel();
       }}>
         <div className="map-canvas" ref={mapEl} aria-label="Territorial map" />
+        {ready&&l5ViewKey(historyTime)&&historicalGroups.size>0&&<div className="history-l5-map-credit" data-l5-map-credit><a href="https://rohgis.ro/geografic/" target="_blank" rel="noopener noreferrer">RoHGIS · A. Nacu, C. Buterez · 1930</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · {lang==='ro'?'Aproximare':'Approximation'}</div>}
         {!rootsLoaded&&catalog.length>0&&<span className="map-boot-status" role="status">{t.loadingGeom}</span>}
         <div className="map-action-stack">
           <button ref={toolsOpenerRef} type="button" className="atlas-tools-toggle"
