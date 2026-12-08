@@ -2838,6 +2838,80 @@ async function atlasInteropSmoke(cdp){
 }
 
 
+async function historicalL6Smoke(cdp){
+ const {l6Catalog,l6Perspectives,l6Time,l6AtTime,l6Locator,l6EventsAt}=await import('../../src/data/historicalL6.mjs');
+ const result=[];
+ for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
+  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang='+lang),panel=mobile?'.drawer-tree':'.tree-sidebar',card=mobile?'.drawer-detail':'.detail-sidebar';
+  const q=s=>'document.querySelector('+JSON.stringify(s)+')',sel=panel+' [data-l6-perspective-selector]';
+  const click=async s=>p.eval('(()=>{const e='+q(s)+';if(!e)throw Error("Missing "+'+JSON.stringify(s)+');for(let a=e.parentElement;a;a=a.parentElement)if(a.tagName==="DETAILS")a.open=true;e.scrollIntoView({block:"center"});if(!e.checkVisibility())throw Error("Hidden "+'+JSON.stringify(s)+');e.click()})()');
+  const settle=()=>p.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  const ensureTree=async()=>{if(!await p.eval('Boolean('+q(panel+' #history-catalog-search')+'?.checkVisibility())')){await p.eval(q('.module-rail button[data-module-id=historical]')+'.click()');await p.wait('Boolean('+q(panel+' #history-catalog-search')+'?.checkVisibility())','history panel visible');}if(!await p.eval('Boolean('+q(sel)+'?.checkVisibility())')){await p.eval('(()=>{const d='+q(panel+' .history-advanced-controls')+';if(d&&!d.open)d.querySelector("summary").click();})()');await p.wait('Boolean('+q(sel)+'?.checkVisibility())','L6 selector in expanded controls');}};
+  const choose=async id=>{await ensureTree();const select=id==='p1950'?panel+' [data-l5-perspective-selector]':sel;const value=id==='p1950'?'1950-sep08':id;await p.eval('(()=>{const e='+q(select)+';e.value='+JSON.stringify(value)+';e.dispatchEvent(new Event("change",{bubbles:true}));})()');await p.wait('!!'+q(panel+' [data-l6-perspective="'+id+'"]'),'L6 tree '+id);await settle();};
+  const activeZero=()=>p.wait("document.querySelector('.map-area')?.dataset.historyActiveAssets==='0'",'zero history assets');
+  const counts={width,lang,perspectives:0,rows:0,cards:0,events:0,searches:0,overflow:[],selectorOptions:0,geometry:0};
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'L6 map ready');
+  await p.eval(q('.module-rail button[data-module-id=historical]')+'.click()');
+  await p.wait('!!'+q(sel),'initial L6 selector mounted');
+  assert.equal(await p.eval('Boolean('+q(sel)+'?.checkVisibility())'),false,'initial L6 selector must not consume vertical layout');
+
+  await ensureTree();const actualBefore=await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount");
+  counts.selectorOptions=await p.eval(q(sel)+'.options.length');assert.equal(counts.selectorOptions,9);assert.equal(await p.eval('[...'+q(sel)+'.options].some(o=>o.value==="p1950")'),false);
+  for(const ref of l6Perspectives){
+   await choose(ref.id);await activeZero();
+   const t=l6Time(ref.id),rows=l6AtTime(t),tree=panel+' [data-l6-perspective="'+ref.id+'"]';
+   const observed=await p.eval('[...document.querySelectorAll('+JSON.stringify(tree+' [data-l6-version-id]')+')].map(e=>[e.dataset.l6VersionId,e.dataset.l6Status,!!e.querySelector("input[type=checkbox]")])');
+   assert.deepEqual(observed.sort((a,b)=>a[0].localeCompare(b[0])),rows.map(r=>[r.id,r.presentationGroup,false]).sort((a,b)=>a[0].localeCompare(b[0])),ref.id);
+   assert.equal(await p.eval('document.querySelectorAll('+JSON.stringify(tree+' [data-l6-event]')+').length'),l6EventsAt(ref.id).length);
+   assert.equal(await p.eval("document.querySelectorAll('[data-institutional-navigation],[data-approximation-id],[data-documentary-1938-id],[data-documentary-1940-event-id]').length"),0);
+   if(ref.id==='p1950')assert.equal(await p.eval('document.querySelectorAll('+JSON.stringify(panel+' [data-l5-version-id]')+').length'),28);
+   else assert.equal(await p.eval('document.querySelectorAll('+JSON.stringify(panel+' [data-l5-version-id]')+').length'),0);
+   const gs=await p.eval('[...document.querySelectorAll('+JSON.stringify(tree+' [data-l6-group]')+')].map(e=>e.dataset.l6Group)');assert.equal(gs.length,new Set(gs).size,'duplicate status group '+ref.id);
+   if(ref.id==='p1956'){const summaries=await p.eval('[...document.querySelectorAll('+JSON.stringify(tree+' summary')+')].map(e=>e.textContent)');for(const name of lang==='ro'?['Raioane teritoriale','Orașe regionale','Raioane urbane']:['Territorial raions','Regional cities','Urban districts'])assert(summaries.some(x=>x.includes(name)),name);}
+   const measure=await p.eval('({width:innerWidth,scroll:document.documentElement.scrollWidth,tree:document.querySelector('+JSON.stringify(tree)+').getBoundingClientRect().width})');
+   if(measure.scroll>width+1)counts.overflow.push({id:ref.id,...measure});
+   assert.equal(measure.scroll<=width+1,true,'horizontal overflow '+ref.id);
+   // Keep viewport screenshot and representative expanded candidate group.
+   await p.eval('(()=>{const e='+q(tree)+';e.scrollIntoView({block:"start"});const d=e.querySelector("details");if(d)d.open=true;})()');
+   await p.snap('hist-l6-tree-'+ref.id+'-'+width+'-'+lang+'.png');
+   counts.perspectives++;counts.rows+=rows.length;counts.events+=l6EventsAt(ref.id).length;
+   const sample=[...new Set([rows.find(x=>x.kind==='region'),rows.find(x=>x.kind==='territorial_raion'),rows.find(x=>x.kind==='regional_city'),rows.find(x=>x.kind==='republican_city'),rows.find(x=>x.kind==='urban_raion'),rows.find(x=>x.presentationGroup==='REJECTED_HISTORICAL_HYPOTHESIS'),rows.find(x=>x.presentationGroup==='DOCUMENTARY_EVENTS'),rows.find(x=>x.geometryVerdict==='CONDITIONAL'&&x.name==='Argeș'),rows.find(x=>x.geometryVerdict==='CONDITIONAL'&&x.name==='Oltenia'),rows[0]].filter(Boolean))];
+   for(const r of sample){
+    await ensureTree();const row=tree+' [data-l6-version-id="'+r.id+'"]',detail=card+' [data-l6-card="'+r.id+'"]';
+    await click(row+' button');await p.wait('!!'+q(detail),'L6 card '+r.id);await settle();
+    assert.equal(await p.eval(q(detail+' h3')+'.textContent'),r.displayName[lang]);
+    assert.equal(await p.eval(q(detail+' [data-l6-card-status]')+'.dataset.l6CardStatus'),r.presentationGroup);
+    assert.equal(await p.eval(q(detail+' [data-l6-locator]')+'.dataset.l6Locator'),r.documentaryLocatorId);
+    assert.equal(await p.eval(q(detail+' [data-l6-locator]')+'.textContent'),l6Locator(r.documentaryLocatorId).literal);
+    await activeZero();
+    if(r.geometryVerdict==='CONDITIONAL'){
+     assert.match(await p.eval(q(detail+' [data-l6-attribution]')+'.textContent'),/REGIS.*CC BY-NC 4\.0/);
+     if(['Argeș','Oltenia'].includes(r.name))assert.match(await p.eval(q(detail+' [data-l6-strachinesti]')+'.textContent'),/Străchinești/);
+    }
+    await p.snap('hist-l6-card-'+r.id+'-'+width+'-'+lang+'.png');counts.cards++;
+   }
+   // Search one entity via React input setter, verify filtering and restore.
+   await ensureTree();
+   if(rows.length){
+    const r=rows[0],input=panel+' #history-catalog-search';
+    const set=async value=>p.eval('(()=>{const e='+q(input)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(value)+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+    await set(r.id);await p.wait('!!'+q(tree+' [data-l6-version-id="'+r.id+'"]'),'search result '+r.id);await settle();
+    assert(await p.eval('document.querySelectorAll('+JSON.stringify(tree+' [data-l6-version-id]')+').length')<=rows.length);
+    await set('zzzz-no-such-l6');await p.wait('document.querySelectorAll('+JSON.stringify(tree+' [data-l6-version-id]')+').length===0','empty search');
+    await set('');await p.wait('document.querySelectorAll('+JSON.stringify(tree+' [data-l6-version-id]')+').length==='+rows.length,'restore search');
+    counts.searches++;
+   }
+   console.log('HIST-L6 reference PASS',width,lang,ref.id,rows.length,counts.cards);
+   await writeFile(join(screenshots,'historicalL6-progress.json'),JSON.stringify([...result,counts],null,2));
+  }
+  await choose('p1960');await choose('p1966');await activeZero();
+  assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),actualBefore);
+  counts.geometry=0;result.push(counts);await writeFile(join(screenshots,'historicalL6-progress.json'),JSON.stringify(result,null,2));console.log('HIST-L6 viewport PASS',JSON.stringify(counts));await p.close();
+ }
+ await writeFile(join(screenshots,'historicalL6-terminal.json'),JSON.stringify({status:'PASS',result},null,2));console.log('HIST-L6.5.RUNTIME.QA PASS');
+}
+
+
 async function historicalL5Smoke(cdp){
  const {l5Catalog,l5Perspectives,l5Names,l5Relations,l5Locator,l5Tree}=await import('../../src/data/historicalL5.mjs');
  const result=[];
@@ -3245,6 +3319,7 @@ try{
   }else if(process.env.ATLAS_HIST_L43_TARGETED==='1'){
     await historical1938Smoke(client);
   }else{
+  await historicalL6Smoke(client);
   await historicalL5Smoke(client);
   await desktop(client);
   await tablet(client);
