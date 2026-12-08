@@ -54,7 +54,7 @@ export function HistoricalL5Tree({lang,time,query,selectedId,visibleIds,busy,onC
  <h3>{title(p,lang)}</h3><p className="source-caveat">{sourceNote}</p>
  <p className="history-documentary-label">{p.versionCount} {ro?'versiuni':'versions'} · {p.geometryCount} {ro?'aproximări':'approximations'} · {p.documentaryCount} {ro?'documentare':'documentary'}</p>
  {p.id==='1948-jan25'&&<p className="source-caveat">{ro?'58 de rubrici județene; fără geometrie admisă sau părinte administrativ dedus.':'58 county rubrics; no admitted geometry or inferred administrative parent.'}</p>}
- {p.id==='1950-sep08'&&<p className="source-caveat">{ro?'28 de regiuni. Anexa originală și subdiviziunile rămân HOLD.':'28 regions. Original annex and subdivisions remain HOLD.'}</p>}
+ {p.id==='1950-sep08'&&<p className="source-caveat">{ro?'28 de regiuni. Anexa originală rămâne HOLD; pozițiile raionale candidate sunt în completarea HIST-L6.':'28 regions. Original annex remains HOLD; candidate raion records are in the HIST-L6 extension.'}</p>}
  {p.id==='1940-sep22'&&<p>{ro?'Reper normativ fără versiuni individuale; nu se reconstruiește un inventar.':'Normative reference without individual versions; no inventory reconstructed.'} · {p.source}</p>}
  {groups.map(g=>{
  const rr=roots.filter(i=>i.group===g).map(i=>({...i,children:items.filter(x=>x.groupedUnderVersionId===i.versionId&&(match(i.record)||match(x.record)))})).filter(i=>match(i.record)||i.children.length);

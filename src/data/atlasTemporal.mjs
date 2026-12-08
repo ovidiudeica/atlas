@@ -2,6 +2,7 @@
 // Gregorian date strings are used as a comparison convention, not a conversion
 // of historical calendars. Unknown endpoints never become open-ended validity.
 import {l5ViewKey,l5EntryViewKey} from "./historicalL5.mjs";
+import {l6ViewKey,l6EntryViewKey} from './historicalL6.mjs';
 const pad=(n,w=2)=>String(n).padStart(w,'0');
 const leap=y=>y%4===0&&(y%100!==0||y%400===0);
 const days=(y,m)=>[31,leap(y)?29:28,31,30,31,30,31,31,30,31,30,31][m-1];
@@ -28,7 +29,7 @@ export function temporalQuery(mode,year,date=null){
  return Object.freeze({mode,year,date:mode==='date'?date:null});
 }
 export const DEFAULT_TEMPORAL_QUERY=temporalQuery('all',1835);
-export const temporalKey=q=>l5ViewKey(q)??(q.mode==='all'?'all':q.mode==='date'?'date:'+q.date:'year:'+q.year);
+export const temporalKey=q=>l6ViewKey(q)??l5ViewKey(q)??(q.mode==='all'?'all':q.mode==='date'?'date:'+q.date:'year:'+q.year);
 export function temporalWindow(q){
  if(q.mode==='all')return null;
  if(q.mode==='date')return {start:q.date,end:q.date};
@@ -45,6 +46,8 @@ export function evidenceMatches(interval,q){
 // A coarse endpoint may intersect a year; an exact-day query requires the
 // day to be within every interpretation of both bounded endpoints.
 export function sourceTemporalStatus(entry,q){
+ const l6=l6ViewKey(q),entryL6=l6EntryViewKey(entry);
+ if(q.l6PerspectiveId||l6||entryL6)return entryL6&&(l6??(!q.l6PerspectiveId?l5ViewKey(q):null))===entryL6?'match':'outside';
  const l5=l5ViewKey(q),entryL5=l5EntryViewKey(entry);
  if(l5||entryL5)return l5&&l5===entryL5?'match':'outside';
  // Documentary 1922 is an annual attestation, not a validity interval.

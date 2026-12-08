@@ -10,6 +10,7 @@ import { AtlasInteropPanel } from './components/AtlasInteropPanel';
 import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import {l5ViewKey} from './data/historicalL5.mjs';
+import {l6ViewKey} from './data/historicalL6.mjs';
 import {documentaryViewKey,documentaryEntryViewKey} from './data/historical1938.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
@@ -1000,6 +1001,7 @@ export default function App() {
     setHistoryVisible(previous=>{
       const next={...previous};
       for(const change of changes){
+        if(change.entry.historicalL6)continue;
         if(change.entry.historicalL5&&(!sourceMatches(change.entry,historyTimeRef.current)||!change.entry.historicalL5.geometryUse))continue;
         if(show&&change.feature)next[change.entry.id]={entry:change.entry,feature:change.feature};
         if(!show)delete next[change.entry.id];
@@ -1012,7 +1014,7 @@ export default function App() {
     saveHistoricalDrawerScroll();
     setHistoricalChoice(null);
     setHistoryGeometryError(null);
-    const feature=selection.feature??historyVisible[selection.entry.id]?.feature;
+    const feature=selection.entry.historicalL6?undefined:selection.feature??historyVisible[selection.entry.id]?.feature;
     setHistoricalGeodataSelection({...selection,feature});
     setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);
     setToolsOpen(false);setToolSection(null);
@@ -1466,7 +1468,7 @@ export default function App() {
 
   function changeHistoricalPerspective(next:TemporalQuery){
     if(documentaryViewKey(next)!==documentaryViewKey(historyTime)){
-      if(l5ViewKey(next)||l5ViewKey(historyTime))setHistoryVisible(old=>Object.fromEntries(Object.entries(old).filter(([,v])=>!v.entry.historicalL5)));
+      if(l5ViewKey(next)||l5ViewKey(historyTime)||l6ViewKey(next)||l6ViewKey(historyTime))setHistoryVisible(old=>Object.fromEntries(Object.entries(old).filter(([,v])=>!v.entry.historicalL5)));
       if(historicalGeodataSelection){
         setHistoricalGeodataSelection(null);setHistoricalChoice(null);setHistoryGeometryError(null);
         if(selectedModule==='historical'){setSelectedModule(null);setDetailPanelOpen(false);if(drawer==='detail')setDrawer(null);}
