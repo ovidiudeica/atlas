@@ -1203,3 +1203,6 @@
 @media(min-width:1101px){.workspace:has(>.tree-sidebar) .history-l5-map-credit{--l5-credit-left:320px}}
 @media(min-width:701px) and (max-width:1100px){.workspace:has(>.tree-sidebar) .history-l5-map-credit{--l5-credit-left:300px}}
 @media(min-width:701px){.workspace:has(>.detail-sidebar) .history-l5-map-credit{--l5-credit-right:340px}}
+
+/* HIST-L7 scoped documentary density and links. */
+.l7-tree .history-tree-children{margin:0 .15rem .2rem .35rem;padding-left:.3rem}.l7-tree .history-tree-children>summary{font-size:.78rem;line-height:1.35;padding:.28rem 0;overflow-wrap:anywhere}.l7-tree .history-l5-group{margin:.2rem 0}.l7-tree .l7-summary{font-size:.8rem;line-height:1.4;margin:.5rem 0}.l7-link{display:inline-block;max-width:100%;min-height:44px;padding:.4rem .65rem;margin:.15rem 0;border:1px solid #b9cbc4;border-radius:6px;background:#f3f8f5;color:#184f43;font:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}.l7-link:hover,.l7-link:focus-visible{background:#e0eee6;outline-offset:2px}.l7-link:disabled{opacity:.65;cursor:wait}@media(max-width:700px){.l7-tree .history-tree-children{margin-left:.15rem;padding-left:.25rem}.l7-tree .history-l5-group>summary{padding:.4rem .35rem}.l7-tree .history-tree-name{min-height:36px;text-align:left}}
