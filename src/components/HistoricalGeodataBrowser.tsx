@@ -4,6 +4,8 @@ import {EntityCardSection} from './EntityCardSection';
 import {HistoricalDocumentary1922Tree,HistoricalDocumentary1922Card} from './HistoricalDocumentary1922';
 import {HistoricalL5Selector,HistoricalL5Tree,HistoricalL5Card} from './HistoricalL5';
 import {HistoricalL6Selector,HistoricalL6Tree,HistoricalL6Card} from './HistoricalL6';
+import {HistoricalL7Selector,HistoricalL7Tree,HistoricalL7Card} from './HistoricalL7';
+import {l7Perspective,toL7Entry,type L7Record} from '../data/historicalL7.mjs';
 import {l6Perspective,toL6Entry,type L6Record} from '../data/historicalL6.mjs';
 import {l5Perspective,l5ViewKey,toL5Entry,loadL5Feature,type L5Record} from '../data/historicalL5.mjs';
 import {HistoricalDocumentary1938Tree,HistoricalDocumentary1938Card} from './HistoricalDocumentary1938';
@@ -216,11 +218,12 @@ export function HistoricalGeodataBrowser({
  const approximationRecords=useMemo(()=>approximate1926Entries(rohgis),[rohgis]);
  const shownApproximations=time.mode==='year'&&year===1926?approximationRecords.filter(({entry})=>!term||foldedSearch(entry.displayName.ro).includes(term)||foldedSearch(entry.id).includes(term)).sort((a,b)=>compareRohgisNames(a.version,b.version)):[];
  const documentary1922=isDocumentary1922Time(time);
- const l5=l5Perspective(time),l6=l6Perspective(time);
+ const l5=l5Perspective(time),l6=l6Perspective(time),l7=l7Perspective(time);
  const documentary1938=!l5&&isDocumentary1938Time(time),documentary1940=!l5&&isDocumentary1940EventsTime(time);
  const documentaryOnly=Boolean(documentaryViewKey(time));
  const shownDocumentary1922=documentary1922AtTime(time).filter(e=>!term||foldedSearch([e.name,e.nameEn,e.id,e.source_group,e.reportedSeat.name,e.reportedSeat.mapName,'1922'].join(' ')).includes(term));
  const rec30=rec30AtTime(time).filter(f=>!term||foldedSearch(f.subject+' '+f.plasa+' '+f.countyLabel+' '+f.countyEntityId).includes(term));
+ function chooseL7(record:L7Record){if(l7?.id===record.perspectiveId)onSelect({entry:toL7Entry(record)});}
  function chooseL6(record:L6Record){if(l6?.id===record.perspectiveId)onSelect({entry:toL6Entry(record)});}
  function chooseL5(record:L5Record){
    if(l5?.id!==record.perspectiveId)return;
@@ -476,6 +479,7 @@ export function HistoricalGeodataBrowser({
            {lang==='ro'?'1940 · Evenimente':'1940 · Events'}<span className="sr-only"> · 16.09.1940</span>
          </button>
        </div>}
+         {catalogueReady&&!l7&&<HistoricalL7Selector lang={lang} time={time} onTime={next=>{setQuery('');setPerspective(next);setYearDraft(String(next.year));}}/>}
     {catalogueReady&&!l6&&<HistoricalL6Selector lang={lang} time={time} onTime={next=>{setQuery('');setPerspective(next);setYearDraft(String(next.year));}}/>}
     {catalogueReady&&!l5&&<HistoricalL5Selector lang={lang} time={time} onTime={next=>{setQuery('');setPerspective(next);setYearDraft(String(next.year));}}/>}
        <p className="history-documentary-label" role="status" data-temporal-context={time.mode}>{time.mode==='all'?(lang==='ro'?'Toate versiunile; relații istorice în fișe, fără părinte temporal proiectat.':'All versions; historical relationships in records, no projected temporal parent.'):time.mode==='date'?(lang==='ro'?'Data selectată: ':'Selected date: ')+time.date:documentary1922?(lang==='ro'?'Atestare documentară anuală: ':'Annual documentary attestation: ')+year:(lang==='ro'?'Suprapunere cu anul calendaristic: ':'Calendar-year overlap: ')+year}</p>
@@ -494,6 +498,8 @@ export function HistoricalGeodataBrowser({
     {catalogueReady&&l5&&<HistoricalL5Tree key={l5.id} lang={lang} time={time} query={query} selectedId={selectedId} visibleIds={visibleIds} busy={busy!==null} onChoose={chooseL5} onToggle={(r,e)=>void toggleL5(r,e)}/>}
     {catalogueReady&&l6&&<HistoricalL6Selector lang={lang} time={time} onTime={next=>{setQuery('');setPerspective(next);setYearDraft(String(next.year));}}/>}
     {catalogueReady&&l6&&<HistoricalL6Tree key={l6.id} lang={lang} time={time} query={query} selectedId={selectedId} onChoose={chooseL6}/>}
+         {catalogueReady&&l7&&<HistoricalL7Selector lang={lang} time={time} onTime={next=>{setQuery('');setPerspective(next);setYearDraft(String(next.year));}}/>}
+     {catalogueReady&&l7&&<HistoricalL7Tree key={l7.id} lang={lang} time={time} query={query} selectedId={selectedId} onChoose={chooseL7}/>}
     {!catalogueReady&&!error&&<p className="history-catalog-loading" role="status">{t.loading}</p>}
    {error&&<p className="history-catalog-error" role="alert">{error}</p>}
    {geometryFailure&&<HistoricalGeometryError lang={lang} detail={geometryFailure.detail} onRetry={geometryFailure.retry}/>}
@@ -547,16 +553,18 @@ function HistoricalGeometryError({lang,detail,onRetry}:{lang:Locale;detail:strin
  </div>;
 }
 
-export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRelated,geometryError,onRetryGeometry}:{
+export function HistoricalGeodataEntityCard({selection,lang,time,onLocate,onRelated,onActual,geometryError,onRetryGeometry}:{
  selection:HistoricalGeodataSelection;
  lang:Locale;
  time:TemporalQuery;
  onLocate:()=>void;
  onRelated:()=>void;
+ onActual?:(id:string)=>void;
  geometryError:string|null;
  onRetryGeometry:()=>void;
 }){
  const {entry}=selection,t=labels[lang];
+ if(entry.historicalL7)return documentaryEntryViewKey(entry)===documentaryViewKey(time)?<HistoricalL7Card record={entry.historicalL7} lang={lang} onActual={id=>onActual?.(id)}/>:null;
  if(entry.historicalL6)return documentaryEntryViewKey(entry)===documentaryViewKey(time)?<HistoricalL6Card record={entry.historicalL6} lang={lang}/>:null;
  if(entry.historicalL5)return l5ViewKey(time)===documentaryEntryViewKey(entry)?<HistoricalL5Card record={entry.historicalL5} lang={lang} loaded={Boolean(selection.feature)} onLocate={onLocate} geometryError={geometryError} onRetry={onRetryGeometry}/>:null;
  if(entry.documentary1938)return documentaryEntryViewKey(entry)===documentaryViewKey(time)?<HistoricalDocumentary1938Card record={entry.documentary1938} lang={lang}/>:null;

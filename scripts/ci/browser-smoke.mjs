@@ -2838,6 +2838,56 @@ async function atlasInteropSmoke(cdp){
 }
 
 
+async function historicalL7Smoke(cdp){
+ const {l7Perspectives,l7AtTime,l7Time,l7Tree,l7Locator,l7ActualFor,l7HistoricalFor,loadAllL7}=await import('../../src/data/historicalL7.mjs');
+ await loadAllL7();
+ const result=[];
+ for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
+  const mobile=width<700,p=await cdp.page(width,900,mobile,site+'?lang='+lang),panel=mobile?'.drawer-tree':'.tree-sidebar',card=mobile?'.drawer-detail':'.detail-sidebar',q=s=>'document.querySelector('+JSON.stringify(s)+')',sel=panel+' [data-l7-perspective-selector]',input=panel+' #history-catalog-search';
+  const settle=()=>p.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  const click=async s=>p.eval('(()=>{const e='+q(s)+';if(!e)throw Error("Missing "+'+JSON.stringify(s)+');for(let a=e.parentElement;a;a=a.parentElement)if(a.tagName==="DETAILS")a.open=true;e.scrollIntoView({block:"center"});if(!e.checkVisibility())throw Error("Hidden "+'+JSON.stringify(s)+');e.click()})()');
+  const ensureTree=async()=>{if(!await p.eval('Boolean('+q(input)+'?.checkVisibility())')){await p.eval(q('.module-rail button[data-module-id=historical]')+'.click()');await p.wait('Boolean('+q(input)+'?.checkVisibility())','L7 history panel visible');}if(!await p.eval('Boolean('+q(sel)+'?.checkVisibility())')){await p.eval('(()=>{const d='+q(panel+' .history-advanced-controls')+';if(d&&!d.open)d.querySelector("summary").click();})()');await p.wait('Boolean('+q(sel)+'?.checkVisibility())','L7 selector visible');}};
+  const activeZero=()=>p.wait("document.querySelector('.map-area')?.dataset.historyActiveAssets==='0'",'no historical geometry');
+  const set=async value=>p.eval('(()=>{const e='+q(input)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(value)+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  const save=async c=>writeFile(join(screenshots,'historicalL7-progress.json'),JSON.stringify([...result,c],null,2)+'\n');
+  const c={width,lang,rows:0,cards:0,searches:0,views:[],navigation:[],overflow:[]};
+  const readyStart=Date.now();await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'L7 map ready');c.mapReadyWaitMs=Date.now()-readyStart;c.initialNavigation=await p.eval("(()=>{const n=performance.getEntriesByType('navigation')[0];return {domContentLoaded:n?.domContentLoadedEventEnd,load:n?.loadEventEnd,js:performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.js')).map(r=>({name:r.name.split('/').pop(),decoded:r.decodedBodySize,encoded:r.encodedBodySize,duration:r.duration}))}})()");
+  await ensureTree();const actualBefore=await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount");assert.equal(await p.eval(q(sel)+'.options.length'),7);
+  for(const ref of l7Perspectives){
+   await ensureTree();const tick=Date.now();await p.eval('(()=>{const e='+q(sel)+';e.value='+JSON.stringify(ref.id)+';e.dispatchEvent(new Event("change",{bubbles:true}));})()');const tree=panel+' [data-l7-perspective="'+ref.id+'"]';
+   await p.wait('!!'+q(tree),'L7 tree '+ref.id);await settle();await activeZero();
+   const rows=l7AtTime(l7Time(ref.id)),view={id:ref.id,rows:rows.length,selectMs:Date.now()-tick};
+   // Lazy mounted branches: expand the entire documentary tree, then compare all IDs.
+   view.initialMounted=await p.eval('document.querySelectorAll('+JSON.stringify(tree+' [data-l7-version-id]')+').length');
+   for(let pass=0;pass<12;pass++){
+    await p.eval('(()=>{const e='+q(tree)+';for(const d of e.querySelectorAll("details[data-l7-kind],details.history-tree-children"))if(!d.open)d.open=true;})()');await pause(100);await settle();
+    if(await p.eval('document.querySelectorAll('+JSON.stringify(tree+' [data-l7-version-id]')+').length')===rows.length)break;
+   }
+   const observed=await p.eval('[...document.querySelectorAll('+JSON.stringify(tree+' [data-l7-version-id]')+')].map(e=>[e.dataset.l7VersionId,!!e.querySelector("input[type=checkbox]")])');
+   assert.deepEqual(observed.sort((a,b)=>a[0].localeCompare(b[0])),rows.map(r=>[r.id,false]).sort((a,b)=>a[0].localeCompare(b[0])),ref.id);
+   assert.equal(await p.eval("document.querySelectorAll('[data-l6-perspective],[data-l5-version-id],[data-institutional-navigation],[data-approximation-id],[data-documentary-1938-id]').length"),0);
+   assert.equal(await p.eval(q(tree+' [data-l7-coverage]')+'.textContent'),ref.coverageWarning[lang]);
+   const geom=await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount");assert.equal(geom,actualBefore);
+   // Measure actual DOM expansion of a representative branch and check all ancestor paths.
+   const start=Date.now();const expanded=await p.eval('(()=>{const e='+q(tree)+';const d=e.querySelector(".history-tree-children");if(!d)return null;d.open=true;d.scrollIntoView({block:"center"});return d.querySelectorAll("[data-l7-version-id]").length})()');await settle();view.expandMs=Date.now()-start;view.expandedRows=expanded;
+   const dims=await p.eval('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(dims.scroll>width+1)c.overflow.push({ref:ref.id,...dims});assert(dims.scroll<=width+1,'horizontal overflow');
+   await p.eval(q(tree)+'.scrollIntoView({block:"start"})');await p.snap('hist-l7-tree-'+ref.id+'-'+width+'-'+lang+'.png');
+   const sample=[...new Set(['county','municipality','town','commune','suburban_commune','agricultural_sector','sector'].map(k=>rows.find(r=>r.kind===k)).filter(Boolean))];
+   for(const r of sample){await ensureTree();await set(r.id);await p.wait('Boolean('+q(tree+' [data-l7-version-id="'+r.id+'"] button')+'?.checkVisibility())','lazy path visible');await click(tree+' [data-l7-version-id="'+r.id+'"] button');const detail=card+' [data-l7-card="'+r.id+'"]';await p.wait('!!'+q(detail),'L7 card '+r.id);await settle();assert.equal(await p.eval(q(detail+' h3')+'.textContent'),r.displayName[lang]);assert.equal(await p.eval(q(detail+' [data-l7-locator]')+'.dataset.l7Locator'),r.documentaryLocatorId);assert.match(await p.eval(q(detail)+'.textContent'),lang==='ro'?/Fără geometrie istorică admisă/:/No admitted historical geometry/);await activeZero();assert.equal(await p.eval("document.querySelector('.map-area').dataset.mapVisibleCount"),actualBefore);await p.snap('hist-l7-card-'+r.id+'-'+width+'-'+lang+'.png');c.cards++;}
+   await ensureTree();const leaf=rows.find(r=>r.kind==='commune')??rows[0];const st=Date.now();await set(leaf.id);await p.wait('Boolean('+q(tree+' [data-l7-version-id="'+leaf.id+'"] button')+'?.checkVisibility())','L7 filtered leaf visible');await settle();view.searchMs=Date.now()-st;assert(await p.eval('document.querySelectorAll('+JSON.stringify(tree+' [data-l7-version-id]')+').length')<rows.length);await set('zzzz-no-such-l7');await p.wait('document.querySelectorAll('+JSON.stringify(tree+' [data-l7-version-id]')+').length===0','L7 empty search');await set('');await p.wait('document.querySelectorAll('+JSON.stringify(tree+' [data-l7-version-id]')+').length>0','L7 restore root tree');c.searches++;
+   if(ref.reference==='1990-01-23')assert.match(await p.eval(q(tree)+'.textContent'),/20/);
+   if(ref.reference>='1981-01-23')assert.match(await p.eval(q(tree)+'.textContent'),lang==='ro'?/Sectorul Agricol Ilfov/:/Ilfov Agricultural Sector/);
+   c.rows+=rows.length;c.views.push(view);await save(c);console.log('HIST-L7 reference PASS',width,lang,ref.id,JSON.stringify(view));
+  }
+  // One real round trip per viewport; select a link present in the ACTUAL card's initial 12 entries.
+  const ref=l7Perspectives[0];await ensureTree();await p.eval('(()=>{const e='+q(sel)+';e.value='+JSON.stringify(ref.id)+';e.dispatchEvent(new Event("change",{bubbles:true}));})()');await p.wait('!!'+q(panel+' [data-l7-perspective="'+ref.id+'"]'),'L7 first view');
+  const target=l7AtTime(l7Time(ref.id)).find(r=>r.kind==='commune'&&l7ActualFor(r.id).some(b=>l7HistoricalFor(b.actualId).slice(0,12).some(x=>x.versionId===r.id)));assert(target);
+  const b=l7ActualFor(target.id)[0];await set(target.id);await p.wait('Boolean('+q(panel+' [data-l7-version-id="'+target.id+'"] button')+'?.checkVisibility())','bridge path visible');await click(panel+' [data-l7-version-id="'+target.id+'"] button');await p.wait('!!'+q(card+' [data-l7-card="'+target.id+'"]'),'bridge source card');await click(card+' [data-l7-actual="'+b.actualId+'"]');await p.wait('!!'+q(card+' [data-l7-historical="'+target.id+'"]'),'ACTUAL reverse link');await p.snap('hist-l7-actual-'+width+'-'+lang+'.png');await click(card+' [data-l7-historical="'+target.id+'"]');await p.wait('!!'+q(card+' [data-l7-card="'+target.id+'"]'),'exact historical return card');await activeZero();c.navigation.push({historical:target.id,actual:b.actualId,reference:ref.reference,status:'PASS'});await p.snap('hist-l7-return-'+width+'-'+lang+'.png');
+  result.push(c);await writeFile(join(screenshots,'historicalL7-progress.json'),JSON.stringify(result,null,2)+'\n');console.log('HIST-L7 viewport PASS',JSON.stringify(c));await p.close();
+ }
+ await writeFile(join(screenshots,'historicalL7-terminal.json'),JSON.stringify({status:'PASS',result},null,2)+'\n');console.log('HIST-L7.5.RUNTIME.QA PASS');
+}
+
 async function historicalL6Smoke(cdp){
  const {l6Catalog,l6Perspectives,l6Time,l6AtTime,l6Locator,l6EventsAt}=await import('../../src/data/historicalL6.mjs');
  const result=[];
@@ -3319,6 +3369,7 @@ try{
   }else if(process.env.ATLAS_HIST_L43_TARGETED==='1'){
     await historical1938Smoke(client);
   }else{
+  await historicalL7Smoke(client);
   await historicalL6Smoke(client);
   await historicalL5Smoke(client);
   await desktop(client);

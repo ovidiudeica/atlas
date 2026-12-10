@@ -11,6 +11,8 @@ import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import {l5ViewKey} from './data/historicalL5.mjs';
 import {l6ViewKey} from './data/historicalL6.mjs';
+import {l7ViewKey,l7Time,toL7Entry,type L7Record} from './data/historicalL7.mjs';
+import {L7ActualLinks} from './components/HistoricalL7';
 import {documentaryViewKey,documentaryEntryViewKey} from './data/historical1938.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
@@ -1001,7 +1003,7 @@ export default function App() {
     setHistoryVisible(previous=>{
       const next={...previous};
       for(const change of changes){
-        if(change.entry.historicalL6)continue;
+        if(change.entry.historicalL6||change.entry.historicalL7)continue;
         if(change.entry.historicalL5&&(!sourceMatches(change.entry,historyTimeRef.current)||!change.entry.historicalL5.geometryUse))continue;
         if(show&&change.feature)next[change.entry.id]={entry:change.entry,feature:change.feature};
         if(!show)delete next[change.entry.id];
@@ -1014,8 +1016,8 @@ export default function App() {
     saveHistoricalDrawerScroll();
     setHistoricalChoice(null);
     setHistoryGeometryError(null);
-    const feature=selection.entry.historicalL6?undefined:selection.feature??historyVisible[selection.entry.id]?.feature;
-    setHistoricalGeodataSelection({...selection,feature});
+    const feature=selection.entry.historicalL6||selection.entry.historicalL7?undefined:selection.feature??historyVisible[selection.entry.id]?.feature;
+    setHistoricalGeodataSelection({...selection,feature,...(selection.entry.historicalL7?{loadFeature:undefined}:{})});
     setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);
     setToolsOpen(false);setToolSection(null);
     if(mapRef.current&&feature&&sourceMatches(selection.entry,historyTime)){
@@ -1468,13 +1470,21 @@ export default function App() {
 
   function changeHistoricalPerspective(next:TemporalQuery){
     if(documentaryViewKey(next)!==documentaryViewKey(historyTime)){
-      if(l5ViewKey(next)||l5ViewKey(historyTime)||l6ViewKey(next)||l6ViewKey(historyTime))setHistoryVisible(old=>Object.fromEntries(Object.entries(old).filter(([,v])=>!v.entry.historicalL5)));
+      if(l5ViewKey(next)||l5ViewKey(historyTime)||l6ViewKey(next)||l6ViewKey(historyTime)||l7ViewKey(next)||l7ViewKey(historyTime))setHistoryVisible(old=>Object.fromEntries(Object.entries(old).filter(([,v])=>!v.entry.historicalL5)));
       if(historicalGeodataSelection){
         setHistoricalGeodataSelection(null);setHistoricalChoice(null);setHistoryGeometryError(null);
         if(selectedModule==='historical'){setSelectedModule(null);setDetailPanelOpen(false);if(drawer==='detail')setDrawer(null);}
       }
     }
     setHistoryTime(next);
+  }
+  function openL7FromActual(record:L7Record){
+    const next=l7Time(record.perspectiveId);
+    setModule('historical');setHistoryTime(next);setHistoryQuery(record.id);
+    setHistoricalGeodataSelection({entry:toL7Entry(record)});setHistoricalChoice(null);setHistoryGeometryError(null);
+    setHistoryVisible(old=>Object.fromEntries(Object.entries(old).filter(([,v])=>!v.entry.historicalL5)));
+    setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);setToolsOpen(false);setToolSection(null);
+    if(window.innerWidth<=700){setModulePanelOpen(false);setDrawer('detail');}
   }
   const historicalPanel=<HistoricalGeodataBrowser key={historyResetEpoch}
     time={historyTime} onTime={changeHistoricalPerspective} onFiltersActiveChange={setHistoryFilterActive}
@@ -1506,7 +1516,7 @@ export default function App() {
   const headerCoatSrc=currentNode?coatImageForEntity(currentNode,import.meta.env.BASE_URL):null;
   const historicalDetails=historicalSourceCardActive&&historicalGeodataSelection?
     <HistoricalGeodataEntityCard selection={historicalGeodataSelection}
-      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata}
+      lang={lang} time={historyTime} onLocate={locateHistoricalGeodata} onActual={openInteropActual}
       geometryError={historyGeometryError?.id===historicalGeodataSelection.entry.id?historyGeometryError.detail:null}
       onRetryGeometry={()=>setHistoryGeometryRetry(previous=>previous+1)}
       onRelated={()=>openInterop(historicalEntryNames(historicalGeodataSelection.entry)[lang])}/> : null;
@@ -1747,6 +1757,7 @@ export default function App() {
             {t.cardMoreChildren} · {Math.min(cardChildrenShown,cardChildren.length)} / {cardChildren.length}
           </button>}
       </EntityCardSection>}
+      <L7ActualLinks key={currentNode.id} id={currentNode.id} lang={lang} onHistorical={openL7FromActual}/>
       <EntityCardSection title={t.cardCartography} kind="cartographic">
         <dl className="metadata">
           <dt>{t.adminLevel}</dt>
