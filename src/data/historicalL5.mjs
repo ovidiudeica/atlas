@@ -30,6 +30,7 @@ export const l5Catalog=projection.catalog,l5Perspectives=freeze([...l5Catalog.pe
 const versions=index(l5Catalog.versions),perspectives=index(l5Perspectives),entities=index(l5Catalog.entities),locators=index(l5Catalog.locators),assets=index(projection.assets),trees=index(projection.trees,'perspectiveId');
 export function l5Time(id){const p=perspectives.get(id);assert(p,'unknown perspective');const year=Number(p.reference.slice(0,4));return Object.freeze({mode:p.reference.length===4?'year':'date',year,date:p.reference.length===4?null:p.reference,l5PerspectiveId:id});}
 export function l5Perspective(t){
+ if(t&&(Object.hasOwn(t,'l8PerspectiveId')||Object.hasOwn(t,'l8Axis')))return null;
  if(!t)return null;
  if(t.l5PerspectiveId){const p=perspectives.get(t.l5PerspectiveId);if(!p)return null;const expected=l5Time(p.id);return expected.mode===t.mode&&expected.year===t.year&&expected.date===t.date?p:null;}
  // Exact day only. Preserve the legacy 1940 event view on its existing shortcut.

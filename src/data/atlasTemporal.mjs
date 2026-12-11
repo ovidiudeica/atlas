@@ -4,6 +4,7 @@
 import {l5ViewKey,l5EntryViewKey} from "./historicalL5.mjs";
 import {l6ViewKey,l6EntryViewKey} from './historicalL6.mjs';
 import {l7ViewKey,l7EntryViewKey} from './historicalL7.mjs';
+import {hasL8Query,l8ViewKey,l8EntryViewKey} from './historicalL8.mjs';
 const pad=(n,w=2)=>String(n).padStart(w,'0');
 const leap=y=>y%4===0&&(y%100!==0||y%400===0);
 const days=(y,m)=>[31,leap(y)?29:28,31,30,31,30,31,31,30,31,30,31][m-1];
@@ -30,14 +31,15 @@ export function temporalQuery(mode,year,date=null){
  return Object.freeze({mode,year,date:mode==='date'?date:null});
 }
 export const DEFAULT_TEMPORAL_QUERY=temporalQuery('all',1835);
-export const temporalKey=q=>l7ViewKey(q)??l6ViewKey(q)??l5ViewKey(q)??(q.mode==='all'?'all':q.mode==='date'?'date:'+q.date:'year:'+q.year);
+export const temporalKey=q=>hasL8Query(q)?(l8ViewKey(q)??"l8:invalid"):l7ViewKey(q)??l6ViewKey(q)??l5ViewKey(q)??(q.mode==='all'?'all':q.mode==='date'?'date:'+q.date:'year:'+q.year);
 export function temporalWindow(q){
- if(q.mode==='all')return null;
+ if(hasL8Query(q)||q.mode==='all')return null;
  if(q.mode==='date')return {start:q.date,end:q.date};
  return {start:pad(q.year,4)+'-01-01',end:pad(q.year,4)+'-12-31'};
 }
 // For documented day-precision relationships/windows, inclusive endpoints.
 export function evidenceMatches(interval,q){
+ if(hasL8Query(q))return false;
  const s=dateBounds(interval?.start),e=dateBounds(interval?.end);
  if(!s||!e||s.precision!=='day'||e.precision!=='day'||s.lower>e.upper)return false;
  const w=temporalWindow(q);
@@ -47,6 +49,8 @@ export function evidenceMatches(interval,q){
 // A coarse endpoint may intersect a year; an exact-day query requires the
 // day to be within every interpretation of both bounded endpoints.
 export function sourceTemporalStatus(entry,q){
+ const l8=l8ViewKey(q),entryL8=l8EntryViewKey(entry);
+ if(hasL8Query(q)||entry?.historicalL8)return l8&&entryL8===l8?"match":"outside";
  const l7=l7ViewKey(q),entryL7=l7EntryViewKey(entry);
  if(q.l7PerspectiveId||l7||entryL7)return l7&&entryL7===l7?'match':'outside';
  const l6=l6ViewKey(q),entryL6=l6EntryViewKey(entry);

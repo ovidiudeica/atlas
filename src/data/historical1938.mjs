@@ -1,6 +1,7 @@
 import {l5ViewKey,l5EntryViewKey} from './historicalL5.mjs';
 import {l6ViewKey,l6EntryViewKey} from './historicalL6.mjs';
 import {l7ViewKey,l7EntryViewKey} from './historicalL7.mjs';
+import {hasL8Query,l8ViewKey,l8EntryViewKey} from './historicalL8.mjs';
 import projection from './historical1938Projection.mjs';
 import {isDocumentary1922Time} from './historical1922.mjs';
 const invariant=(ok,msg)=>{if(!ok)throw Error('HIST-L4.3: '+msg);};
@@ -62,8 +63,8 @@ export const documentary1940Events=freeze([...records.values()].filter(r=>r.scop
 export const documentary1938Records=freeze([...records.values()].filter(r=>r.scope==='1938'));
 export function isDocumentary1938Time(t){return t?.mode==='date'&&t.date==='1938-08-14'&&t.year===1938;}
 export function isDocumentary1940EventsTime(t){return t?.mode==='date'&&t.date==='1940-09-16'&&t.year===1940;}
-export function documentaryViewKey(t){return l7ViewKey(t)??l6ViewKey(t)??l5ViewKey(t)??(isDocumentary1922Time(t)?'1922':isDocumentary1938Time(t)?'1938':isDocumentary1940EventsTime(t)?'1940-events':null);}
-export function documentaryEntryViewKey(entry){return l7EntryViewKey(entry)??l6EntryViewKey(entry)??l5EntryViewKey(entry)??(entry?.documentary1922?'1922':entry?.documentary1938?.scope??null);}
+export function documentaryViewKey(t){return hasL8Query(t)?(l8ViewKey(t)??"l8:invalid"):l7ViewKey(t)??l6ViewKey(t)??l5ViewKey(t)??(isDocumentary1922Time(t)?'1922':isDocumentary1938Time(t)?'1938':isDocumentary1940EventsTime(t)?'1940-events':null);}
+export function documentaryEntryViewKey(entry){return l8EntryViewKey(entry)??l7EntryViewKey(entry)??l6EntryViewKey(entry)??l5EntryViewKey(entry)??(entry?.documentary1922?'1922':entry?.documentary1938?.scope??null);}
 export function documentary1938AtTime(t){return isDocumentary1938Time(t)?documentary1938Records:isDocumentary1940EventsTime(t)?documentary1940Events:[];}
 export function documentary1938Names(r){
  if(r.kind==='root')return {ro:r.name,en:'Kingdom of Romania'};

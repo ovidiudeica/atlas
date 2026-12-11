@@ -2838,6 +2838,79 @@ async function atlasInteropSmoke(cdp){
 }
 
 
+async function historicalL8Smoke(cdp){
+ const {l8Perspectives,l8Time,l8AtTime,loadL8Data,l8Rpl,l8Context}=await import('../../src/data/historicalL8.mjs');
+ await loadL8Data();
+ const result=[];
+ for(const [width,lang] of [[1440,'ro'],[1440,'en'],[390,'ro'],[390,'en'],[320,'ro'],[320,'en']]){
+  const mobile=width<700,started=Date.now(),p=await cdp.page(width,900,mobile,site+'?lang='+lang),panel=mobile?'.drawer-tree':'.tree-sidebar',card=mobile?'.drawer-detail':'.detail-sidebar',q=s=>'document.querySelector('+JSON.stringify(s)+')',sel=panel+' [data-l8-perspective-selector]',ax=panel+' [data-l8-axis]',input=panel+' #history-catalog-search';
+  const settle=()=>p.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  const click=async s=>p.eval('(()=>{const e='+q(s)+';if(!e)throw Error("Missing "+'+JSON.stringify(s)+');for(let a=e.parentElement;a;a=a.parentElement)if(a.tagName==="DETAILS")a.open=true;e.scrollIntoView({block:"center"});if(!e.checkVisibility())throw Error("Hidden "+'+JSON.stringify(s)+');e.click()})()');
+  const ensureTree=async()=>{if(!await p.eval('Boolean('+q(input)+'?.checkVisibility())')){await p.eval(q('.module-rail button[data-module-id=historical]')+'.click()');await p.wait('Boolean('+q(input)+'?.checkVisibility())','L8 history panel');}if(!await p.eval('Boolean('+q(sel)+'?.checkVisibility())')){await p.eval('(()=>{const d='+q(panel+' .history-advanced-controls')+';if(d&&!d.open)d.querySelector("summary").click();})()');await p.wait('Boolean('+q(sel)+'?.checkVisibility())','L8 selector');}};
+  const change=async(s,v)=>p.eval('(()=>{const e='+q(s)+';if(!e)throw Error("missing selector");e.value='+JSON.stringify(v)+';e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  const search=async value=>p.eval('(()=>{const e='+q(input)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(value)+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  const activeZero=()=>p.wait("document.querySelector('.map-area')?.dataset.historyActiveAssets==='0'",'L8 no historical geometry');
+  const resources=()=>p.eval("performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.js')).map(r=>({name:r.name.split('/').pop(),decoded:r.decodedBodySize,encoded:r.encodedBodySize,duration:r.duration}))");
+  const c={width,lang,views:[],cards:[],overflow:[],status:'RUNNING'};
+  await p.wait("document.querySelector('.map-area')?.dataset.mapReady==='true'",'L8 map ready');c.coldMs=Date.now()-started;c.initial=await resources();assert(!c.initial.some(r=>r.name.includes('historicalL8Data')),'L8 lazy chunk on cold load');
+  await ensureTree();
+  async function select(ref){
+   await ensureTree();let t=Date.now();
+   if(await p.eval(q(ax)+'.value')!==ref.axis){await change(ax,ref.axis);await p.wait(q(ax)+'.value==='+JSON.stringify(ref.axis),'L8 axis '+ref.axis);}
+   await change(sel,ref.id);
+   const tree=panel+' [data-l8-perspective="'+ref.id+'"]';
+   await p.wait('!!'+q(tree),'L8 perspective '+ref.id);await settle();await activeZero();
+   if(ref.axis==='documentary'&&ref.kind!=='context'&&ref.count>0||ref.kind==='siruta'&&ref.count>0)await p.wait('!!'+q(tree+' [data-l8-record-id]'),'L8 rows '+ref.id);
+   if(ref.kind==='rpl')await p.wait('!!'+q(tree+' [data-l8-rpl]'),'L8 RPL summary');
+   assert.equal(await p.eval("document.querySelectorAll('[data-l6-perspective],[data-l7-perspective],[data-l5-version-id],[data-institutional-navigation],[data-approximation-id]').length"),0);
+   const dims=await p.eval('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(dims.scroll>width+1)c.overflow.push({ref:ref.id,...dims});assert(dims.scroll<=width+1,'horizontal overflow');
+   c.views.push({id:ref.id,axis:ref.axis,selectMs:Date.now()-t,count:ref.count,mounted:await p.eval('document.querySelectorAll('+JSON.stringify(tree+' [data-l8-record-id]')+').length')});
+   return tree;
+  }
+  // Exhaust all 19 source editions and six observed references on desktop RO; repeat representative references elsewhere.
+  const chapter=l8Perspectives.find(x=>x.id==='L8-C03'),tree=await select(chapter);
+  c.afterLoad=await resources();assert(c.afterLoad.some(r=>r.name.includes('historicalL8Data')),'L8 dynamic data chunk absent');
+  const rows=l8AtTime(l8Time(chapter.id));assert.equal(rows.length,chapter.count);
+  for(const kind of ['event','relation']){
+   const target=rows.find(r=>r.kind===kind);assert(target);await ensureTree();const t=Date.now();await search(target.recordId);
+   await p.wait('Boolean('+q(tree+' [data-l8-record-id="'+target.recordId+'"] button')+'?.checkVisibility())','L8 search '+target.recordId);
+   c.searchMs=Date.now()-t;await p.snap('hist-l8-search-'+kind+'-'+width+'-'+lang+'.png');
+   await click(tree+' [data-l8-record-id="'+target.recordId+'"] button');
+   const detail=card+' [data-l8-card="'+target.recordId+'"]';await p.wait('!!'+q(detail),'L8 card '+target.recordId);await settle();
+   assert.equal(await p.eval(q(detail+' h3')+'.textContent'),target.name);
+   const text=await p.eval(q(detail)+'.textContent');assert.match(text,lang==='ro'?/Geometrie istorică necertificată/:/Historical geometry not certified/);assert.match(text,lang==='ro'?/Nicio corespondență individuală admisă/:/No individually admitted correspondence/);assert.match(text,/HOLD/);
+   assert.equal(await p.eval('document.querySelectorAll('+JSON.stringify(detail+' [data-l8-version-id]')+').length'),target.versions?.length??0);
+   await activeZero();await p.snap('hist-l8-card-'+kind+'-'+width+'-'+lang+'.png');c.cards.push(target.recordId);
+  }
+  await ensureTree();await search('zzzz-no-such-l8');await p.wait('document.querySelectorAll('+JSON.stringify(tree+' [data-l8-record-id]')+').length===0','L8 empty search');await search('');
+  const context=l8Perspectives.find(x=>x.kind==='context');const it=await select(context);
+  const contextIds=await p.eval('[...document.querySelectorAll('+JSON.stringify(it+' [data-l8-context-id]')+')].map(x=>x.dataset.l8ContextId)');
+  assert.deepEqual(contextIds,l8Context.map(x=>x.id));assert.match(await p.eval(q(it)+'.textContent'),/L\.69\/1991/);assert.match(await p.eval(q(it)+'.textContent'),/L\.24\/1996/);assert.match(await p.eval(q(it)+'.textContent'),/L\.50\/1997/);
+  await p.snap('hist-l8-ilfov-'+width+'-'+lang+'.png');
+  const refs=l8Perspectives.filter(x=>x.axis!=='documentary');
+  const chosen=width===1440&&lang==='ro'?refs:[refs.find(x=>x.kind==='rpl'),refs.find(x=>x.kind==='siruta'),refs.find(x=>x.id==='RO-HIST-COMM-2004'),refs.find(x=>x.id==='RO-HIST-LAU-2024')].filter(Boolean);
+  for(const ref of chosen){
+   const tr=await select(ref);
+   if(ref.axis==='source'){
+    const s=await p.eval(q(tr)+'.textContent');assert.match(s,lang==='ro'?/© EuroGeographics pentru limitele administrative/:/© EuroGeographics for the administrative boundaries/);assert.match(s,/HOLD/);assert.equal(await p.eval('document.querySelectorAll('+JSON.stringify(tr+' [data-l8-record-id]')+').length'),0);
+    if(ref.id==='RO-HIST-COMM-2004'||ref.id==='RO-HIST-LAU-2024')await p.snap('hist-l8-'+ref.id+'-'+width+'-'+lang+'.png');
+   }else if(ref.kind==='rpl'){
+    assert.equal(await p.eval('document.querySelectorAll('+JSON.stringify(tr+' [data-l8-rpl] li')+').length'),l8Rpl(l8Time(ref.id)).length);
+    await p.snap('hist-l8-rpl-'+ref.year+'-'+width+'-'+lang+'.png');
+   }else if(ref.kind==='siruta'){
+    const target=l8AtTime(l8Time(ref.id))[0];await search(target.recordId);await p.wait('Boolean('+q(tr+' [data-l8-record-id="'+target.recordId+'"] button')+'?.checkVisibility())','observed search');
+    await click(tr+' [data-l8-record-id="'+target.recordId+'"] button');const detail=card+' [data-l8-card="'+target.recordId+'"]';await p.wait('!!'+q(detail),'observed card');assert.match(await p.eval(q(detail)+'.textContent'),/PASS_OBSERVED_MEMBERSHIP_ONLY/);await activeZero();await p.snap('hist-l8-siruta-'+ref.year+'-'+width+'-'+lang+'.png');await ensureTree();await search('');
+   }
+  }
+  // Switch to prior perspective, then ACTUAL using existing module control.
+  await ensureTree();const old=panel+' [data-l7-perspective-selector]';await p.eval('(()=>{const d='+q(panel+' .history-advanced-controls')+';if(d&&!d.open)d.querySelector("summary").click()})()');await p.wait('!!'+q(old),'L7 selector');await change(old,'l7-1990-01-23');await p.wait('!!'+q(panel+' [data-l7-perspective="l7-1990-01-23"]'),'L7 restored');assert.equal(await p.eval("document.querySelectorAll('[data-l8-perspective],[data-l8-card]').length"),0);
+  await p.eval(q('.module-rail button[data-module-id=administrative]')+'.click()');await p.wait("!document.querySelector('[data-l8-card]')",'ACTUAL without stale L8 card');
+  const finalResources=await resources();assert(!finalResources.some(r=>/\.(shp|gpkg|pbf|mvt|tif)$/i.test(r.name)));
+  c.status='PASS';result.push(c);await writeFile(join(screenshots,'historicalL8-progress.json'),JSON.stringify(result,null,2)+'\n');console.log('L8 VIEWPORT PASS',width,lang,c.views.length);await p.close();
+ }
+ await writeFile(join(screenshots,'historicalL8-terminal.json'),JSON.stringify({status:'PASS',result},null,2)+'\n');console.log('HIST-L8.5.RUNTIME.QA PASS');
+}
+
 async function historicalL7Smoke(cdp){
  const {l7Perspectives,l7AtTime,l7Time,l7Tree,l7Locator,l7ActualFor,l7HistoricalFor,loadAllL7}=await import('../../src/data/historicalL7.mjs');
  await loadAllL7();
@@ -3369,6 +3442,7 @@ try{
   }else if(process.env.ATLAS_HIST_L43_TARGETED==='1'){
     await historical1938Smoke(client);
   }else{
+  await historicalL8Smoke(client);
   await historicalL7Smoke(client);
   await historicalL6Smoke(client);
   await historicalL5Smoke(client);
