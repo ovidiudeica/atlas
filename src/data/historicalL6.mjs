@@ -8,6 +8,7 @@ export function l6Time(id){
  const mode=p.reference.length===4?'year':'date';return Object.freeze({l6PerspectiveId:id,mode,year:Number(p.reference.slice(0,4)),date:mode==='year'?null:p.reference});
 }
 export function l6Perspective(t){
+ if(t&&(Object.hasOwn(t,'l8PerspectiveId')||Object.hasOwn(t,'l8Axis')))return null;
  if(!t)return null;
  if(!t.l6PerspectiveId)return l5ViewKey(t)==='l5:1950-sep08'?perspectives.get('p1950'):null;
  const p=perspectives.get(t.l6PerspectiveId);if(!p||p.id==='p1950'||t.l5PerspectiveId)return null;

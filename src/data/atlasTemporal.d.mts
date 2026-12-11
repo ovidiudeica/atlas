@@ -1,7 +1,7 @@
 import type {GeodataSourceEntry} from './historicalGeodata.mjs';
 import type {OhmParentageLink} from './historicalOhmTree.mjs';
 export type TemporalMode='all'|'year'|'date';
-export type TemporalQuery=Readonly<{mode:TemporalMode;year:number;date:string|null;l5PerspectiveId?:string;l6PerspectiveId?:string;l7PerspectiveId?:string}>;
+export type TemporalQuery=Readonly<{mode:TemporalMode;year:number;date:string|null;l5PerspectiveId?:string;l6PerspectiveId?:string;l7PerspectiveId?:string;l8PerspectiveId?:string;l8Axis?:import("./historicalL8.mjs").L8Axis}>;
 export type TemporalStatus='unfiltered'|'match'|'uncertain'|'outside';
 export function dateBounds(value:unknown):{lower:string;upper:string;precision:'year'|'month'|'day'}|null;
 export function temporalQuery(mode:TemporalMode,year:number,date?:string|null):TemporalQuery;

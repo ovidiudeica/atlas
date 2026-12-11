@@ -13,6 +13,8 @@ import {l5ViewKey} from './data/historicalL5.mjs';
 import {l6ViewKey} from './data/historicalL6.mjs';
 import {l7ViewKey,l7Time,toL7Entry,type L7Record} from './data/historicalL7.mjs';
 import {L7ActualLinks} from './components/HistoricalL7';
+import {L8ActualLinks} from './components/HistoricalL8';
+import {hasL8Query,l8ViewKey,l8Time,toL8Entry,type L8Record} from './data/historicalL8.mjs';
 import {documentaryViewKey,documentaryEntryViewKey} from './data/historical1938.mjs';
 import { HistoricalGeodataBrowser,HistoricalGeodataEntityCard,
   type HistoricalGeodataSelection,type HistoricalVisibilityChange } from './components/HistoricalGeodataBrowser';
@@ -1003,7 +1005,7 @@ export default function App() {
     setHistoryVisible(previous=>{
       const next={...previous};
       for(const change of changes){
-        if(change.entry.historicalL6||change.entry.historicalL7)continue;
+        if(hasL8Query(historyTimeRef.current)||change.entry.historicalL6||change.entry.historicalL7||change.entry.historicalL8)continue;
         if(change.entry.historicalL5&&(!sourceMatches(change.entry,historyTimeRef.current)||!change.entry.historicalL5.geometryUse))continue;
         if(show&&change.feature)next[change.entry.id]={entry:change.entry,feature:change.feature};
         if(!show)delete next[change.entry.id];
@@ -1016,8 +1018,8 @@ export default function App() {
     saveHistoricalDrawerScroll();
     setHistoricalChoice(null);
     setHistoryGeometryError(null);
-    const feature=selection.entry.historicalL6||selection.entry.historicalL7?undefined:selection.feature??historyVisible[selection.entry.id]?.feature;
-    setHistoricalGeodataSelection({...selection,feature,...(selection.entry.historicalL7?{loadFeature:undefined}:{})});
+    const feature=selection.entry.historicalL6||selection.entry.historicalL7||selection.entry.historicalL8?undefined:selection.feature??historyVisible[selection.entry.id]?.feature;
+    setHistoricalGeodataSelection({...selection,feature,...((selection.entry.historicalL7||selection.entry.historicalL8)?{loadFeature:undefined}:{})});
     setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);
     setToolsOpen(false);setToolSection(null);
     if(mapRef.current&&feature&&sourceMatches(selection.entry,historyTime)){
@@ -1470,13 +1472,21 @@ export default function App() {
 
   function changeHistoricalPerspective(next:TemporalQuery){
     if(documentaryViewKey(next)!==documentaryViewKey(historyTime)){
-      if(l5ViewKey(next)||l5ViewKey(historyTime)||l6ViewKey(next)||l6ViewKey(historyTime)||l7ViewKey(next)||l7ViewKey(historyTime))setHistoryVisible(old=>Object.fromEntries(Object.entries(old).filter(([,v])=>!v.entry.historicalL5)));
+      if(hasL8Query(next)||hasL8Query(historyTime))setHistoryVisible({});
+      else if(l5ViewKey(next)||l5ViewKey(historyTime)||l6ViewKey(next)||l6ViewKey(historyTime)||l7ViewKey(next)||l7ViewKey(historyTime))setHistoryVisible(old=>Object.fromEntries(Object.entries(old).filter(([,v])=>!v.entry.historicalL5)));
       if(historicalGeodataSelection){
         setHistoricalGeodataSelection(null);setHistoricalChoice(null);setHistoryGeometryError(null);
         if(selectedModule==='historical'){setSelectedModule(null);setDetailPanelOpen(false);if(drawer==='detail')setDrawer(null);}
       }
     }
     setHistoryTime(next);
+  }
+  function openL8FromActual(record:L8Record){
+    const next=l8Time(record.perspectiveId);
+    setModule('historical');setHistoryTime(next);setHistoryQuery(record.recordId);
+    setHistoricalGeodataSelection({entry:toL8Entry(record)});setHistoricalChoice(null);setHistoryGeometryError(null);setHistoryVisible({});
+    setSelected(null);setSelectedModule('historical');setDetailPanelOpen(true);setToolsOpen(false);setToolSection(null);
+    if(window.innerWidth<=700){setModulePanelOpen(false);setDrawer('detail');}
   }
   function openL7FromActual(record:L7Record){
     const next=l7Time(record.perspectiveId);
@@ -1758,6 +1768,7 @@ export default function App() {
           </button>}
       </EntityCardSection>}
       <L7ActualLinks key={currentNode.id} id={currentNode.id} lang={lang} onHistorical={openL7FromActual}/>
+      <L8ActualLinks key={"l8:"+currentNode.id} id={currentNode.id} lang={lang} onHistorical={openL8FromActual}/>
       <EntityCardSection title={t.cardCartography} kind="cartographic">
         <dl className="metadata">
           <dt>{t.adminLevel}</dt>
@@ -2019,7 +2030,7 @@ export default function App() {
         data-history-checked-count={historyVisibleIds.length}
         data-history-distinct-assets={new Set(Object.values(historyVisible).map(r=>r.entry.geometryId)).size}
         data-comparison-assets={compareShown?comparisonOverlay(...compareSlots).filter(Boolean).length:0} data-history-year={historyYear} data-history-mode={historyTime.mode} data-history-date={historyTime.date??''}
-        data-l5-perspective={l5ViewKey(historyTime)??''}
+        data-l5-perspective={l5ViewKey(historyTime)??''} data-l8-perspective-key={l8ViewKey(historyTime)??''}
         data-history-active-assets={ready?historicalGroups.size:0}
         data-history-territorial-entities={territorialEntityCount}
         data-exploratory-border-count={exploratoryBorderCount}

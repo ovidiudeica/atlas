@@ -33,7 +33,8 @@ export async function loadL7Reverse(){
 export const l7ReverseFor=id=>reverseMap.get(id)??[];
 export async function loadAllL7(){for(const p of l7Perspectives)await loadL7Perspective(p.id);await loadL7Reverse();}
 export function l7Time(id){const p=perspectives.get(id);if(!p)throw Error('Unknown L7 perspective');return Object.freeze({l7PerspectiveId:id,mode:'date',year:Number(p.reference.slice(0,4)),date:p.reference});}
-export function l7Perspective(t){if(!t?.l7PerspectiveId||t.l5PerspectiveId||t.l6PerspectiveId)return null;const p=perspectives.get(t.l7PerspectiveId);return p&&t.mode==='date'&&t.date===p.reference&&t.year===Number(p.reference.slice(0,4))?p:null;}
+export function l7Perspective(t){
+ if(t&&(Object.hasOwn(t,'l8PerspectiveId')||Object.hasOwn(t,'l8Axis')))return null;if(!t?.l7PerspectiveId||t.l5PerspectiveId||t.l6PerspectiveId)return null;const p=perspectives.get(t.l7PerspectiveId);return p&&t.mode==='date'&&t.date===p.reference&&t.year===Number(p.reference.slice(0,4))?p:null;}
 export const l7ViewKey=t=>{const p=l7Perspective(t);return p?'l7:'+p.id:null;};
 export const l7EntryViewKey=e=>e?.historicalL7?'l7:'+e.historicalL7.perspectiveId:null;
 export const l7AtTime=t=>byTime.get(l7Perspective(t)?.id)??[];
