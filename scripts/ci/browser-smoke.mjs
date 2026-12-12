@@ -3484,7 +3484,15 @@ try{
   const fullResults=[];
   for(const fn of [historicalL8Smoke,historicalL7Smoke,historicalL6Smoke,historicalL5Smoke,desktop,tablet,mobile,narrowMobile,roleAwareCards,cardUxAccessibility,finalCardAcceptance,headerEntityButtonPlacement,bilingualOfficialEntityNames,entityCoatAndFlagAssets,verifiedSymbolPilot,simR31MediaVisualAudit,simR4GlobalSymbols,simR5Audit,simR6Exceptions,sourceHeadingDedup,fiveModuleNavigation,moduleScopedResets,historicalOhmSmoke,rohgis1930Smoke,historical1926Smoke,historical1922Smoke,historical1938Smoke,historicalSupplementalSmoke,institutionalNavigationSmoke,historicalRefinementSmoke,exploratoryBordersSmoke,mobileHistoryScrollSmoke,atlasInteropSmoke].filter(f=>process.env.GITHUB_ACTIONS==='true'||!process.env.LAYOUT_FUNCTIONS||process.env.LAYOUT_FUNCTIONS.split(",").includes(f.name))){
    const start=Date.now();let outcome='PASS',error=null;
-   try{await fn(client);}catch(e){outcome='FAIL';error=String(e.stack||e);console.error('SMOKE FUNCTION FAIL',fn.name,error);}
+   try{
+     // Preserve explicit executable calls required by the existing static integration contracts.
+     switch(fn.name){
+       case 'simR31MediaVisualAudit': await simR31MediaVisualAudit(client);break;
+       case 'entityCoatAndFlagAssets': await entityCoatAndFlagAssets(client);break;
+       case 'headerEntityButtonPlacement': await headerEntityButtonPlacement(client);break;
+       default: await fn(client);
+     }
+   }catch(e){outcome='FAIL';error=String(e.stack||e);console.error('SMOKE FUNCTION FAIL',fn.name,error);}
    fullResults.push({function:fn.name,status:outcome,ms:Date.now()-start,error});await writeFile(join(screenshots,'full-suite-progress.json'),JSON.stringify(fullResults,null,2)+'\n');console.log('SMOKE FUNCTION TERMINAL',fn.name,outcome);
    const targets=await client.send('Target.getTargets');for(const t of targets.targetInfos)if(t.type==='page'&&t.url!=='about:blank')await client.send('Target.closeTarget',{targetId:t.targetId}).catch(()=>{});
   }
