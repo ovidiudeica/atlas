@@ -1,3 +1,4 @@
+import {rankSearchFields} from './atlasInterop.mjs';
 import {createHistoricalModel,listPerspectives,resolvePerspective,getPerspective,nativeQuery,resolveQuery} from './unifiedHistorical.mjs';
 export {listPerspectives,resolvePerspective,getPerspective,nativeQuery,resolveQuery};
 const clone=x=>structuredClone(x);
@@ -166,6 +167,29 @@ export function createUnifiedHistoricalModel(options={}){
   }
   signal?.throwIfAborted();return retain(pages,cacheKey,imm({scope:scopeId,query,results:result,nextCursor:next,complete:next===null}),24);
  }
+ async function searchRanked({query,family='all',limit=60,signal}){
+  if(!norm(query)||!Number.isInteger(limit)||limit<1||limit>200)throw Error('Invalid ranked search');
+  const matches=[];let total=0;
+  // Scope is part of the key. Never collapse equal names or reuse another perspective's version.
+  for(const p of ordered){
+   if(family!=='all'&&p.family!==family&&!(family==='L6'&&p.id==='L5:1950-sep08'))continue;
+   signal?.throwIfAborted();const rows=await index(p.id);signal?.throwIfAborted();
+   for(const r of rows){
+    const rowFamily=p.id==='L5:1950-sep08'&&r.versionId?.startsWith('L6:')?'L6':p.family;
+    if(family!=='all'&&rowFamily!==family)continue;
+    const fields={ids:[r.nativeId,r.versionId,r.entityId,...(r.kind==='PERSPECTIVE_METADATA'?[r.scopeId]:[]),...r.fields.filter(([k])=>/Id$/.test(k)).map(x=>x[1])],names:[r.name,...r.fields.filter(([k])=>/^name|^label_/.test(k)).map(x=>x[1])],aliases:r.fields.filter(([k])=>k==='alias').map(x=>x[1]),terms:r.fields.map(x=>x[1]).concat([p.id,p.family])};
+    const rank=rankSearchFields(fields,query);if(rank===null)continue;total++;
+    const ro=String(r.fields.find(([k])=>k==='name_ro'||k==='label_ro')?.[1]??r.name??r.nativeId),en=String(r.fields.find(([k])=>k==='name_en'||k==='nameEn'||k==='label_en')?.[1]??ro);
+    const h=hit(r,norm(query))??{scopeId:r.scopeId,perspectiveId:r.perspectiveId,versionId:r.versionId,entityId:r.entityId,nativeId:r.nativeId,name:r.name,kind:r.kind,matchedField:'ranked'};
+    matches.push({hit:h,family:rowFamily,names:{ro,en},rankFields:fields,rank});
+   }
+   // Yield between slices, allowing cancellation and rendering rather than monopolizing the UI.
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  signal?.throwIfAborted();
+  matches.sort((a,b)=>a.rank-b.rank||a.names.ro.localeCompare(b.names.ro,'ro')||a.hit.scopeId.localeCompare(b.hit.scopeId)||a.hit.nativeId.localeCompare(b.hit.nativeId));
+  return {total,rows:matches.slice(0,limit)};
+ }
  function searchSourceObservations(f,query){const term=norm(query);if(!term||!['OHM','ROHGIS'].includes(f))return freeze([]);return imm(base.listSourceVersions(f).filter(r=>[r.id,r.versionId,r.entityId,r.nameRo,r.displayName?.ro,r.displayName?.en,r.sourceGroup].some(x=>norm(x).includes(term))).map(r=>({family:f,nativeId:r.id??r.versionId,name:r.nameRo??r.displayName?.ro,kind:'SOURCE_OBSERVATION'})))}
  async function acquireGeometry(k,row,baseUrl='/'){const feature=await base.loadGeometry(k,row,baseUrl);const token=Object.freeze({scopeId:k,versionId:row.version.id});featureHandles.set(token,{k,row,feature});return Object.freeze({token,feature})}
  function mapAction(k,row,action,token=null,context=null){
@@ -181,5 +205,5 @@ export function createUnifiedHistoricalModel(options={}){
   if(!Array.isArray(visible)||!string(geometryId))return freeze([]);
   return Object.freeze(visible.filter(x=>x?.row?.geometryUse?.assetId===geometryId&&mapAction(k,x.row,'hitTest',x.token,{activeScope:k,visibleRows:visible.map(y=>y.row)})==='DELEGATE_EXISTING_GATE').map(x=>x.row));
  }
- return Object.freeze({...base,getGraph,getNormalizedCard,getSourceGraph,getInstitutionalEvidence,listLegacyOverlaps:()=>legacyDoc,search,searchSourceObservations,acquireGeometry,mapAction,hitTest,searchIndexState:()=>Object.freeze({loaded:indices.size,pending:indexPending.size})});
+ return Object.freeze({...base,getGraph,getNormalizedCard,getSourceGraph,getInstitutionalEvidence,listLegacyOverlaps:()=>legacyDoc,search,searchRanked,searchSourceObservations,acquireGeometry,mapAction,hitTest,searchIndexState:()=>Object.freeze({loaded:indices.size,pending:indexPending.size})});
 }
