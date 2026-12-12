@@ -1505,6 +1505,7 @@ export default function App() {
     onVisibilityChange={changeHistoricalVisibility}
     lang={lang} selectedId={historicalGeodataSelection?.entry.id||null}
     onSelect={chooseHistoricalGeodata}
+    onActualSearch={q=>{setSearch(q);setModule('administrative');setModulePanelOpen(true);setDetailPanelOpen(false);setToolsOpen(false);if(mobile)setDrawer('tree');}}
     exploratoryBorders={<ExploratoryBorderControls lang={lang} eligibleTime={exploratoryTime}
       enabled={exploratoryEnabled} setEnabled={setExploratoryEnabled} entries={exploratoryData?.entries}
       failed={exploratoryFailed} retry={()=>setExploratoryRequest(value=>value+1)}
