@@ -7,6 +7,8 @@ import { territorialRoleLabel as roleLabel, municipalRoleClarification } from '.
 import { PMR_CADASTRAL_SOURCE, pmrCadastralSeatCode } from './data/pmrCadastral.mjs';
 import { EntityCardSection } from './components/EntityCardSection';
 import { AtlasInteropPanel } from './components/AtlasInteropPanel';
+import {actualSearchFields,rankSearchFields} from './data/atlasInterop.mjs';
+import type {SearchHit} from './data/unifiedHistoricalContracts.mjs';
 import {comparisonOverlay,type ComparisonRecord} from './data/atlasInterop.mjs';
 import { TARGET_MODULES as MODULES, type AtlasModuleId as ModuleId } from './data/moduleRegistry.mjs';
 import {l5ViewKey} from './data/historicalL5.mjs';
@@ -438,6 +440,7 @@ export default function App() {
   const [toolsOpen,setToolsOpen] = useState(false);
   const [toolSection,setToolSection] = useState<MapToolSection>(null);
   const [interopQuery,setInteropQuery]=useState('');
+  const [interopHit,setInteropHit]=useState<SearchHit|null>(null);
   const [compareSlots,setCompareSlots]=useState<[ComparisonRecord|null,ComparisonRecord|null]>([null,null]);
   const [compareShown,setCompareShown]=useState(true);
   const [compareOpacity,setCompareOpacity]=useState(0.25);
@@ -545,14 +548,15 @@ export default function App() {
     return parent?(hierarchy.get(parent)||[]):ROOT_IDS.map(id=>nodes.get(id)).filter((n):n is Territory=>Boolean(n));
   },[currentNode,hierarchy,nodes,treeView]);
   const siblingIndex=siblings.findIndex(n=>n.id===selected);
-  const searchIndex = useMemo(()=>catalog.map(node=>({node,text:lookupKeys(node)})),[catalog]);
+  const searchIndex = useMemo(()=>catalog.map(node=>({node,fields:actualSearchFields(node,lookupKeys(node))})),[catalog]);
   const matches = useMemo(()=>{
     if(!search.trim())return [];
     const query=normalize(search);
-    return searchIndex.filter(x=>x.text.includes(query) && (
+    return searchIndex.filter(x=>(
       treeView==='all' || (treeView==='administrative' && x.node.roles.includes('administrative')) ||
       (treeView==='statistical' && x.node.statisticalRoles.length>0)
-    )).slice(0,81).map(x=>x.node);
+    )).map(x=>({...x,rank:rankSearchFields(x.fields,query)})).filter(x=>x.rank!==null)
+      .sort((a,b)=>a.rank!-b.rank!||a.node.name.localeCompare(b.node.name,'ro')||a.node.id.localeCompare(b.node.id)).slice(0,81).map(x=>x.node);
   },[search,searchIndex,treeView]);
 
   useEffect(()=>{
@@ -1031,11 +1035,12 @@ export default function App() {
     else if(window.innerWidth<1100)setModulePanelOpen(false);
   },[historyTime,historyVisible,saveHistoricalDrawerScroll]);
   const openInteropActual=useCallback((id:string)=>{setModule('administrative');choose(id);},[choose]);
-  const openInteropHistorical=useCallback((selection:HistoricalGeodataSelection)=>{
-    setModule('historical');
-    setHistoryQuery(selection.entry.id);
-    chooseHistoricalGeodata(selection);
-  },[chooseHistoricalGeodata]);
+  const openInteropHit=useCallback((hit:SearchHit)=>{
+    setToolsOpen(false);setToolSection(null);setDetailPanelOpen(false);setModule('historical');
+    setModulePanelOpen(true);setInteropHit(hit);
+    if(window.innerWidth<=700)setDrawer('tree');
+  },[]);
+  const consumeInteropHit=useCallback(()=>setInteropHit(null),[]);
   function openInterop(query=''){
     setInteropQuery(query);setModulePanelOpen(false);setDetailPanelOpen(false);setDrawer(null);setToolsOpen(true);setToolSection('interop');
   }
@@ -1216,7 +1221,7 @@ export default function App() {
     setHistoryOpened(new Set());
     setHistoryGeometryError(null);
     setHistoricalChoice(null);
-    setCompareSlots([null,null]);setCompareShown(true);setCompareOpacity(0.25);setInteropQuery('');
+    setCompareSlots([null,null]);setCompareShown(true);setCompareOpacity(0.25);setInteropQuery('');setInteropHit(null);
     setHistoricalGeodataSelection(null);
     setHistoryVisible({});
     setExploratoryEnabled(false);
@@ -1505,6 +1510,7 @@ export default function App() {
     onVisibilityChange={changeHistoricalVisibility}
     lang={lang} selectedId={historicalGeodataSelection?.entry.id||null}
     onSelect={chooseHistoricalGeodata}
+    externalHit={interopHit} onExternalHitConsumed={consumeInteropHit}
     onActualSearch={q=>{setSearch(q);setModule('administrative');setModulePanelOpen(true);setDetailPanelOpen(false);setToolsOpen(false);if(mobile)setDrawer('tree');}}
     exploratoryBorders={<ExploratoryBorderControls lang={lang} eligibleTime={exploratoryTime}
       enabled={exploratoryEnabled} setEnabled={setExploratoryEnabled} entries={exploratoryData?.entries}
@@ -1926,7 +1932,7 @@ export default function App() {
       <div className="atlas-tools-footer">
         <button type="button" className="atlas-tools-about-link atlas-interop-trigger" aria-expanded={toolSection==='interop'} aria-controls="atlas-section-interop" onClick={()=>toggleToolSection('interop')}>⌕ {lang==='ro'?'Căutare globală și comparație':'Global search and comparison'}</button>
         {toolSection==='interop'&&<div id="atlas-section-interop" className="atlas-tools-content"><AtlasInteropPanel catalog={catalog} lang={lang} query={interopQuery} onQuery={setInteropQuery}
-          onActual={openInteropActual} onHistorical={openInteropHistorical} context={selectedModule==='historical'&&historicalGeodataSelection&&!documentaryEntryViewKey(historicalGeodataSelection.entry)?{module:'historical',id:historicalGeodataSelection.entry.id}:selectedModule==='administrative'&&selected?{module:'administrative',id:selected}:null} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
+          onActual={openInteropActual} onHistoricalHit={openInteropHit} context={selectedModule==='historical'&&historicalGeodataSelection&&!documentaryEntryViewKey(historicalGeodataSelection.entry)?{module:'historical',id:historicalGeodataSelection.entry.id}:selectedModule==='administrative'&&selected?{module:'administrative',id:selected}:null} slots={compareSlots} onSlot={(i,r)=>setCompareSlots(old=>i===0?[r,old[1]]:[old[0],r])}
           shown={compareShown} onShown={setCompareShown} opacity={compareOpacity} onOpacity={setCompareOpacity} onFit={fitComparison}/></div>}
         <button type="button" className="atlas-tools-about-link" aria-expanded={toolSection==='about'}
           aria-controls="atlas-section-about" onClick={()=>toggleToolSection('about')}>

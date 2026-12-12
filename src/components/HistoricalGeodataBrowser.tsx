@@ -146,6 +146,10 @@ function sharedUnifiedModel(index:GeodataSourceIndex,rohgis:Rohgis1930Catalog,pa
  const model=createUnifiedHistoricalModel({ohmIndex:index,rohgisCatalog:rohgis,ohmParentage:parentage,documentaryParents:parents,loadInstitutionalInventory});
  unifiedModels.set(index,{rohgis,parentage,parents,model});return model;
 }
+export async function loadAtlasHistoricalSearchModel(){
+ const c=await historicalCatalogue(import.meta.env.BASE_URL);
+ return sharedUnifiedModel(c.index,c.rohgis,c.parentage,c.documentaryParents);
+}
 let inventoryRequest:Promise<ReviewInventory>|null=null;
 function loadInstitutionalInventory(){
  if(!inventoryRequest)inventoryRequest=import('../../docs/historical/classification/HIST-UI.3a-INSTITUTIONAL-REVIEW.json?raw').then(m=>JSON.parse(m.default) as ReviewInventory).catch(e=>{inventoryRequest=null;throw e});
@@ -157,7 +161,7 @@ export function normative1851Selection(node:NormativeNode):HistoricalGeodataSele
 }
 export function HistoricalGeodataBrowser({
   time,onTime,lang,onSelect,selectedId,onFiltersActiveChange,
-  visibleIds,onVisibilityChange,query,onQuery:setQuery,territorialEntityCount,exploratoryBorderCount,opened,setOpened,exploratoryBorders,onActualSearch
+  visibleIds,onVisibilityChange,query,onQuery:setQuery,territorialEntityCount,exploratoryBorderCount,opened,setOpened,exploratoryBorders,onActualSearch,externalHit,onExternalHitConsumed
 }:{
  time:TemporalQuery;onTime:(time:TemporalQuery)=>void;lang:Locale;
  onSelect:(selection:HistoricalGeodataSelection)=>void;
@@ -167,6 +171,7 @@ export function HistoricalGeodataBrowser({
  query:string;onQuery:(query:string)=>void;territorialEntityCount:number;exploratoryBorderCount?:number;
  exploratoryBorders:import('react').ReactNode;
  onActualSearch:(query:string)=>void;
+ externalHit?:SearchHit|null;onExternalHitConsumed?:()=>void;
  onVisibilityChange:(changes:HistoricalVisibilityChange[],visible:boolean)=>void;
 }){
  const [index,setIndex]=useState<GeodataSourceIndex|null>(null);
@@ -393,6 +398,9 @@ export function HistoricalGeodataBrowser({
    choosePerspective(p.id,nativeQuery(p.id) as unknown as TemporalQuery);setPendingHit(hit);
    if(hit.versionId)setQuery(hit.nativeId);
  }
+ useEffect(()=>{
+   if(externalHit){chooseSearchHit(externalHit);onExternalHitConsumed?.();}
+ },[externalHit]);
  useEffect(()=>{
    if(!pendingHit||!unifiedModel)return;
    const hit=pendingHit;

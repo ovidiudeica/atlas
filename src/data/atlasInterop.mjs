@@ -1,19 +1,29 @@
 // Shared search and comparison keys. Never infer historical identity.
 export const foldSearch=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('ro-RO').trim();
+export function rankSearchFields(fields,query){
+ const phrase=foldSearch(query).replace(/\s+/g,' ');if(!phrase)return null;
+ const ids=(fields.ids??[]).map(foldSearch),names=(fields.names??[]).map(foldSearch),aliases=(fields.aliases??[]).map(foldSearch);
+ if(ids.includes(phrase))return 0;if(names.includes(phrase))return 1;if(aliases.includes(phrase))return 2;
+ if([...names,...aliases].some(n=>n.startsWith(phrase)))return 3;
+ const text=foldSearch([...ids,...names,...aliases,...(fields.terms??[])].join(' '));
+ return phrase.split(' ').every(t=>text.includes(t))?4:null;
+}
+export function actualSearchFields(node,lookup){
+ const tags=node.sourceTags??{};
+ return {ids:[node.id,node.osmRelationId,node.registry?.code,...(node.statisticalRoles??[]).map(x=>x.code)],names:[node.name,node.officialName,node.shortName?.ro,node.shortName?.en],aliases:[tags['name:ro'],tags['name:en'],...String(tags.alt_name??'').split(';'),...String(tags.old_name??'').split(';')],terms:[lookup]};
+}
 export function searchAtlas(records,query,limit=60){
  const tokens=foldSearch(query).split(/\s+/).filter(Boolean);
  if(!tokens.length)return {total:0,rows:[]};
  const phrase=tokens.join(' ');
- const matches=records.filter(r=>tokens.every(t=>r.searchText.includes(t))).map(r=>{
-  const names=[foldSearch(r.names.ro),foldSearch(r.names.en)];
-  return {r,rank:foldSearch(r.id)===phrase?0:names.includes(phrase)?1:names.some(n=>n.startsWith(phrase))?2:3};
- });
- matches.sort((a,b)=>a.rank-b.rank||a.r.names.ro.localeCompare(b.r.names.ro,'ro')||a.r.key.localeCompare(b.r.key));
+ const matches=records.map(r=>({r,rank:rankSearchFields(r.rankFields??{ids:[r.id],names:[r.names.ro,r.names.en],terms:[r.searchText]},phrase)})).filter(x=>x.rank!==null);
+ matches.sort((a,b)=>a.rank-b.rank||Number(Boolean(a.r.scope))-Number(Boolean(b.r.scope))||a.r.names.ro.localeCompare(b.r.names.ro,'ro')||a.r.key.localeCompare(b.r.key));
  return {total:matches.length,rows:matches.slice(0,limit).map(x=>x.r)};
 }
-export function makeSearchRecord({module,id,names,terms=[],family,period=null,geometryId=null}){
+export function makeSearchRecord({module,id,names,terms=[],family,period=null,geometryId=null,rankFields,scope=null,kind=null}){
  if(!module||!id||!names?.ro||!names?.en)throw Error('Invalid search record');
- return {key:module+':'+id,module,id,names,family,period,geometryId,
+ return {key:scope?JSON.stringify([module,scope,id,kind]):module+':'+id,module,id,names,family,period,geometryId,scope,kind,
+  rankFields:rankFields??{ids:[id],names:[names.ro,names.en],terms:[family,...terms,period?.start,period?.end]},
   searchText:foldSearch([id,names.ro,names.en,family,...terms,period?.start,period?.end].filter(x=>x!==null&&x!==undefined).join(' '))};
 }
 // Only existing audited source pair records with matching version/asset IDs.
