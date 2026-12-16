@@ -3,7 +3,7 @@ import type {ReactNode} from 'react';
 import type {TemporalQuery} from '../data/atlasTemporal.mjs';
 import {listPerspectives,nativeQuery,resolveQuery} from '../data/unifiedHistorical.mjs';
 import type {RegistryRow} from '../data/unifiedHistorical.mjs';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 const registry=listPerspectives();
 const chapters=[
  ['ERA-1','Înainte de 1859','Before 1859'],

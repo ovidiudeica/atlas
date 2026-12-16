@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {documentary1938Root,documentary1938Groups,documentary1940Events,documentary1938Names,type Documentary1938Record} from '../data/historical1938.mjs';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 type Props={lang:Locale;selectedId:string|null;query:string;onChoose:(r:Documentary1938Record)=>void;eventsOnly:boolean};
 const fold=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 export function HistoricalDocumentary1938Tree({lang,selectedId,query,onChoose,eventsOnly}:Props){

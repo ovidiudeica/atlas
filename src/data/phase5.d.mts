@@ -4,7 +4,8 @@ import type { Territory, TerritoryFeature } from './territories';
 export type ExportScope = 'selected' | 'visible';
 export type TreeView = 'all' | 'administrative' | 'statistical';
 export type Basemap = 'standard' | 'grayscale' | 'dark' | 'none';
-export type Locale = 'en' | 'ro';
+import type { Locale } from './territories';
+export type { Locale } from './territories';
 export interface ShareState {
   entity: string | null;
   view: TreeView;

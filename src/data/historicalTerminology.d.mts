@@ -1,5 +1,6 @@
 import type {GeodataSourceEntry} from './historicalGeodata.mjs';
-type Lang='ro'|'en';
+import type { Locale } from './territories';
+type Lang=Locale;
 type Names={ro:string;en:string};
 export const HISTORICAL_TYPES:Readonly<Record<string,Names>>;
 export const HISTORICAL_NAME_HOLDS:readonly string[];

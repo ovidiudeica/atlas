@@ -3,7 +3,7 @@ import type {ReactNode} from 'react';
 import type {UnifiedHistoricalModel,SearchHit,SearchCursor} from '../data/unifiedHistoricalContracts.mjs';
 import type {Entity,Version,Relationship,GeometryUse,Source} from '../data/unifiedHistorical.mjs';
 import './unifiedHistoricalEntity.css';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 export type CardProjection={entity?:Entity;version?:Version;relationships?:readonly Relationship[];geometryUses?:readonly GeometryUse[];sources?:readonly Source[];unresolved?:readonly Record<string,unknown>[];coverage?:string;actualCount?:number;assertedEntities?:readonly Entity[];assertedVersions?:readonly Version[]};
 const labels:Record<string,[string,string]>={
  identity:['Identitate','Identity'],institutionalExistence:['Existență instituțională','Institutional existence'],membership:['Apartenență','Membership'],institutionalImplementation:['Implementare','Implementation'],continuousInterval:['Interval juridic continuu','Continuous legal interval'],geometry:['Geometrie','Geometry'],boundaryPrecision:['Precizia hotarului','Boundary precision'],rights:['Drepturi','Rights'],documentary:['Atestare documentară','Documentary attestation'],normativeDate:['Data normativă','Normative date'],observedMembership:['Apartenență observată','Observed membership'],observedExistence:['Existență / apartenență observată','Observed existence / membership']

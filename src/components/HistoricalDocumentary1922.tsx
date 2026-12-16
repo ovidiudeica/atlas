@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {documentary1922Groups,type Documentary1922Record} from '../data/historical1922.mjs';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 export function HistoricalDocumentary1922Tree({records,lang,selectedId,onChoose}:{records:readonly Documentary1922Record[];lang:Locale;selectedId:string|null;onChoose:(r:Documentary1922Record)=>void}){
  const ro=lang==='ro';
  const filtered=records.length!==76;

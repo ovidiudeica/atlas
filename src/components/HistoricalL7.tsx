@@ -2,7 +2,7 @@ import {useMemo,useState,useEffect,useRef,type ReactNode} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {l7Perspectives,l7Perspective,l7Time,l7Tree,l7AtTime,l7Relations,l7Locator,l7Record,l7ActualFor,l7HistoricalFor,l7Transfers,l7Restorations,l7Sai,l7Loaded,loadL7Perspective,l7ReverseLoaded,loadL7Reverse,l7ReverseFor,type L7Record} from '../data/historicalL7.mjs';
 import type {TemporalQuery} from '../data/atlasTemporal.mjs';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 const fold=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 const order:Record<string,number>={county:0,municipality:1,agricultural_sector:2,sector:3,town:4,suburban_commune:5,commune:6};
 const groups:Record<string,[string,string]>={county:['Județe','Counties'],municipality:['Municipii','Municipalities'],agricultural_sector:['Sectorul Agricol Ilfov','Ilfov Agricultural Sector'],sector:['Sectoare','Sectors'],town:['Orașe','Towns'],suburban_commune:['Comune suburbane','Suburban communes'],commune:['Comune','Communes']};

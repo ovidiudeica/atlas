@@ -3,7 +3,7 @@ import type {NativeRow} from '../data/unifiedHistorical.mjs';
 import type {Graph,UnifiedHistoricalModel} from '../data/unifiedHistoricalContracts.mjs';
 import type {RegistryRow,Slice} from '../data/unifiedHistorical.mjs';
 import {foldHistoricalSearch} from '../data/historicalSearch.mjs';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 const PAGE=40;
 // Weak ownership: projections disappear when their immutable slice is released.
 const treeCache=new WeakMap<Slice,Map<Locale,TreeData>>();

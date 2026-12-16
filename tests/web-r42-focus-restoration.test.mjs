@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const focusHook=readFileSync(new URL('../src/hooks/useToolsDialogFocus.ts',import.meta.url),'utf8');
 const smoke=readFileSync(new URL('../scripts/ci/browser-smoke.mjs',import.meta.url),'utf8');
 
 test('WEB-R4.2 hotfix: closing selected details restores focus before a competing dialog opens',()=>{
@@ -25,6 +26,7 @@ test('WEB-R4.2 hotfix: Escape restore is synchronous and tools retain their own 
   assert.doesNotMatch(escape,/requestAnimationFrame/);
   assert.match(escape,/opener\?\.focus\(\)/);
   assert.match(escape,/setDetailPanelOpen\(false\)/);
-  assert.match(app,/dialog\?\.querySelector<HTMLButtonElement>\('\.atlas-tools-close'\)\?\.focus\(\)/);
+  assert.match(focusHook,/dialog\?\.querySelector<HTMLButtonElement>\('\.atlas-tools-close'\)\?\.focus\(\)/);
+  assert.match(app,/useToolsDialogFocus\(toolsOpen,toolsOpenerRef,toolsDialogRef,hadToolsOpenRef\)/);
   assert.match(smoke,/await pause\(100\);\s*assert\.equal\(await p\.eval\("document\.activeElement===document\.querySelector\('\.atlas-tools-close'\)"\)/);
 });

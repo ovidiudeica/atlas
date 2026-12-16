@@ -20,7 +20,7 @@ const primaryCountyCount=countPrimaryCountyInstitutions(
  inventory.versions.filter(v=>v.family==='OHM'&&v.sourceKey.startsWith('Județe istorice/Județul ')).map(v=>v.sourceRecord.id),
  inventory.versions.filter(v=>v.family==='ROHGIS'&&v.sourceRecord.proposedType==='county_judet').map(v=>v.sourceRecord.id)
 );
-type Lang='ro'|'en';
+import type { Locale as Lang } from '../data/territories';
 const contextOrder=['romania','moldavia','wallachia','transylvania','hungary','habsburg','russian_empire','czechoslovakia','soviet','special_jurisdictions','review'];
 const shortContexts:Record<string,{ro:string;en:string}>={
  transylvania:{ro:'Transilvania',en:'Transylvania'},
