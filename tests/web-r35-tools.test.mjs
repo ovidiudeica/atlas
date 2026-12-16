@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const focusHook=readFileSync(new URL('../src/hooks/useToolsDialogFocus.ts',import.meta.url),'utf8');
 const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');
 test('WEB-R3.5 exactly three primary map sections and one subdued About footer',()=>{
   assert.equal((app.match(/className="atlas-tools-entry"/g)||[]).length,3);
@@ -29,7 +30,8 @@ test('Mobile adaptive bottom sheet reserves module rail and supports swipe / red
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(app,/onTouchStart=\{startToolsSwipe\} onTouchEnd=\{finishToolsSwipe\}/);
   assert.match(app,/dy>85/);
-  assert.match(app,/toolsOpenerRef\.current\?\.focus\(\)/);
+  assert.match(focusHook,/toolsOpenerRef\.current\?\.focus\(\)/);
+  assert.match(app,/useToolsDialogFocus\(toolsOpen,toolsOpenerRef,toolsDialogRef,hadToolsOpenRef\)/);
 });
 
 test('Legend reference names are concise and translated consistently',()=>{

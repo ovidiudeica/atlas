@@ -132,7 +132,9 @@ test('canonical details and parent IDs remain unchanged; accepted Nistrenia orde
 });
 test('visible breadcrumbs, search expansion and sibling navigation use presentation hierarchy',()=>{
   const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
-  assert.match(app,/const parent = presentationParentId\(node,view\)/);
+  const hierarchy=readFileSync(new URL('../src/data/administrativeHierarchy.ts',import.meta.url),'utf8');
+  assert.match(hierarchy,/const parent = presentationParentId\(node,view\)/);
+  assert.match(app,/createHierarchy\(catalog,treeView,lang\)/);
   assert.equal((app.match(/const parent=presentationParentId\(cursor,treeView\)/g)||[]).length,3);
   assert.match(app,/const parent=presentationParentId\(currentNode,treeView\)/);
   assert.match(app,/treeView==='administrative'\s*&&\s*x\.node\.roles\.includes\('administrative'\)/);

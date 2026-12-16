@@ -2,7 +2,7 @@ import {useLayoutEffect,useRef} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {l5Perspectives,l5Perspective,l5Tree,l5Record,l5Names,l5Relations,l5ObjectName,l5Locator,l5Time,type L5Record,type L5Perspective} from '../data/historicalL5.mjs';
 import type {TemporalQuery} from '../data/atlasTemporal.mjs';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 const labels:Record<string,[string,string]>={
  '1940-sep16':['Reorganizări județene','County reorganisations'],'1940-sep22':['Desființarea ținuturilor','Dissolution of ținuturi'],
  '1941-sep04':['Provincii de război','Wartime provinces'],'1941-oct06':['Provincii de război — modificare','Wartime provinces — amendment'],

@@ -1,8 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { chooseAdministrative } from './chooseAdministrative';
+import { dispatchHistoricalHandoff } from './dispatchHistoricalHandoff';
+import { resetHistoricalLocalState } from './resetHistoricalLocalState';
+import { resetGlobalComparisonState } from './resetGlobalComparisonState';
+import { visibleGeometryShardPlan } from './visibleGeometryShardPlan';
+import { mapBaseStyle as style } from './mapBaseStyle';
 import maplibregl, { type GeoJSONSource, type Map as MapLibreMap } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
+import { mapCountryOverlay } from './mapCountryOverlay';
 import { getCountryGeoJSON } from './data/borders';
-import { compareTreeSiblings } from './data/treeOrder.mjs';
+import { useToolsDialogFocus } from './hooks/useToolsDialogFocus';
+import { useAdministrativeVisibilityFacade, useAdministrativeVisibilityPersistence, useAdministrativeVisibilitySanitization } from './hooks/useAdministrativeVisibility';
+import { usePreferencePersistence } from './hooks/usePreferencePersistence';
+import { createHierarchy } from './data/administrativeHierarchy';
 import { territorialRoleLabel as roleLabel, municipalRoleClarification } from './data/roleLabels.mjs';
 import { PMR_CADASTRAL_SOURCE, pmrCadastralSeatCode } from './data/pmrCadastral.mjs';
 import { EntityCardSection } from './components/EntityCardSection';
@@ -34,7 +44,7 @@ import { coatImageForEntity } from './data/entityCoat.mjs';
 import { globalSymbolsForEntity, withGlobalSymbols } from './data/globalSymbols.mjs';
 import { officialSymbolsForEntity } from './data/officialSymbols.mjs';
 import { editorialSymbolsForEntity, symbolAssetUrl, symbolSourceUrl } from './data/territorialSymbols.mjs';
-import { makeModuleVisibility, setModuleGeometry, resetModuleGeometry,
+import { makeModuleVisibility, resetModuleGeometry,
   displayedModuleGeometry, moduleHasSelections } from './data/moduleReset.mjs';
 import { entityCardRoles, statisticalCodeIndex, verifiedStatisticalParent } from './data/entityCardRoles.mjs';
 import { presentationParentId } from './data/treeOverlay.mjs';
@@ -42,16 +52,13 @@ import { availableOsmLevels, availableStatisticalLevels, buildOsmLevelIndex,
   matchingCombinedLevelIds, matchingOsmLevelIds, matchingStatisticalLevelIds } from './data/osmLevelFilter.mjs';
 import { REFERENCE_STYLE, administrativeStyle, statisticalStyle, styleForEntity } from './data/cartographicStyle.mjs';
 import { buildPermalink, clearGeometryPermalink, idsForScope, makeDetailedCollection, metadataCsv, readPermalink,
-  type ExportScope } from './data/phase5.mjs';
+  type ExportScope, type Basemap, type TreeView } from './data/phase5.mjs';
 import {
   asDisplayFeatures, bboxOfGeometry, EMPTY_FEATURES, labelOf, loadCatalog,
   loadGeometryShard, retryFailedGeometryShards, lookupKeys, normalize, ROOT_IDS,
   type GeometryMode, type Locale, type Territory, type TerritoryFeature
 } from './data/territories';
 
-type Basemap = 'standard' | 'grayscale' | 'dark' | 'none';
-
-type TreeView = 'all' | 'administrative' | 'statistical';
 type Drawer = 'tree' | 'detail' | null;
 type MapToolSection = 'settings' | 'legend' | 'export' | 'about' | 'interop' | null;
 
@@ -324,14 +331,6 @@ const WORDS = {
 const BOUNDS: [[number,number],[number,number]] = [[19.8,42.65],[30.8,48.6]];
 const DEFAULT_VISIBLE = [...ROOT_IDS];
 const SHARED_STATE = readPermalink(window.location.search);
-const style: maplibregl.StyleSpecification = {
-  version:8,
-  sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'}},
-  layers:[
-    {id:'backdrop',type:'background',paint:{'background-color':'#f1f5ef'}},
-    {id:'basemap',type:'raster',source:'osm',paint:{'raster-opacity':0.85}}
-  ]
-};
 
 function restoreVisible(): string[] {
   try {
@@ -339,20 +338,6 @@ function restoreVisible(): string[] {
     if(Array.isArray(saved) && saved.every(s => typeof s === 'string')) return [...new Set(saved)];
   } catch { /* Use safe defaults if an older preference cannot be read. */ }
   return DEFAULT_VISIBLE;
-}
-function createHierarchy(nodes: Territory[], view: TreeView, lang: Locale): Map<string, Territory[]> {
-  const map = new Map<string, Territory[]>();
-  for (const node of nodes) {
-    if(view === 'administrative' && !node.roles.includes('administrative')) continue;
-    if(view === 'statistical' && !node.statisticalRoles.length && !ROOT_IDS.includes(node.id as typeof ROOT_IDS[number])) continue;
-    const parent = presentationParentId(node,view);
-    if(!parent) continue;
-    const arr=map.get(parent) || [];
-    arr.push(node); map.set(parent, arr);
-  }
-  for(const [parentId,arr] of map)
-    arr.sort((a,b)=>compareTreeSiblings(a,b,view,parentId,lang));
-  return map;
 }
 function featureCountryCode(id: string): string {
   return id === 'osm-r90689' ? 'ro' : id === 'osm-r58974' ? 'md' : '';
@@ -414,11 +399,7 @@ export default function App() {
   // Independent module geometry selections share one map without owning
   // each other's selections; the Administrative array retains persistence.
   const [moduleVisible,setModuleVisible] = useState(()=>makeModuleVisibility(restoreVisible()));
-  const visible=moduleVisible.administrative;
-  const setVisible=useCallback((update:SetStateAction<string[]>)=>{
-    setModuleVisible(old=>setModuleGeometry(old,'administrative',
-      typeof update==='function'?update(old.administrative):update));
-  },[]);
+  const {visible,setVisible}=useAdministrativeVisibilityFacade(moduleVisible,setModuleVisible);
   const [adminFilters,setAdminFilters] = useState<number[]>([]);
   const [statFilters,setStatFilters] = useState<string[]>([]);
   const [expanded,setExpanded] = useState<string[]>([]);
@@ -565,8 +546,7 @@ export default function App() {
       .catch(e=>{if(active)setCatalogError(String(e));});
     return ()=>{active=false;};
   },[]);
-  useEffect(()=>{document.documentElement.lang=lang;document.title=t.title;localStorage.setItem('atlas-lang',lang);},[lang,t.title]);
-  useEffect(()=>{localStorage.setItem('atlas-simple',String(simplified));},[simplified]);
+  usePreferencePersistence(lang,t.title,simplified);
   useEffect(()=>{
     const onShortcut=(event:KeyboardEvent)=>{
       const target=event.target;
@@ -662,32 +642,8 @@ export default function App() {
 
   // The global tools dialog has its own opener and focus lifecycle, separate
   // from the Administrative module and entity-detail drawers.
-  useEffect(()=>{
-    const wasOpen=hadToolsOpenRef.current;
-    hadToolsOpenRef.current=toolsOpen;
-    if(!toolsOpen){
-      if(wasOpen)toolsOpenerRef.current?.focus();
-      return;
-    }
-    const dialog=toolsDialogRef.current;
-    dialog?.querySelector<HTMLButtonElement>('.atlas-tools-close')?.focus();
-    const onTab=(event:KeyboardEvent)=>{
-      if(event.key!=='Tab'||event.defaultPrevented||window.innerWidth>700||!dialog)return;
-      const controls=Array.from(dialog.querySelectorAll<HTMLElement>(
-        'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
-      )).filter(el=>el.getClientRects().length>0);
-      if(!controls.length)return;
-      const first=controls[0],last=controls[controls.length-1],active=document.activeElement;
-      if(event.shiftKey&&(active===first||!dialog.contains(active))){
-        event.preventDefault();last.focus();
-      }else if(!event.shiftKey&&(active===last||!dialog.contains(active))){
-        event.preventDefault();first.focus();
-      }
-    };
-    document.addEventListener('keydown',onTab);
-    return ()=>document.removeEventListener('keydown',onTab);
-  },[toolsOpen]);
-  useEffect(()=>{localStorage.setItem('atlas-visible-phase4',JSON.stringify(visible));},[visible]);
+  useToolsDialogFocus(toolsOpen,toolsOpenerRef,toolsDialogRef,hadToolsOpenRef);
+  useAdministrativeVisibilityPersistence(visible);
   useEffect(()=>{
     if(catalog.length && selected && !nodes.has(selected))setSelected(null);
   },[catalog.length,nodes,selected]);
@@ -703,11 +659,7 @@ export default function App() {
     setExpanded(old=>[...new Set([...old,...path])]);
   },[catalog.length,nodes,treeView]);
 
-  useEffect(()=>{
-    if(!catalog.length)return;
-    const set=new Set(catalog.map(x=>x.id));
-    setVisible(old=>old.filter(id=>set.has(id)));
-  },[catalog]);
+  useAdministrativeVisibilitySanitization(catalog,setVisible);
 
   useEffect(()=>{
     if(!mapEl.current || mapRef.current)return;
@@ -721,20 +673,12 @@ export default function App() {
     instance.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
     instance.addControl(new maplibregl.ScaleControl({maxWidth:100,unit:'metric'}),'bottom-left');
     instance.on('load',()=>{
-      instance.addSource('borders',{type:'geojson',data:getCountryGeoJSON('simplified')});
-      instance.addLayer({id:'country-fill',type:'fill',source:'borders',
-        paint:{'fill-color':'#ffffff','fill-opacity':0},filter:['in',['get','id'],['literal',['ro','md']]]});
-      instance.addLayer({id:'country-outline',type:'line',source:'borders',
-        paint:{'line-color':REFERENCE_STYLE.color,'line-width':REFERENCE_STYLE.width},
-        filter:['in',['get','id'],['literal',['ro','md']]]});
-      instance.addLayer({id:'country-admin-outline',type:'line',source:'borders',
-        paint:{'line-color':administrativeStyle(2).color,'line-width':administrativeStyle(2).width},
-        filter:['in',['get','id'],['literal',[]]]});
-      instance.addLayer({id:'country-stat-outline',type:'line',source:'borders',
-        paint:{'line-color':statisticalStyle('NUTS_MOLDOVA',1).color,
-          'line-width':statisticalStyle('NUTS_MOLDOVA',1).width,'line-dasharray':[3,2]},
-        filter:['in',['get','id'],['literal',[]]]});
-      instance.addLayer({id:'country-highlight',type:'line',source:'borders',paint:{'line-color':'#e6a636','line-width':3.8},filter:['==',['get','id'],'__none__']});
+      instance.addSource('borders',mapCountryOverlay.borders(getCountryGeoJSON('simplified')));
+      instance.addLayer(mapCountryOverlay.countryFill());
+      instance.addLayer(mapCountryOverlay.countryOutline());
+      instance.addLayer(mapCountryOverlay.countryAdminOutline());
+      instance.addLayer(mapCountryOverlay.countryStatOutline());
+      instance.addLayer(mapCountryOverlay.countryHighlight());
       instance.addSource('entities',{type:'geojson',data:EMPTY_FEATURES});
       instance.addLayer({id:'entity-fill',type:'fill',source:'entities',
         paint:{'fill-color':['get','atlasFill'],'fill-opacity':['get','atlasFillOpacity']}});
@@ -999,11 +943,10 @@ export default function App() {
     const s=new Set(old);for(const id of ids)if(show)s.add(id);else s.delete(id);return [...s];
   }),[]);
   const choose = useCallback((id:string)=>{
-    setToolsOpen(false);
-    setToolSection(null);
-    setSelected(id);setSelectedModule('administrative');setDetailPanelOpen(true);
-    if(window.innerWidth<=700){setModulePanelOpen(false);setDrawer('detail');}
-    else if(window.innerWidth<1100)setModulePanelOpen(false);
+    chooseAdministrative(id,window,{
+      setToolsOpen,setToolSection,setSelected,setSelectedModule,
+      setDetailPanelOpen,setModulePanelOpen,setDrawer,
+    });
   },[]);
   function changeHistoricalVisibility(changes:HistoricalVisibilityChange[],show:boolean){
     setHistoryVisible(previous=>{
@@ -1036,9 +979,10 @@ export default function App() {
   },[historyTime,historyVisible,saveHistoricalDrawerScroll]);
   const openInteropActual=useCallback((id:string)=>{setModule('administrative');choose(id);},[choose]);
   const openInteropHit=useCallback((hit:SearchHit)=>{
-    setToolsOpen(false);setToolSection(null);setDetailPanelOpen(false);setModule('historical');
-    setModulePanelOpen(true);setInteropHit(hit);
-    if(window.innerWidth<=700)setDrawer('tree');
+    dispatchHistoricalHandoff(hit,{
+      setToolsOpen,setToolSection,setDetailPanelOpen,setModule,
+      setModulePanelOpen,setInteropHit,setDrawer
+    });
   },[]);
   const consumeInteropHit=useCallback(()=>setInteropHit(null),[]);
   function openInterop(query=''){
@@ -1175,21 +1119,12 @@ export default function App() {
       document.querySelector<HTMLButtonElement>((mobile?'.drawer-tree':'.tree-sidebar')+' .module-pane-close')?.focus();
       historicalDrawerScroll.current=0;
       if(historicalDrawerRef.current)historicalDrawerRef.current.scrollTop=0;
-      setHistoryQuery('');
-      setHistoryOpened(new Set());
-      setHistoryGeometryError(null);
-      setHistoricalChoice(null);
-      if(historicalGeodataSelection && selectedModule==='historical'){
-        setSelectedModule(selected?'administrative':null);
-        setDetailPanelOpen(false);
-        if(drawer==='detail')setDrawer(null);
-      }
-      setHistoricalGeodataSelection(null);
-      setHistoryVisible({});
-      setExploratoryEnabled(false);
-      setHistoryTime(DEFAULT_TEMPORAL_QUERY);
-      setHistoryFilterActive(false);
-      setHistoryResetEpoch(x=>x+1);
+      resetHistoricalLocalState({
+        historicalGeodataSelection,selectedModule,selected,drawer,
+        setHistoryQuery,setHistoryOpened,setHistoryGeometryError,setHistoricalChoice,
+        setSelectedModule,setDetailPanelOpen,setDrawer,setHistoricalGeodataSelection,
+        setHistoryVisible,setExploratoryEnabled,setHistoryTime,setHistoryFilterActive,setHistoryResetEpoch
+      });
       return;
     }
     if(!moduleHasSelections(moduleVisible,id,DEFAULT_VISIBLE,
@@ -1221,7 +1156,8 @@ export default function App() {
     setHistoryOpened(new Set());
     setHistoryGeometryError(null);
     setHistoricalChoice(null);
-    setCompareSlots([null,null]);setCompareShown(true);setCompareOpacity(0.25);setInteropQuery('');setInteropHit(null);
+    resetGlobalComparisonState({setCompareSlots,setCompareShown,setCompareOpacity});
+    setInteropQuery('');setInteropHit(null);
     setHistoricalGeodataSelection(null);
     setHistoryVisible({});
     setExploratoryEnabled(false);
@@ -1250,11 +1186,7 @@ export default function App() {
     reset();
   };
   async function fitVisible(){
-    const groups=new Map<string,string[]>();
-    for(const id of mapVisible){
-      const node=nodes.get(id);if(!node)continue;
-      const list=groups.get(node.geometryShard)||[];list.push(id);groups.set(node.geometryShard,list);
-    }
+    const groups=visibleGeometryShardPlan(mapVisible,nodes);
     if(!groups.size || !mapRef.current)return;
     const request=++navigationEpoch.current;
     setNavBusy(true);setGeomError(false);

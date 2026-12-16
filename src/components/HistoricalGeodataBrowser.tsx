@@ -50,7 +50,7 @@ import {approximate1926Entries,loadApproximate1926Feature,rec30AtTime,type Appro
 const HistoricalInstitutionalNavigation=lazy(()=>import('./HistoricalInstitutionalNavigation').then(m=>({default:m.HistoricalInstitutionalNavigation})));
 const UnifiedHistoricalTree=lazy(()=>import('./UnifiedHistoricalTree').then(m=>({default:m.UnifiedHistoricalTree})));
 const HistoricalInstitutionalEvidence=lazy(()=>import('./HistoricalInstitutionalEvidence'));
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 const urbanSubtypeLabel=(subtype:'municipiu'|'oraș',lang:Locale)=>lang==='ro'?subtype:subtype==='municipiu'?'Municipality':'Town';
 const urbanEvidenceLabels={
  ro:{OFFICIAL_TEXT_OCR_ATTESTATION:'Text oficial contemporan (OCR)', '1930_STATISTICAL_SUBTYPE_ATTESTED_OCR':'Statut atestat statistic în 1930 (OCR)',OTHER_OFFICIAL_ATTESTATION_OCR:'Altă atestare oficială (OCR); statutul propus rămâne de verificat'},

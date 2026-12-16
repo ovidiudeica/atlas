@@ -2,7 +2,7 @@ import {useMemo} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {l6Perspectives,l6Perspective,l6Time,l6Tree,l6AtTime,l6Relations,l6Locator,l6ObjectName,l6EventsAt,l6Attribution,type L6Record,type L6Event} from '../data/historicalL6.mjs';
 import type {TemporalQuery} from '../data/atlasTemporal.mjs';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 const fold=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 const labels:Record<string,[string,string]>={ATTESTED_DOCUMENTARY:['Atestări documentare','Documentary attestations'],CANDIDATES_OR_LIMITED:['Poziții candidate — necertificate','Candidates — uncertified'],REJECTED_HISTORICAL_HYPOTHESIS:['Ipoteze respinse — nu fac parte din inventar','Rejected hypotheses — not part of inventory'],DOCUMENTARY_EVENTS:['Subiecții evenimentelor','Event subjects'],REDISTRIBUTION:['Redistribuire','Redistribution'],ABOLITION:['Desființare','Abolition'],URBAN_PROMOTION:['Promovare urbană','Urban promotion'],RENAME:['Redenumire','Renaming'],INTERREGIONAL_VILLAGE_TRANSFER:['Transfer interregional','Interregional transfer'],INTRA_REGIONAL_VILLAGE_TRANSFER:['Transfer intraregional','Intraregional transfer'],INTRA_REGIONAL_HOUSE_GROUP_TRANSFER:['Transfer grup de case','House group transfer']};
 const lab=(k:string,l:Locale)=>labels[k]?.[l==='ro'?0:1]??k;

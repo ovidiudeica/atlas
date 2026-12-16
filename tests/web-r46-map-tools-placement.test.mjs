@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const focusHook=readFileSync(new URL('../src/hooks/useToolsDialogFocus.ts',import.meta.url),'utf8');
 const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');
 test('WEB-R4.6: one map tool icon belongs above Zoom/Home and Reset in the map stack',()=>{
   const start=app.indexOf('<div className="map-action-stack">');
@@ -26,7 +27,8 @@ test('WEB-R4.6: desktop panel opens left and Close button occupies the trigger r
 test('WEB-R4.6: mobile modal and focus return are preserved',()=>{
   assert.match(css,/\.atlas-global-tools-panel\{\s*position:relative;top:auto;bottom:auto;left:auto;right:auto;/);
   assert.match(css,/\.atlas-tools-overlay\{display:flex;flex-direction:column;justify-content:flex-end\}/);
-  assert.match(app,/toolsOpenerRef\.current\?\.focus\(\)/);
+  assert.match(focusHook,/toolsOpenerRef\.current\?\.focus\(\)/);
+  assert.match(app,/useToolsDialogFocus\(toolsOpen,toolsOpenerRef,toolsDialogRef,hadToolsOpenRef\)/);
   assert.match(app,/onTouchStart=\{startToolsSwipe\} onTouchEnd=\{finishToolsSwipe\}/);
 });
 test('WEB-R4.6: certified ACTUAL catalog is unchanged',()=>{

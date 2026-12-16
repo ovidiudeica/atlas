@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {EntityCardSection} from './EntityCardSection';
 import {l8Perspectives,l8Perspective,l8Time,l8AtTime,l8Loaded,loadL8Data,l8Counts,l8Context,l8Rpl,l8Attribution,l8MapPolicy,l8ActualFor,l8HistoricalFor,type L8Axis,type L8Record} from '../data/historicalL8.mjs';
 import type {TemporalQuery} from '../data/atlasTemporal.mjs';
-type Locale='ro'|'en';
+import type { Locale } from '../data/territories';
 const axes:L8Axis[]=['documentary','observed','source'];
 const first=(axis:L8Axis)=>l8Perspectives.find(p=>p.axis===axis)!;
 const fold=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
