@@ -1,5 +1,5 @@
 import type {Feature,Geometry} from 'geojson';
-export type Family='OHM'|'ROHGIS'|'L1'|'L2'|'L3'|'L4'|'L5'|'L6'|'L7'|'L8';
+export type Family='OHM'|'ROHGIS'|'L1'|'L2'|'L3'|'L4'|'L5'|'L6'|'L7'|'L8'|'DOC1897';
 export type Grade='PASS'|'CONDITIONAL'|'HOLD'|'UNKNOWN'|'NOT_APPLICABLE'|'RETRACTED'|'SUPERSEDED';
 export interface NativeRef {readonly family:Family;readonly nativeId:string}
 export interface Qualification {readonly axis:string;readonly grade:Grade;readonly nativeGrade:string;readonly decisionState:string;readonly evidence:readonly unknown[];readonly reason?:string|null}

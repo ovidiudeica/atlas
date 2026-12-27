@@ -14,7 +14,7 @@ export function UnifiedEntityPresentation({lang,name,nativeId,family,scope,proje
  const ro=lang==='ro',v=projection?.version,e=projection?.entity;
  // HIST-L8's native existence field grades observed existence/membership, not effective institutional existence.
  // Preserve the native grade; specialize only the presentation axis and keep institutional existence unqualified.
- const displayAxis=(axis:string)=>family==='HIST-L8'&&axis==='institutionalExistence'?'observedExistence':axis;
+ const displayAxis=(axis:string)=>(family==='HIST-L8'||family==='DOC1897')&&axis==='institutionalExistence'?'observedExistence':axis;
  const unique=useMemo(()=>{const seen=new Set<string>();return [...(e?.qualification??[]),...(v?.qualification??[])].map(q=>({...q,axis:displayAxis(q.axis)})).filter(q=>{const k=JSON.stringify([q.axis,q.nativeGrade,q.grade]);if(seen.has(k))return false;seen.add(k);return true})},[e,v,family]);
  const distinct=[...new Set([...axes,...unique.map(q=>q.axis)])];
  const title=(k:string)=>labels[k]?.[ro?0:1]??k;

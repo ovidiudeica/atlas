@@ -1,4 +1,5 @@
 import registry from './unifiedHistoricalRegistry.mjs';
+import {documentary1897AtTime,isDocumentary1897Time} from './documentary1897.mjs';
 import * as temporal from './atlasTemporal.mjs';
 import * as ohm from './historicalGeodata.mjs';
 import * as ro from './historicalRohgis1930.mjs';
@@ -19,7 +20,7 @@ const views=new Map(registry.views.map(v=>[v.id,freeze(v)])),aliases=new Map(reg
 const native=(family,nativeId)=>({family,nativeId});
 const id=(family,n)=>family+':'+n;
 const required=(x,msg)=>{if(!x)throw Error(msg);return x};
-const fields=['l5PerspectiveId','l6PerspectiveId','l7PerspectiveId','l8PerspectiveId'];
+const fields=['l5PerspectiveId','l6PerspectiveId','l7PerspectiveId','l8PerspectiveId','doc1897PerspectiveId'];
 const temporalRef=v=>({type:v.reference.kind,date:v.reference.date,year:v.reference.year,sourceWindow:v.reference.editorialRange?{editorialRange:v.reference.editorialRange}:null,legalInterval:null});
 const names=(v)=>typeof v==='string'?{ro:v,en:v}:v&&typeof v==='object'&&!Array.isArray(v)?{...v}:{};
 function grade(v){return /^(PASS)(?:_|$)/.test(v)?'PASS':/^(HOLD)(?:_|$)/.test(v)?'HOLD':/^(CONDITIONAL)(?:_|$)/.test(v)?'CONDITIONAL':'UNKNOWN'}
@@ -28,8 +29,8 @@ function qual(r){return Object.entries(axes).filter(([k])=>typeof r[k]==='string
 function loc(f,r){const a=[];for(const k of ['documentaryLocatorId','locatorId','locator','source','printed_page'])if(['string','number'].includes(typeof r[k])&&String(r[k]))a.push({sourceId:id(f,'native-source'),nativeLocator:String(r[k]),visibility:'PUBLIC'});return a}
 export const listPerspectives=()=>copy(registry.views);
 export const resolvePerspective=k=>views.get(aliases.get(k)??k)??null;
-export function nativeQuery(k){const v=required(resolvePerspective(k),'Unknown exact perspective');return mods[v.family]?mods[v.family][v.family.toLowerCase()+'Time'](v.nativeId):temporal.temporalQuery(v.route.mode,v.route.year,v.route.date)}
-export function resolveQuery(q){if(!q||typeof q!=='object')return null;const keys=fields.filter(k=>Object.hasOwn(q,k));if(keys.length!==1||(Object.hasOwn(q,'l8Axis')&&!Object.hasOwn(q,'l8PerspectiveId')))return null;const f=keys[0].slice(0,2).toUpperCase();const p=mods[f][f.toLowerCase()+'Perspective'](q);return p?resolvePerspective(id(f,p.id)):null}
+export function nativeQuery(k){const v=required(resolvePerspective(k),'Unknown exact perspective');if(v.family==='DOC1897')return Object.freeze({...temporal.temporalQuery('year',1897),doc1897PerspectiveId:v.nativeId});return mods[v.family]?mods[v.family][v.family.toLowerCase()+'Time'](v.nativeId):temporal.temporalQuery(v.route.mode,v.route.year,v.route.date)}
+export function resolveQuery(q){if(!q||typeof q!=='object')return null;const keys=fields.filter(k=>Object.hasOwn(q,k));if(keys.length!==1||(Object.hasOwn(q,'l8Axis')&&!Object.hasOwn(q,'l8PerspectiveId')))return null;if(keys[0]==='doc1897PerspectiveId')return isDocumentary1897Time(q)?resolvePerspective('DOC1897:regatul-romaniei'):null;const f=keys[0].slice(0,2).toUpperCase();const p=mods[f][f.toLowerCase()+'Perspective'](q);return p?resolvePerspective(id(f,p.id)):null}
 export function getPerspective(k){const v=resolvePerspective(k);return v?copy({id:v.id,native:native(v.family,v.nativeId),type:v.kind,reference:temporalRef(v),coverage:v.coverage,label:v.labels,route:v.route}):null}
 const familyOf=(v)=>v.family;
 
@@ -69,10 +70,12 @@ export function createHistoricalModel({ohmIndex,rohgisCatalog,ohmParentage=null,
   const entityAssertions=(r.entities??[]).filter(x=>x&&typeof x==='object'&&typeof x.id==='string').map(x=>({id:id(f,x.id),native:native(f,x.id),kind:x.level??'UNCLASSIFIED',names:{ro:x.names?.[0]??x.id,en:x.names?.[0]??x.id},aliases:x.names??[],qualification:qual(x)}));
   const versionAssertions=(r.versions??[]).filter(x=>x&&typeof x==='object'&&typeof x.id==='string').map(x=>({id:id(f,x.id),native:native(f,x.id),entityId:id(f,(x.entities??[]).length===1?x.entities[0]:'unresolved:'+x.id),perspectiveId:v.id,reference:{type:x.date?'DAY':'UNDATED',date:x.date??null,year:x.date?Number(x.date.slice(0,4)):null,sourceWindow:null,legalInterval:null},qualification:qual(x),sourceLocators:sourceRefs,geometryUseIds:[]}));
   if(f==='L8'&&!entity){e.entity.kind='DOCUMENTARY_RECORD_NOT_INSTITUTIONAL_IDENTITY';}
+  if(f==='DOC1897'){e.entity.kind='UNRESOLVED_PRESENTATION_ANCHOR';e.entity.qualification=e.qualification.filter(x=>x.axis==='identity');}
 
   const g=geometry?{id:id(f,n)+':geometry-use',native:native(f,n),versionId:e.version.id,perspectiveId:v.id,sourceId:id(f,'native-source'),sourceEpoch:geometry.epoch,useKind:geometry.kind,qualification:e.qualification,runtimeDecision:'DELEGATE_EXISTING_GATE',assetId:geometry.assetId,warning:geometry.warning??null}:null;
   if(g)e.version.geometryUseIds.push(g.id);
   const rels=relations.map(x=>relEnvelope(f,v,x));
+  if(f==='DOC1897'&&r.kind==='county')rels.push({id:id(f,'membership:'+n),native:native(f,'membership:'+n),fromVersionId:e.version.id,toVersionId:id(f,'RO:1897'),type:'ADMINISTRATIVE_MEMBERSHIP',perspectiveId:v.id,reference:e.version.reference,qualification:e.qualification.filter(x=>x.axis==='membership'),treeRole:'DOCUMENTARY_ASSERTION',sourceLocators:sourceRefs});
   if(f==='L8'&&(r.kind==='relation'||r.kind==='observation'))rels.push({id:id(f,n)+':assertion',native:native(f,r.recordId??n),fromVersionId:e.version.id,toVersionId:null,type:r.category??'MEMBERSHIP_ASSERTION',perspectiveId:v.id,reference:e.version.reference,qualification:e.qualification,treeRole:'DOCUMENTARY_ASSERTION',sourceLocators:sourceRefs});
   if(r.parentId&&['ROHGIS','L1'].includes(f))rels.push({id:id(f,n)+':source-parent',native:native(f,n),fromVersionId:e.version.id,toVersionId:null,type:'SOURCE_PARENT_ASSERTION',perspectiveId:v.id,reference:e.version.reference,qualification:e.qualification,treeRole:'DOCUMENTARY_ASSERTION',sourceLocators:sourceRefs});
   const result=copy({...e,relationships:rels,geometryUse:g,sources,entityAssertions,versionAssertions,nativeEntityRecord,nativeRecord:r,nativeRelationships:relations,nativeLocator:locator});
@@ -91,7 +94,8 @@ export function createHistoricalModel({ohmIndex,rohgisCatalog,ohmParentage=null,
    rows=nativeRows(f,v,q).map(r=>record(f,v,r,nativeId(r),nativeEntity(r),f==='L5'&&r.geometryUse?{kind:'APPROXIMATION',epoch:r.geometryUse.sourceEpoch,assetId:r.geometryUse.assetId,warning:r.geometryUse.warning}:null));
    if(['L5','L6','L7'].includes(f))nativeTrees.push({family:f,tree:mods[f][f.toLowerCase()+'Tree'](v.nativeId)});
    if(v.id==='L5:1950-sep08'){rows.push(...a6.l6AtTime(q).map(r=>record('L6',v,r)));nativeTrees.push({family:'L6',tree:a6.l6Tree('p1950'),suppressedRegionRows:true});}
-  }else if(f==='L3')rows=a22.documentary1922AtTime(q).map(r=>record(f,v,r));
+  }else if(f==='DOC1897')rows=documentary1897AtTime(q).map(r=>record(f,v,r));
+  else if(f==='L3')rows=a22.documentary1922AtTime(q).map(r=>record(f,v,r));
   else if(f==='L4')rows=a38.documentary1938AtTime(q).map(r=>record(f,v,r));
   else if(f==='L2'&&rc)rows=a26.approximate1926Entries(rc).map(r=>record(f,v,r.entry,r.entry.id,r.version.entityId,{kind:'APPROXIMATION',epoch:'1930',assetId:r.entry.geometryId,warning:'1930 source geometry; approximate 1926',nativeApprox:r}));
   else if(f==='ROHGIS'&&rc){rows=sourceSlice(v,ro.rohgis1930VersionsAtYear(rc,1930),f);observations=a26.rec30AtTime(q)}

@@ -26,13 +26,13 @@ test('ATLAS-SEARCH-INTEROP: exact Alba precedes partial and historical alias mat
 test('ATLAS-SEARCH-INTEROP: ranked global exact ID and every perspective family; no geometry admission',async()=>{
  const oi=await json('public/data/historical/v1/geodata/index.json'),rc=await json('public/data/historical/v1/rohgis/catalog-1930.json'),inv=await json('docs/historical/classification/HIST-UI.3a-INSTITUTIONAL-REVIEW.json');
  const model=createUnifiedHistoricalModel({ohmIndex:oi,rohgisCatalog:rc,institutionalInventory:inv});
- const all=listPerspectives();assert.equal(all.length,191);
+ const all=listPerspectives();assert.equal(all.length,192);
  const id='l5-county-hunedoara@1942-jan22';
  const hit=await model.searchRanked({query:id});
  assert(hit.rows.some(r=>r.rank===0&&r.hit.nativeId===id&&r.hit.perspectiveId==='L5:1942-jan22'));
- assert.equal(model.searchIndexState().loaded,191);
+ assert.equal(model.searchIndexState().loaded,192);
  const samples=[];
- for(const family of ['L1','L2','L3','L4','L5','L6','L7','L8','ROHGIS']){
+ for(const family of ['L1','L2','L3','L4','L5','L6','L7','L8','DOC1897','ROHGIS']){
   let selected;
   for(const view of all.filter(v=>v.family===family)){
    const slice=await model.loadPerspective(view.id);

@@ -63,8 +63,9 @@ export const documentary1940Events=freeze([...records.values()].filter(r=>r.scop
 export const documentary1938Records=freeze([...records.values()].filter(r=>r.scope==='1938'));
 export function isDocumentary1938Time(t){return t?.mode==='date'&&t.date==='1938-08-14'&&t.year===1938;}
 export function isDocumentary1940EventsTime(t){return t?.mode==='date'&&t.date==='1940-09-16'&&t.year===1940;}
-export function documentaryViewKey(t){return hasL8Query(t)?(l8ViewKey(t)??"l8:invalid"):l7ViewKey(t)??l6ViewKey(t)??l5ViewKey(t)??(isDocumentary1922Time(t)?'1922':isDocumentary1938Time(t)?'1938':isDocumentary1940EventsTime(t)?'1940-events':null);}
-export function documentaryEntryViewKey(entry){return l8EntryViewKey(entry)??l7EntryViewKey(entry)??l6EntryViewKey(entry)??l5EntryViewKey(entry)??(entry?.documentary1922?'1922':entry?.documentary1938?.scope??null);}
+import {hasDocumentary1897Query,isDocumentary1897Time} from "./documentary1897.mjs";
+export function documentaryViewKey(t){if(hasDocumentary1897Query(t))return isDocumentary1897Time(t)?"1897":"1897:invalid";return hasL8Query(t)?(l8ViewKey(t)??"l8:invalid"):l7ViewKey(t)??l6ViewKey(t)??l5ViewKey(t)??(isDocumentary1922Time(t)?'1922':isDocumentary1938Time(t)?'1938':isDocumentary1940EventsTime(t)?'1940-events':null);}
+export function documentaryEntryViewKey(entry){if(entry?.documentary1897)return "1897";return l8EntryViewKey(entry)??l7EntryViewKey(entry)??l6EntryViewKey(entry)??l5EntryViewKey(entry)??(entry?.documentary1922?'1922':entry?.documentary1938?.scope??null);}
 export function documentary1938AtTime(t){return isDocumentary1938Time(t)?documentary1938Records:isDocumentary1940EventsTime(t)?documentary1940Events:[];}
 export function documentary1938Names(r){
  if(r.kind==='root')return {ro:r.name,en:'Kingdom of Romania'};

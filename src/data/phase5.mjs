@@ -1,3 +1,6 @@
+import { DOC1897_ID, isDocumentary1897Time, documentary1897AtTime, toDocumentary1897Entry } from './documentary1897.mjs';
+import { nativeQuery } from './unifiedHistorical.mjs';
+
 // Phase 5 presentation/export utilities. The certified catalog and geometry assets remain read-only.
 const SNAPSHOT = '2026-10-05';
 const TYPES = ['all', 'administrative', 'statistical'];
@@ -72,19 +75,55 @@ export async function makeDetailedCollection(ids, nodes, load, onProgress = () =
   };
 }
 
+// Only registered documentary adapters may restore a card. Its native observation
+// is scoped to the perspective; it is never an administrative entity or map ID.
+const documentaryScopes = [
+  { id: DOC1897_ID, matches: isDocumentary1897Time, rows: documentary1897AtTime,
+    record: entry => entry.documentary1897, toEntry: toDocumentary1897Entry }
+];
+const documentaryKeys = ['docPerspective', 'docObservation'];
+function resolveDocumentary(perspective, observation) {
+  const source = documentaryScopes.find(s => s.id === perspective);
+  if (!source) return null;
+  const time = nativeQuery(source.id);
+  if (observation !== null && !source.rows(time).some(row => row.id === observation)) return null;
+  return { perspective, observation, time, entry: observation === null ? null : source.toEntry(observation) };
+}
+
+export function documentaryShare(time, entry) {
+  const source = documentaryScopes.find(s => s.matches(time));
+  if (!source) return null;
+  if (entry && !source.rows(time).some(row => row === source.record(entry) && row.id === entry.id))
+    return null;
+  return { perspective: source.id, observation: entry?.id ?? null };
+}
+
+export function clearDocumentaryPermalink(href) {
+  const url = new URL(href);
+  for (const key of documentaryKeys) url.searchParams.delete(key);
+  return url.toString();
+}
+
 // Remove only stale geometry selection and camera state after returning to the
 // initial national preview. Keep unrelated query parameters and user preferences.
 export function clearGeometryPermalink(href) {
   const url = new URL(href);
-  for (const key of ['entity', 'lng', 'lat', 'zoom']) url.searchParams.delete(key);
+  for (const key of ['entity', 'lng', 'lat', 'zoom', ...documentaryKeys]) url.searchParams.delete(key);
   return url.toString();
 }
 
 export function buildPermalink(href, state) {
   const url = new URL(href);
-  for (const key of ['entity', 'view', 'lang', 'simple', 'basemap', 'lng', 'lat', 'zoom'])
+  for (const key of ['entity', 'view', 'lang', 'simple', 'basemap', 'lng', 'lat', 'zoom', ...documentaryKeys])
     url.searchParams.delete(key);
   if (state.entity) url.searchParams.set('entity', state.entity);
+  else if (state.documentary) {
+    const doc = resolveDocumentary(state.documentary.perspective, state.documentary.observation);
+    if (doc) {
+      url.searchParams.set('docPerspective', doc.perspective);
+      if (doc.observation !== null) url.searchParams.set('docObservation', doc.observation);
+    }
+  }
   url.searchParams.set('view', state.view);
   url.searchParams.set('lang', state.lang);
   url.searchParams.set('simple', state.simple ? '1' : '0');
@@ -99,6 +138,11 @@ export function buildPermalink(href, state) {
 
 export function readPermalink(search) {
   const params = new URLSearchParams(search);
+  // An existing ACTUAL link retains ownership. Never infer a perspective
+  // from a year, a name, a bare observation, or an ambiguous pair of keys.
+  const documentary = !params.has('entity') && params.getAll('docPerspective').length === 1 &&
+    params.getAll('docObservation').length <= 1
+    ? resolveDocumentary(params.get('docPerspective'), params.get('docObservation')) : null;
   const rawEntity = params.get('entity');
   const entity = rawEntity && /^[a-z0-9-]{1,80}$/i.test(rawEntity) ? rawEntity : null;
   const rawView = params.get('view');
@@ -111,6 +155,7 @@ export function readPermalink(search) {
     lng >= -180 && lng <= 180 && lat >= -85 && lat <= 85 && zoom >= 0 && zoom <= 22;
   return {
     entity,
+    ...(documentary ? {documentary} : {}),
     view: TYPES.includes(rawView) ? rawView : null,
     lang: rawLang === 'ro' || rawLang === 'en' ? rawLang : null,
     simple: rawSimple === '1' ? true : rawSimple === '0' ? false : null,

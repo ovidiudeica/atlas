@@ -24,7 +24,7 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
  const [ranked,setRanked]=useState<{query:string;family:string;total:number;rows:RankedHistoricalHit[]}|null>(null);
  const [rankedError,setRankedError]=useState('');
  const [retryRanked,setRetryRanked]=useState(0);
- const scopedFamily=['all','L1','L2','L3','L4','L5','L6','L7','L8','ROHGIS'].includes(family);
+ const scopedFamily=['all','L1','L2','L3','L4','L5','L6','L7','L8','DOC1897','ROHGIS'].includes(family);
  useEffect(()=>{
   setRanked(null);setRankedError('');if(!scopedFamily||!query.trim())return;
   const controller=new AbortController();let active=true;
@@ -119,7 +119,7 @@ export function AtlasInteropPanel({catalog,lang,query,onQuery,onActual,onHistori
   <label>{ro?'Caută în cataloagele implementate (ACTUAL și Istoric)':'Search implemented catalogues (ACTUAL and History)'}
    <input autoFocus type="search" value={query} onChange={e=>onQuery(e.target.value)} placeholder={ro?'Nume, alias, ID, an':'Name, alias, ID, year'}/></label>
   <label>{ro?'Domeniu de căutare':'Search scope'} <select value={family} onChange={e=>setFamily(e.target.value)}>
-   {['all','ACTUAL','OHM','ROHGIS','DOCUMENTARY','L1','L2','L3','L4','L5','L6','L7','L8'].map(f=><option key={f} value={f}>{f==='all'?(ro?'Toate cataloagele':'All catalogues'):f}</option>)}</select></label>
+   {['all','ACTUAL','OHM','ROHGIS','DOCUMENTARY','L1','L2','L3','L4','L5','L6','L7','L8','DOC1897'].map(f=><option key={f} value={f}>{f==='all'?(ro?'Toate cataloagele':'All catalogues'):f}</option>)}</select></label>
   <p className="note">{ro?'Căutarea deschide identități distincte. Potrivirea numelui nu este o legătură istorică certificată.':'Search opens distinct identities. A name match is not a certified historical link.'}</p>
   {context&&<details className="atlas-interop-related"><summary>{ro?'Legături documentate':'Documented links'} · {related.length}</summary>
    {bridgeError?<p>{ro?'Registrul nu poate fi validat.':'Registry could not be validated.'}</p>:bridge===null?<p>{ro?'Registrul se încarcă…':'Loading registry…'}</p>:!related.length?<p>{ro?'Nicio legătură calificată disponibilă pentru acest identificator.':'No qualified link available for this identifier.'}</p>:related.map(({link,record})=><p key={link.id}><button type="button" disabled={busy} onClick={()=>void act(record)}>{record.names[lang]}</button> · {link.kind} · {link.sourceIds.join(', ')}</p>)}

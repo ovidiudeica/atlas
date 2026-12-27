@@ -51,7 +51,7 @@ import { presentationParentId } from './data/treeOverlay.mjs';
 import { availableOsmLevels, availableStatisticalLevels, buildOsmLevelIndex,
   matchingCombinedLevelIds, matchingOsmLevelIds, matchingStatisticalLevelIds } from './data/osmLevelFilter.mjs';
 import { REFERENCE_STYLE, administrativeStyle, statisticalStyle, styleForEntity } from './data/cartographicStyle.mjs';
-import { buildPermalink, clearGeometryPermalink, idsForScope, makeDetailedCollection, metadataCsv, readPermalink,
+import { buildPermalink, clearGeometryPermalink, clearDocumentaryPermalink, documentaryShare, idsForScope, makeDetailedCollection, metadataCsv, readPermalink,
   type ExportScope, type Basemap, type TreeView } from './data/phase5.mjs';
 import {
   asDisplayFeatures, bboxOfGeometry, EMPTY_FEATURES, labelOf, loadCatalog,
@@ -331,6 +331,8 @@ const WORDS = {
 const BOUNDS: [[number,number],[number,number]] = [[19.8,42.65],[30.8,48.6]];
 const DEFAULT_VISIBLE = [...ROOT_IDS];
 const SHARED_STATE = readPermalink(window.location.search);
+const initialDocument = SHARED_STATE.documentary;
+const initialDetail = Boolean(SHARED_STATE.entity || initialDocument?.entry);
 
 function restoreVisible(): string[] {
   try {
@@ -364,19 +366,18 @@ export default function App() {
   const toolsSwipeStart=useRef<{x:number;y:number}|null>(null);
   const loadedRef = useRef<Map<string,TerritoryFeature>>(new Map());
   const [lang,setLang] = useState<Locale>(() => SHARED_STATE.lang || (localStorage.getItem('atlas-lang') === 'ro'?'ro':'en'));
-  const [module,setModule] = useState<ModuleId>('administrative');
-  const [modulePanelOpen,setModulePanelOpen] = useState(false);
+  const [module,setModule] = useState<ModuleId>(initialDocument?'historical':'administrative');
+  const [modulePanelOpen,setModulePanelOpen] = useState(Boolean(initialDocument && (!initialDetail || window.innerWidth>=1100)));
   const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:700px)').matches);
-  const [detailPanelOpen,setDetailPanelOpen] = useState(Boolean(SHARED_STATE.entity));
+  const [detailPanelOpen,setDetailPanelOpen] = useState(initialDetail);
   const [catalog,setCatalog] = useState<Territory[]>([]);
   const [catalogError,setCatalogError] = useState<string | null>(null);
   const [selected,setSelected] = useState<string | null>(SHARED_STATE.entity);
-  // A card selection belongs to the module that opened it. The only active
-  // selection source in this release is Administrative.
+  // Each link restores a selection only in the module that owns it.
   const [selectedModule,setSelectedModule] = useState<ModuleId|null>(
-    SHARED_STATE.entity?'administrative':null);
+    initialDocument?.entry?'historical':SHARED_STATE.entity?'administrative':null);
   // HIST-OHM-CORE: the only active historical source is OpenHistoricalMap.
-  const [historyTime,setHistoryTime] = useState<TemporalQuery>(DEFAULT_TEMPORAL_QUERY);
+  const [historyTime,setHistoryTime] = useState<TemporalQuery>(initialDocument?.time??DEFAULT_TEMPORAL_QUERY);
   const historyYear=historyTime.year;
   const historyTimeRef=useRef(historyTime);historyTimeRef.current=historyTime;
   const historyYearOnly=historyTime.mode!=='all';
@@ -395,7 +396,7 @@ export default function App() {
   const [exploratoryFailed,setExploratoryFailed] = useState(false);
   const exploratoryTime=!documentaryViewKey(historyTime)&&exploratoryBorderTime(historyTime);
   const exploratoryActive=module==='historical'&&exploratoryEnabled&&exploratoryTime;
-  const [historicalGeodataSelection,setHistoricalGeodataSelection] = useState<HistoricalGeodataSelection|null>(null);
+  const [historicalGeodataSelection,setHistoricalGeodataSelection] = useState<HistoricalGeodataSelection|null>(()=>initialDocument?.entry?{entry:initialDocument.entry}:null);
   // Independent module geometry selections share one map without owning
   // each other's selections; the Administrative array retains persistence.
   const [moduleVisible,setModuleVisible] = useState(()=>makeModuleVisibility(restoreVisible()));
@@ -417,6 +418,7 @@ export default function App() {
   const geometryRetryInFlight=useRef(false);
   const failedNavigation=useRef<{kind:'locate'|'visible';id?:string;mode:GeometryMode}|null>(null);
   const [drawer,setDrawer] = useState<Drawer>(()=>
+    initialDocument?(window.innerWidth<=700?(initialDocument.entry?'detail':'tree'):null):
     SHARED_STATE.entity&&window.innerWidth<=700?'detail':null);
   const [toolsOpen,setToolsOpen] = useState(false);
   const [toolSection,setToolSection] = useState<MapToolSection>(null);
@@ -1119,6 +1121,7 @@ export default function App() {
       document.querySelector<HTMLButtonElement>((mobile?'.drawer-tree':'.tree-sidebar')+' .module-pane-close')?.focus();
       historicalDrawerScroll.current=0;
       if(historicalDrawerRef.current)historicalDrawerRef.current.scrollTop=0;
+      if(initialDocument)window.history.replaceState(window.history.state,'',clearDocumentaryPermalink(window.location.href));
       resetHistoricalLocalState({
         historicalGeodataSelection,selectedModule,selected,drawer,
         setHistoryQuery,setHistoryOpened,setHistoryGeometryError,setHistoricalChoice,
@@ -1234,8 +1237,10 @@ export default function App() {
   }
   async function copyPermalink(){
     const map=mapRef.current,center=map?.getCenter();
+    const documentary=module==='historical'?documentaryShare(historyTime,
+      historicalSourceCardActive&&historicalGeodataSelection?historicalGeodataSelection.entry:null):null;
     const url=buildPermalink(window.location.href,{
-      entity:selected,view:treeView,lang,simple:simplified,basemap,
+      entity:documentary?null:selected,documentary,view:treeView,lang,simple:simplified,basemap,
       lng:center?.lng??25.4,lat:center?.lat??46.05,zoom:map?.getZoom()??5.5
     });
     setShareFallback('');setShareNotice('');
