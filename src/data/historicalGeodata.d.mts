@@ -2,6 +2,7 @@ import type {Feature,Polygon,MultiPolygon} from 'geojson';
 import type {UrbanClassification} from './historicalRohgisUrban1930.mjs';
 export interface GeodataSourceEntry {
   id:string;
+  documentary1897?:import("./documentary1897.mjs").Documentary1897Record;
   historicalL8?:import('./historicalL8.mjs').L8Record;
   historicalL7?:import('./historicalL7.mjs').L7Record;
   historicalL6?:import('./historicalL6.mjs').L6Record;

@@ -6,7 +6,14 @@ export type TreeView = 'all' | 'administrative' | 'statistical';
 export type Basemap = 'standard' | 'grayscale' | 'dark' | 'none';
 import type { Locale } from './territories';
 export type { Locale } from './territories';
+import type { TemporalQuery } from './atlasTemporal.mjs';
+import type { GeodataSourceEntry } from './historicalGeodata.mjs';
+
+interface DocumentaryRoute { perspective: string; observation: string | null }
+export function documentaryShare(time: TemporalQuery, entry: GeodataSourceEntry | null): DocumentaryRoute | null;
+export function clearDocumentaryPermalink(href: string): string;
 export interface ShareState {
+  documentary?: DocumentaryRoute | null;
   entity: string | null;
   view: TreeView;
   lang: Locale;
@@ -17,6 +24,7 @@ export interface ShareState {
   zoom: number;
 }
 export interface LoadedShareState {
+  documentary?: DocumentaryRoute & { time: TemporalQuery; entry: GeodataSourceEntry | null };
   entity: string | null;
   view: TreeView | null;
   lang: Locale | null;

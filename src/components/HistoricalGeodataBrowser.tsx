@@ -21,6 +21,7 @@ import {l7Perspective,toL7Entry,l7Record,type L7Record} from '../data/historical
 import {l6Perspective,toL6Entry,l6Record,type L6Record} from '../data/historicalL6.mjs';
 import {l5Perspective,l5ViewKey,toL5Entry,loadL5Feature,l5Record,type L5Record} from '../data/historicalL5.mjs';
 import {HistoricalDocumentary1938Tree,HistoricalDocumentary1938Card} from './HistoricalDocumentary1938';
+import {toDocumentary1897Entry} from '../data/documentary1897.mjs';
 import {documentaryViewKey,documentaryEntryViewKey,toDocumentary1938Entry,documentary1938AtTime,isDocumentary1938Time,isDocumentary1940EventsTime} from '../data/historical1938.mjs';
 import {documentary1922AtTime,isDocumentary1922Time,toDocumentary1922Entry} from '../data/historical1922.mjs';
 import {foldHistoricalSearch,matchesRohgisSearch} from '../data/historicalSearch.mjs';
@@ -258,7 +259,7 @@ export function HistoricalGeodataBrowser({
  const l8=l8Perspective(time),l8Requested=hasL8Query(time);
  const documentary1922=!l8Requested&&isDocumentary1922Time(time);
  const l5=l5Perspective(time),l6=l6Perspective(time),l7=l7Perspective(time);
- const useUnifiedTree=Boolean(activePerspective&&unifiedModel&&(l5||l6||l7||(l8&&l8.axis!=='source'&&l8.kind!=='rpl'&&l8.id!=='L8-M-ILFOV')));
+ const useUnifiedTree=Boolean(activePerspective&&unifiedModel&&(activePerspective.family==='DOC1897'||l5||l6||l7||(l8&&l8.axis!=='source'&&l8.kind!=='rpl'&&l8.id!=='L8-M-ILFOV')));
  const documentary1938=!l8Requested&&!l5&&isDocumentary1938Time(time),documentary1940=!l8Requested&&!l5&&isDocumentary1940EventsTime(time);
  const documentaryOnly=Boolean(documentaryViewKey(time));
  const shownDocumentary1922=documentary1922AtTime(time).filter(e=>!term||foldedSearch([e.name,e.nameEn,e.id,e.source_group,e.reportedSeat.name,e.reportedSeat.mapName,'1922'].join(' ')).includes(term));
@@ -369,7 +370,8 @@ export function HistoricalGeodataBrowser({
    if(row.version.perspectiveId!==activePerspective?.id)return;
    const f=row.version.native.family,id=row.version.native.nativeId;
    // Adapter records are immutable copies. The native runtime requires the exact catalog object.
-   if(f==='L5'){const r=l5Record(id);if(r&&l5?.id===r.perspectiveId)chooseL5(r);}
+   if(f==='DOC1897'){onSelect({entry:toDocumentary1897Entry(id)});}
+   else if(f==='L5'){const r=l5Record(id);if(r&&l5?.id===r.perspectiveId)chooseL5(r);}
    else if(f==='L6'){const r=l6Record(id);if(r&&l6?.id===r.perspectiveId)chooseL6(r);}
    else if(f==='L7'){const r=l7Record(id);if(r&&l7?.id===r.perspectiveId)chooseL7(r);}
    else if(f==='L8'){const r=l8AtTime(time).find(x=>x.id===id);if(r&&l8?.id===r.perspectiveId)chooseL8(r);}
@@ -418,7 +420,7 @@ export function HistoricalGeodataBrowser({
      const r=[...slice.rows,...slice.normative].find(x=>x.version.id===hit.versionId);
      if(r){
        const f=r.version.native.family,id=r.version.native.nativeId;
-       if(['L5','L6','L7','L8'].includes(f))chooseUnified(r);
+       if(['L5','L6','L7','L8','DOC1897'].includes(f))chooseUnified(r);
        else if(f==='OHM'){const x=index?.entries.find(v=>v.id===id);if(x)selectEntry(x,null);}
        else if(f==='ROHGIS'){const x=rohgis?.versions.find(v=>v.versionId===id);if(x)selectRohgisVersion(x);}
        else if(f==='L2'){const x=approximationRecords.find(v=>v.entry.id===id);if(x)chooseApproximation(x);}
@@ -654,6 +656,19 @@ function NativeHistoricalGeodataEntityCard({selection,lang,time,onLocate,onRelat
  onRetryGeometry:()=>void;
 }){
  const {entry}=selection,t=labels[lang];
+ if(entry.documentary1897){
+  const r=entry.documentary1897,ro=lang==='ro';
+  return documentaryViewKey(time)==='1897'?<section className="history-entity-detail" data-documentary1897-card={r.id}>
+    <h3>{r.displayName[lang]}</h3>
+    <p>{ro?r.warningRo:r.warningEn}</p>
+    {r.seatRo&&<p>{ro?'Reședință atestată':'Documented seat'} · {r.seatRo}</p>}
+    {r.seatRo==='Fălticeni'&&<p>{ro?'Suceava moldovenească, distinctă de Suceava bucovineană.':'Moldavian Suceava, distinct from Bukovinian Suceava.'}</p>}
+    {r.administrativeRegime==='SPECIAL_DOBROGEA'&&<p>{ro?'Regim administrativ special al Dobrogei':'Special administrative regime of Dobruja'}</p>}
+    {r.kind==='county'&&<p>{ro?'Apartenență documentară la Regatul României, fără afirmația subordonării nemijlocite.':'Documentary membership in the Kingdom of Romania, without an assertion of direct subordination.'}</p>}
+    {r.notesRo&&ro&&<p>{r.notesRo}</p>}
+    <ul>{r.references.map((ref,i)=><li key={i}>{ref}</li>)}</ul>
+  </section>:null;
+ }
  if(entry.historicalL8)return documentaryEntryViewKey(entry)===documentaryViewKey(time)?<HistoricalL8Card record={entry.historicalL8} lang={lang} onActual={id=>onActual?.(id)}/>:null;
  if(entry.historicalL7)return documentaryEntryViewKey(entry)===documentaryViewKey(time)?<HistoricalL7Card record={entry.historicalL7} lang={lang} onActual={id=>onActual?.(id)}/>:null;
  if(entry.historicalL6)return documentaryEntryViewKey(entry)===documentaryViewKey(time)?<HistoricalL6Card record={entry.historicalL6} lang={lang}/>:null;

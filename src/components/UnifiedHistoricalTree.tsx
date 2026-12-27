@@ -10,25 +10,27 @@ const treeCache=new WeakMap<Slice,Map<Locale,TreeData>>();
 const kinds:Record<string,[string,string]>={county:['Județe','Counties'],judet:['Județe','Counties'],region:['Regiuni','Regions'],raion:['Raioane','Raions'],commune:['Comune','Communes'],suburban_commune:['Comune suburbane','Suburban communes'],municipality:['Municipii','Municipalities'],town:['Orașe','Towns'],sector:['Sectoare','Sectors'],agricultural_sector:['Sector agricol','Agricultural sector'],territory:['Teritorii','Territories'],root:['Instituții / jurisdicții','Institutions / jurisdictions'],event:['Evenimente','Events'],relation:['Apartenențe documentare','Documentary memberships'],observation:['Apartenențe observate','Observed memberships']};
 const stringify=(v:unknown)=>typeof v==='string'?v:typeof v==='number'?String(v):'';
 const rowName=(r:NativeRow,lang:Locale)=>r.display[lang]??r.version.name??r.version.native.nativeId;
-type TreeData={rows:Map<string,NativeRow>;children:Map<string,string[]>;groups:Map<string,string[]>;parents:Map<string,string>;unresolved:Set<string>;documentary:Set<string>};
+type TreeData={rows:Map<string,NativeRow>;children:Map<string,string[]>;groups:Map<string,string[]>;parents:Map<string,string>;documentaryParents:Map<string,string>;unresolved:Set<string>;documentary:Set<string>};
 function buildTree(slice:Slice,graph:Graph,lang:Locale):TreeData{
  const rows=new Map([...slice.rows,...slice.normative].map(r=>[r.version.id,r]));
- const parents=new Map<string,string>(),children=new Map<string,string[]>(),groups=new Map<string,string[]>(),unresolved=new Set<string>(),documentary=new Set<string>();
+ const documentaryParents=new Map<string,string>(),parents=new Map<string,string>(),children=new Map<string,string[]>(),groups=new Map<string,string[]>(),unresolved=new Set<string>(),documentary=new Set<string>();
  for(const rel of graph.relationships){
   if(rel.treeRole==='QUALIFIED_DIRECT_PARENT'&&rel.toVersionId&&rows.has(rel.fromVersionId)&&rows.has(rel.toVersionId)){
    parents.set(rel.fromVersionId,rel.toVersionId);
    const list=children.get(rel.toVersionId)??[];list.push(rel.fromVersionId);children.set(rel.toVersionId,list);
+  }else if(slice.perspective.native.family==='DOC1897'&&rel.treeRole==='DOCUMENTARY_ASSERTION'&&rel.toVersionId&&rows.has(rel.fromVersionId)&&rows.has(rel.toVersionId)){
+   documentaryParents.set(rel.fromVersionId,rel.toVersionId);documentary.add(rel.fromVersionId);
   }else if(rel.treeRole==='UNRESOLVED'||(!rel.toVersionId&&rel.treeRole!=='CONTEXT_ONLY'))unresolved.add(rel.fromVersionId);
   else if(rel.treeRole!=='CONTEXT_ONLY')documentary.add(rel.fromVersionId);
  }
- for(const [id,r] of rows)if(!parents.has(id)){
+ for(const [id,r] of rows)if(!parents.has(id)&&!documentaryParents.has(id)){
   const raw=r.nativeRecord,kind=stringify(raw.kind??raw.type??r.entity.kind);
   const group=unresolved.has(id)?'UNRESOLVED':r.version.native.family==='L8'?'CONTEXT:'+stringify(raw.county??'')+'|'+kind:kind||'OTHER';
   const a=groups.get(group)??[];a.push(id);groups.set(group,a);
  }
  const cmp=(a:string,b:string)=>rowName(rows.get(a)!,lang).localeCompare(rowName(rows.get(b)!,lang),lang==='ro'?'ro':'en')||a.localeCompare(b);
  for(const a of [...children.values(),...groups.values()])a.sort(cmp);
- return {rows,children,groups,parents,unresolved,documentary};
+ return {rows,children,groups,parents,documentaryParents,unresolved,documentary};
 }
 function Paged({ids,render,lang,forced=false,label,kind,reveal}:{ids:string[];render:(id:string)=>React.ReactNode;lang:Locale;forced?:boolean;label:string;kind:string;reveal?:string}){
  const [open,setOpen]=useState(false),[limit,setLimit]=useState(PAGE);
@@ -52,19 +54,21 @@ export function UnifiedHistoricalTree({model,perspective,lang,query,selectedId,v
   if(!tree||!term)return null;const found=new Set<string>();
   for(const [id,r] of tree.rows){
    const raw=r.nativeRecord,txt=[rowName(r,lang),r.version.native.nativeId,r.entity.native.nativeId,...Object.values(r.display),...['name','recordId','county','category','act','date','before','after','parent','reference','source','locator','kind','documentaryLocatorId'].map(k=>stringify(raw[k])),...r.locators.map(x=>x.nativeLocator),...r.entityAssertions.flatMap(e=>[e.native.nativeId,...(e.aliases??[])]),...r.versionAssertions.map(v=>v.native.nativeId)].join(' ');
-   if(foldHistoricalSearch(txt).includes(term)){found.add(id);let p=tree.parents.get(id);while(p&&!found.has(p)){found.add(p);p=tree.parents.get(p)}}
+   if(foldHistoricalSearch(txt).includes(term)){found.add(id);let p=tree.parents.get(id)??tree.documentaryParents.get(id);while(p&&!found.has(p)){found.add(p);p=tree.parents.get(p)??tree.documentaryParents.get(p)}}
   }return found;
  },[tree,term,lang]);
  const visible=useMemo(()=>new Set(visibleIds),[visibleIds]);
  if(error)return <p role="alert">{ro?'Arborele unificat nu a putut fi încărcat.':'Unable to load unified tree.'} <button onClick={()=>setRetry(x=>x+1)}>{ro?'Reîncearcă':'Retry'}</button><small>{error}</small></p>;
  if(!tree||!state)return <p className="history-catalog-loading" role="status">{ro?'Se încarcă arborele calificat…':'Loading qualified tree…'}</p>;
  const show=(ids:string[])=>match?ids.filter(id=>match.has(id)):ids;
- const selectedPath=new Set<string>();let selectedKey=[...tree.rows].find(([,r])=>r.version.native.nativeId===selectedId)?.[0];while(selectedKey&&!selectedPath.has(selectedKey)){selectedPath.add(selectedKey);selectedKey=tree.parents.get(selectedKey);}
+ const selectedPath=new Set<string>();let selectedKey=[...tree.rows].find(([,r])=>r.version.native.nativeId===selectedId)?.[0];while(selectedKey&&!selectedPath.has(selectedKey)){selectedPath.add(selectedKey);selectedKey=tree.parents.get(selectedKey)??tree.documentaryParents.get(selectedKey);}
  function render(id:string):React.ReactNode{
   const r=tree!.rows.get(id)!,native=r.version.native.nativeId,raw=r.nativeRecord,f=r.version.native.family;
   const kids=show(tree!.children.get(id)??[]),direct=tree!.parents.has(id),unresolved=tree!.unresolved.has(id),doc=tree!.documentary.has(id);
   const role=direct?'direct':unresolved?'unresolved':doc?'documentary':'editorial';
   const marker=direct?(ro?'Părinte calificat':'Qualified parent'):unresolved?(ro?'Relație nerezolvată':'Unresolved relation'):doc?(ro?'Relație documentară':'Documentary relation'):(ro?'Grup editorial':'Editorial group');
+  const documentaryGroups=new Map<string,string[]>();
+  for(const [child,parent] of tree!.documentaryParents)if(parent===id){const k=String(tree!.rows.get(child)?.nativeRecord.editorialGroup??"");const a=documentaryGroups.get(k)??[];a.push(child);documentaryGroups.set(k,a);}
   const name=rowName(r,lang),selected=selectedId===native;
   return <div className="history-unified-node" key={id} data-unified-version={native} data-unified-role={role}>
    <div className="history-tree-version-row history-unified-row" {...(f==='L5'?{'data-l5-version-id':native}:f==='L6'?{'data-l6-version-id':native}:f==='L7'?{'data-l7-version-id':native}:f==='L8'?{'data-l8-record-id':String(raw.recordId??native)}:{})}>
@@ -72,6 +76,7 @@ export function UnifiedHistoricalTree({model,perspective,lang,query,selectedId,v
     <button type="button" className={'history-tree-name'+(selected?' is-selected':'')} aria-current={selected?'true':undefined} onClick={()=>onChoose(r)}>{name}</button>
     <span className={'history-unified-role role-'+role} title={marker} aria-label={marker}>{direct?'↳':unresolved?'?':doc?'≋':'·'}</span>
    </div>
+   {[...documentaryGroups].map(([group,ids])=>{const filtered=show(ids);return filtered.length>0&&<Paged key={group} ids={filtered} render={render} lang={lang} forced={Boolean(match)} label={group+" · "+(ro?"Grup editorial / apartenență documentară":"Editorial group / documentary membership")} kind="documentary" reveal={filtered.find(x=>selectedPath.has(x))}/>})}
    {kids.length>0&&<Paged ids={kids} render={render} lang={lang} forced={Boolean(match)} label={ro?'Subordonări calificate':'Qualified subordinate units'} kind="direct" reveal={kids.find(x=>selectedPath.has(x))}/>}
   </div>
  }

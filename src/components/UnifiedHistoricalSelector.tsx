@@ -33,7 +33,7 @@ const typeLabel:Record<string,[string,string]>={
 };
 export function perspectiveForTime(time:TemporalQuery):RegistryRow|null{
  const exact=resolveQuery(time);if(exact)return exact;
- if(['l5PerspectiveId','l6PerspectiveId','l7PerspectiveId','l8PerspectiveId','l8Axis'].some(k=>Object.hasOwn(time,k)))return null;
+ if(['l5PerspectiveId','l6PerspectiveId','l7PerspectiveId','l8PerspectiveId','l8Axis','doc1897PerspectiveId'].some(k=>Object.hasOwn(time,k)))return null;
  return registry.find(p=>!p.route.queryField&&p.route.mode===time.mode&&p.route.year===time.year&&p.route.date===time.date)??null;
 }
 export function UnifiedHistoricalSelector({time,lang,onSelect,mapCounts}:{time:TemporalQuery;lang:Locale;onSelect:(id:string,time:TemporalQuery)=>void;mapCounts?:ReactNode}){
@@ -53,7 +53,7 @@ export function UnifiedHistoricalSelector({time,lang,onSelect,mapCounts}:{time:T
     {chapters.map(c=><option key={c[0]} value={c[0]}>{c[ro?1:2]}</option>)}
    </select>
   </label>
-  <label><span>{ro?'Referință':'Reference'} <span className="sr-only">{ro?'istorică':'historical'}</span><span className="history-unified-count">{items.length}/191</span></span>
+  <label><span>{ro?'Referință':'Reference'} <span className="sr-only">{ro?'istorică':'historical'}</span><span className="history-unified-count">{items.length}/{registry.length}</span></span>
    <select data-unified-perspective value={pick} onChange={e=>{const id=e.target.value;if(!id)return;setPick(id);onSelect(id,nativeQuery(id) as unknown as TemporalQuery)}}>
     <option value="">{ro?'Alege referința…':'Choose reference…'}</option>
     {groups.map(([k,ps])=><optgroup key={k} label={label(k)}>{ps.map(p=><option key={p.id} value={p.id}>{p.labels[lang]}</option>)}</optgroup>)}
